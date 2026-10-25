@@ -44,6 +44,10 @@ jobs:
         shell: pwsh
         run: ./tools/phase8/Test-Instances.ps1
 
+      - name: Updater tests
+        shell: pwsh
+        run: ./tools/phase8/Test-UpdateFlow.ps1
+
       - name: Source encoding
         shell: pwsh
         run: ./tools/phase7/Test-SourceEncoding.ps1

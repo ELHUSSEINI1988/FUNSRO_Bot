@@ -149,6 +149,10 @@ if ($LASTEXITCODE -ne 0) {
 # Remember which edition Build\ contains so the next run can detect an edition switch.
 Set-Content -LiteralPath $editionMarker -Value $Edition -Encoding ascii
 
+# A fresh build output has no user directory yet (a developer installation keeps its own one). The
+# layout audit and the smoke test expect it to exist, and the application creates it on first start.
+New-Item -ItemType Directory -Path ".\Build\User" -Force > $null
+
 # The import library and export file of the native loader are linker artifacts, not runtime
 # files. Remove them so Build only contains what is shipped.
 foreach ($artifactName in @("Client.Library.lib", "Client.Library.exp")) {
