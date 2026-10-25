@@ -1,0 +1,91 @@
+name: Release
+
+# A release is created by pushing a tag that matches version.json, for example:
+#   git tag v2.11.0 && git push origin v2.11.0
+#
+# Both editions are built from the same commit and uploaded to one release:
+#   TNBot-full-<version>.exe        single file distribution (Full)
+#   TNBot-lite-<version>.exe        single file distribution (Lite)
+#   TNBot-full-<version>-app.zip    folder distribution payload (Full)
+#   TNBot-lite-<version>-app.zip    folder distribution payload (Lite)
+#   latest-full.json                update manifest consumed by the in-app updater
+#   latest-lite.json
+#   SHA256SUMS-full.txt / SHA256SUMS-lite.txt
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish (must match version.json)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build both editions and publish the release
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'version.json', 'Directory.Build.props') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Verify tag and version.json
+        shell: pwsh
+        run: |
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { '${{ github.ref_name }}' }
+          $version = (Get-Content version.json -Raw | ConvertFrom-Json).version
+          Write-Host "tag=$tag version=$version"
+          if ($tag -ne "v$version") {
+              throw "The tag '$tag' does not match version.json ('v$version'). Bump version.json in a pull request first."
+          }
+
+      - name: Build and package Full
+        shell: pwsh
+        run: ./tools/Build-SingleExe.ps1 -Edition Full -Configuration Release
+
+      - name: Build and package Lite
+        shell: pwsh
+        run: ./tools/Build-SingleExe.ps1 -Edition Lite -Configuration Release
+
+      - name: List the release assets
+        shell: pwsh
+        run: Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
+
+      - name: Create the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { '${{ github.ref_name }}' }
+          $version = (Get-Content version.json -Raw | ConvertFrom-Json).version
+
+          $assets = @(
+              "dist/TNBot-full-$version.exe",
+              "dist/TNBot-full-$version-app.zip",
+              "dist/TNBot-lite-$version.exe",
+              "dist/TNBot-lite-$version-app.zip",
+              "dist/latest-full.json",
+              "dist/latest-lite.json",
+              "dist/SHA256SUMS-full.txt",
+              "dist/SHA256SUMS-lite.txt"
+          )
+
+          foreach ($asset in $assets) {
+              if (-not (Test-Path -LiteralPath $asset)) { throw "Missing release asset: $asset" }
+          }
+
+          gh release create $tag $assets --title "TNBot $version" --generate-notes
