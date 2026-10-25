@@ -9,10 +9,19 @@ Tài liệu này mô tả hai cách phân phối TNBot và cách chúng được
 
 | Bản | Thành phần | Dùng khi nào |
 |---|---|---|
-| **Một tệp** `dist\TNBot.exe` | 1 tệp duy nhất (~60–70 MB): bootstrapper + payload self-contained nén sẵn | Gửi/copy cho người khác, cài mới, máy đích **không có .NET 8** |
-| **Thư mục** `dist-portable\` | `TNBot.exe` nhỏ (~80 KB) + `App\<id>\` đã bung sẵn | Antivirus/Defender chặn tệp tự bung, hoặc muốn chạy trực tiếp từ thư mục |
+| **Một tệp** `dist\TNBot-full.exe`, `dist\TNBot-lite.exe` | 1 tệp duy nhất (~60–70 MB): bootstrapper + payload self-contained nén sẵn | Gửi/copy cho người khác, cài mới, máy đích **không có .NET 8** |
+| **Thư mục** `dist-portable-full\`, `dist-portable-lite\` | `TNBot.exe` nhỏ (~80 KB) + `App\<id>\` đã bung sẵn | Antivirus/Defender chặn tệp tự bung, hoặc muốn chạy trực tiếp từ thư mục |
 
-Cả hai dùng chung một mã nguồn và cùng một cách quản lý cấu hình.
+Cả hai edition (`Full` có Item Mall, `Lite` không có) dùng chung một mã nguồn và cùng một cách
+quản lý cấu hình. Script đóng gói tạo đúng một edition mỗi lần chạy:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -Edition Full
+powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -Edition Lite
+```
+
+Mỗi edition cần `Build\` được build đúng edition đó (script tự kiểm tra và từ chối nếu sai; bỏ
+`-SkipBuild` để script tự build).
 
 > Vì sao không dùng `dotnet publish -p:PublishSingleFile` cho chính ứng dụng: plugin/botbase được
 > nạp bằng `Assembly.LoadFrom` từ `Data\Plugins`, mỗi plugin mang theo bản copy `TNBot.Core.dll`.
@@ -67,9 +76,10 @@ powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -KeepWork
 | Tham số | Ý nghĩa |
 |---|---|
 | `-Configuration` | `Release` (mặc định) hoặc `Debug` |
+| `-Edition` | `Full` (mặc định) hoặc `Lite` |
 | `-SkipBuild` | Dùng `Build\` hiện có, không chạy MSBuild cho solution |
 | `-FrameworkDependent` | Payload không kèm runtime (~4 MB thay vì ~60–70 MB) |
-| `-NoPayload` | Không tạo `dist\TNBot.exe`, chỉ làm mới `dist-portable\` |
+| `-NoPayload` | Không tạo tệp một-tệp, chỉ làm mới thư mục portable của edition |
 | `-KeepWork` | Giữ `packaging\publish`, `packaging\app`, `packaging\payload.zip` |
 
 Script làm các bước:
@@ -81,8 +91,8 @@ Script làm các bước:
 3. Ghép `packaging\app\`: publish + `Build\Data\**` (plugins, botbases, languages, town scripts) +
    `Client.Library.dll`; bỏ `.pdb`.
 4. Nén `packaging\payload.zip` (deflate tối ưu) → tính `payload-id`.
-5. Build `tools\bootstrapper\TNBot.Bootstrapper.csproj` **có** payload → `dist\TNBot.exe`.
-6. Build cùng project **không** payload → `dist-portable\TNBot.exe`, bung sẵn `App\<id>\`, thêm
+5. Build `tools\bootstrapper\TNBot.Bootstrapper.csproj` **có** payload → `dist\TNBot-<edition>.exe`.
+6. Build cùng project **không** payload → `dist-portable-<edition>\TNBot.exe`, bung sẵn `App\<id>\`, thêm
    `Launch.cmd`, `README.txt`, `Instances\`.
 
 **Yêu cầu build**
@@ -130,7 +140,7 @@ Mọi tham số khác (`--instance`, `-p`, `-c`, `--launch-client`…) được 
 | Bản | Cách cập nhật |
 |---|---|
 | Một tệp | Thay `TNBot.exe` bằng bản mới. Lần chạy sau tự bung `App\<id-mới>\`, xoá `App\<id-cũ>\`; `Instances\` giữ nguyên |
-| Thư mục | Thay `dist-portable\App\<id>\` (và `TNBot.exe` nếu có) bằng bản mới; giữ `Instances\` |
+| Thư mục | Thay `dist-portable-<edition>\App\<id>\` (và `TNBot.exe` nếu có) bằng bản mới; giữ `Instances\` |
 
 - **Không bật** updater nội bộ (`User\BotUpdate.json` → `"source": "off"`) khi phân phối bằng
   bootstrapper: cập nhật bằng cách thay tệp, tránh hai cơ chế cùng sửa `App\`.
@@ -148,8 +158,8 @@ Bản cũ chạy `TNBot\Build\TNBot.exe` và dùng `Build\User\` (`Profiles.rs`,
 
 **Cách 1 — giữ nguyên một bot, chuyển sang bản 1 tệp**
 
-1. Copy `TNBot\Build\User\` → cạnh `dist\TNBot.exe` thành `User\`.
-2. Chạy `dist\TNBot.exe` (không tham số). Bot dùng `User\` như trước.
+1. Copy `TNBot\Build\User\` → cạnh `dist\TNBot-<edition>.exe` thành `User\`.
+2. Chạy `dist\TNBot-<edition>.exe` (không tham số). Bot dùng `User\` như trước.
 
 **Cách 2 — tách thành từng instance theo nhân vật**
 
@@ -171,7 +181,7 @@ Bootstrapper tự bung tệp và ứng dụng inject `Client.Library.dll` vào g
 Defender/AV thường chấm điểm rủi ro.
 
 - Thêm thư mục chứa `TNBot.exe` vào **Exclusions** của Defender.
-- Nếu bị chặn hẳn, dùng **bản thư mục** (`dist-portable\`): không có tệp tự bung, chỉ có `TNBot.exe`
+- Nếu bị chặn hẳn, dùng **bản thư mục** (`dist-portable-<edition>\`): không có tệp tự bung, chỉ có `TNBot.exe`
   nhỏ chạy `App\<id>\TNBot.exe`.
 - Bản một tệp chưa ký số nên SmartScreen có thể hỏi "Windows protected your PC" — chọn
   *More info → Run anyway*, hoặc ký số nếu phát hành rộng.
@@ -186,7 +196,7 @@ Get-ChildItem dist, dist-portable | Select-Object Name, Length
 
 # 2. Bootstrapper giải nén đúng?
 New-Item -ItemType Directory "$env:TEMP\tnbot-deploy-test" -Force | Out-Null
-Copy-Item dist\TNBot.exe "$env:TEMP\tnbot-deploy-test\" -Force
+Copy-Item dist\TNBot-full.exe "$env:TEMP\tnbot-deploy-test\" -Force
 & "$env:TEMP\tnbot-deploy-test\TNBot.exe" --extract-only
 Get-ChildItem "$env:TEMP\tnbot-deploy-test\App" -Directory | ForEach-Object {
     "$($_.Name): " + (Get-ChildItem $_.FullName -Recurse -File).Count + " tệp"

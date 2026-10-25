@@ -83,12 +83,15 @@ public static class TextBoxBaseExtensions
     }
 
     /// <summary>
-    /// Appends text to the control on the thread that owns its window handle. When the handle has
-    /// not been created yet and the caller is not a UI thread (for example a background worker
-    /// writing a log entry during start-up), the UI part is skipped: creating the handle there
-    /// would bind the control to that thread and later <see cref="Control.Invoke(Delegate)" />
-    /// calls from the UI thread would deadlock.
+    /// Appends text to the control on the thread that owns its window handle.
     /// </summary>
+    /// <remarks>
+    /// The UI update is queued with <see cref="Control.BeginInvoke(Delegate)" /> instead of a blocking
+    /// <see cref="Control.Invoke(Delegate)" />. Log entries are also written from worker threads that
+    /// hold a lock which the UI thread may be waiting for (for example the Item Mall timer reads
+    /// <c>VipRepairMall.Status</c> while a background data loader logs inside the same lock). A
+    /// blocking Invoke would deadlock those two threads.
+    /// </remarks>
     /// <param name="value">Target control.</param>
     /// <param name="text">Text to append.</param>
     public static void AppendToControl(this TextBoxBase value, string text)
@@ -99,11 +102,38 @@ public static class TextBoxBaseExtensions
         if (!value.IsHandleCreated && !(SynchronizationContext.Current is WindowsFormsSynchronizationContext))
             return;
 
-        value.RunInUIThread(() =>
+        if (!value.InvokeRequired)
         {
             value.AppendText(text);
             value.ScrollToCaret();
-        });
+
+            return;
+        }
+
+        if (!value.IsHandleCreated)
+            return;
+
+        try
+        {
+            value.BeginInvoke(
+                new Action(() =>
+                {
+                    if (value.IsDisposed)
+                        return;
+
+                    value.AppendText(text);
+                    value.ScrollToCaret();
+                })
+            );
+        }
+        catch (ObjectDisposedException)
+        {
+            // The window is closing.
+        }
+        catch (InvalidOperationException)
+        {
+            // The window is closing: the file log already contains the entry.
+        }
     }
 
     /// <summary>

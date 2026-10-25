@@ -37,7 +37,9 @@ public class Bootstrap : IPlugin
     /// <inheritdoc />
     public void Initialize()
     {
+#if !LITE
         VipRepairMall.Initialize();
+#endif
     }
 
     /// <inheritdoc />

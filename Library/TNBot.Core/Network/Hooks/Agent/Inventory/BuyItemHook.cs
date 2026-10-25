@@ -28,9 +28,11 @@ internal class BuyItemHook : IPacketHook
     /// <returns></returns>
     public Packet ReplacePacket(Packet packet)
     {
+#if !LITE
         var rewritten = VipRepairMall.RewritePurchaseForClient(packet);
         if (rewritten != packet)
             return rewritten;
+#endif
 
         if (packet.ReadByte() != 0x01 || !ShoppingManager.Running)
             return packet;

@@ -1,3 +1,4 @@
+#if !LITE
 using TNBot.Core.Components;
 
 namespace TNBot.Core.Network.Hooks.Agent.Inventory;
@@ -20,3 +21,4 @@ internal class MallPurchaseHook : IPacketHook
         return packet;
     }
 }
+#endif

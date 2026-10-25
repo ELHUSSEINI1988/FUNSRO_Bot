@@ -107,6 +107,24 @@ $scriptFiles = @(Get-ChildItem -Path (Join-Path $BuildDirectory 'Data\Scripts') 
 Assert ($scriptFiles.Count -gt 0) "town scripts present ($($scriptFiles.Count))"
 
 Write-Host ''
+Write-Host '== Edition' -ForegroundColor Cyan
+
+$editionMarker = Join-Path $BuildDirectory '.edition'
+if (Test-Path -LiteralPath $editionMarker)
+{
+    $edition = (Get-Content -LiteralPath $editionMarker -Raw).Trim()
+    $coreText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $BuildDirectory 'TNBot.Core.dll')))
+    $hasItemMall = $coreText.Contains('VipRepairMall')
+
+    Assert ($edition -eq 'Full' -or $edition -eq 'Lite') "edition marker is valid ($edition)"
+    Assert (($edition -eq 'Lite') -eq (-not $hasItemMall)) "build matches the $edition edition (Item Mall compiled: $hasItemMall)"
+}
+else
+{
+    Write-Host 'SKIP  no Build\.edition marker' -ForegroundColor DarkGray
+}
+
+Write-Host ''
 Write-Host '== deps.json runtime assemblies' -ForegroundColor Cyan
 
 $depsPath = Join-Path $BuildDirectory 'TNBot.deps.json'

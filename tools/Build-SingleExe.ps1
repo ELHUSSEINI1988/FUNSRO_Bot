@@ -16,17 +16,25 @@
 #
 # Parameters:
 #   -Configuration        Build configuration (default Release).
+#   -Edition              Full (default) or Lite. Lite compiles the Item Mall out.
 #   -SkipBuild            Reuse the current Build\ output instead of building the solution.
+#                         Build it with the same -Edition first.
 #   -FrameworkDependent   Payload without the .NET runtime (~4 MB) instead of self-contained.
 #                         The target machine then needs the .NET 8 Desktop Runtime (x86).
-#   -NoPayload            Skip the single file launcher and only refresh dist-portable.
+#   -NoPayload            Skip the single file launcher and only refresh the portable folder.
 #   -KeepWork             Keep the packaging intermediate files (publish\, app\, payload.zip).
+#
+# Output:
+#   dist\TNBot-<edition>.exe          single file distribution for the edition
+#   dist-portable-<edition>\          folder distribution for the edition
 #
 # This script is pure ASCII: Windows PowerShell 5.1 reads BOM-less scripts as ANSI, so multi-byte
 # Vietnamese text would be tokenized as smart quotes and break the parser.
 
 param(
     [string]$Configuration = "Release",
+    [ValidateSet("Full", "Lite")]
+    [string]$Edition = "Full",
     [switch]$SkipBuild,
     [switch]$FrameworkDependent,
     [switch]$NoPayload,
@@ -39,12 +47,36 @@ $toolsDirectory = $PSScriptRoot
 $root = Split-Path $toolsDirectory -Parent
 Set-Location $root
 
+$editionName = $Edition.ToLowerInvariant()
+
+# The version is the single source of truth for the executable, the file names and the update
+# manifest. The release workflow refuses a tag that does not match it.
+$versionFile = Join-Path $root "version.json"
+if (-not (Test-Path -LiteralPath $versionFile)) {
+    throw "version.json is missing."
+}
+
+$version = (Get-Content -LiteralPath $versionFile -Raw | ConvertFrom-Json).version
+if ($version -notmatch '^\d+\.\d+\.\d+$') {
+    throw "version.json must contain a numeric version such as 2.11.0 (got '$version')."
+}
+
+$versionArguments = @(
+    "/p:InformationalVersion=$version",
+    "/p:FileVersion=$version",
+    "/p:AssemblyVersion=$version.0",
+    "/p:IncludeSourceRevisionInInformationalVersion=false"
+)
+
 $workDirectory = Join-Path $root "packaging"
 $publishDirectory = Join-Path $workDirectory "publish"
 $stagingDirectory = Join-Path $workDirectory "app"
 $payloadPath = Join-Path $workDirectory "payload.zip"
 $distDirectory = Join-Path $root "dist"
-$portableDirectory = Join-Path $root "dist-portable"
+$singleFilePath = Join-Path $distDirectory "TNBot-$editionName-$version.exe"
+$appZipPath = Join-Path $distDirectory "TNBot-$editionName-$version-app.zip"
+$manifestPath = Join-Path $distDirectory "latest-$editionName.json"
+$portableDirectory = Join-Path $root "dist-portable-$editionName"
 
 function Write-Step([string]$message) {
     Write-Host ""
@@ -97,16 +129,44 @@ Write-Host "MSBuild: $msbuild"
 # 1. Build the solution
 # ---------------------------------------------------------------------------------------------
 if ($SkipBuild) {
-    Write-Step "Skipping the solution build (using the existing Build\)"
+    Write-Step "Skipping the solution build (using the existing Build\, expected to be $Edition)"
 }
 else {
-    Write-Step "Building the solution ($Configuration, x86)"
+    Write-Step "Building the solution ($Edition, $Configuration, x86)"
 
     New-Item -ItemType Directory -Path $workDirectory -Force | Out-Null
     $buildLog = Join-Path $workDirectory "build.log"
 
-    & $msbuild /restore /p:Configuration=$Configuration /p:Platform=x86 $toolsetArgs TNBot.sln /nologo /v:m /m > $buildLog
+    # Switching editions must recompile everything: MSBuild's up-to-date check does not look at the
+    # LITE compiler constant, so a Lite build after a Full build would reuse the Full assemblies.
+    $editionMarker = Join-Path $root "Build\.edition"
+    $buildArguments = @(
+        "/restore",
+        "/p:Configuration=$Configuration",
+        "/p:Platform=x86",
+        "/p:Edition=$Edition"
+    ) + $toolsetArgs + $versionArguments
+
+    if (Test-Path (Join-Path $root "Build")) {
+        $previousEdition = if (Test-Path -LiteralPath $editionMarker) {
+            (Get-Content -LiteralPath $editionMarker -Raw).Trim()
+        }
+        else {
+            $null
+        }
+
+        if (-not $previousEdition -or $previousEdition -ne $Edition) {
+            Write-Host "    Build\ does not contain the '$Edition' edition; forcing a rebuild."
+            $buildArguments += "/t:Rebuild"
+        }
+    }
+
+    $buildArguments += "TNBot.sln"
+
+    & $msbuild $buildArguments /nologo /v:m /m > $buildLog
     Assert-LastExit "solution build"
+
+    Set-Content -LiteralPath $editionMarker -Value $Edition -Encoding ascii
 
     # Linker artifacts of the native loader are not runtime files.
     foreach ($artifactName in @("Client.Library.lib", "Client.Library.exp")) {
@@ -123,6 +183,19 @@ foreach ($required in @("TNBot.exe", "TNBot.Core.dll", "SDUI.dll", "Client.Libra
     if (-not (Test-Path (Join-Path $buildDirectory $required))) {
         throw "Build\ is missing '$required'. Build again (remove -SkipBuild)."
     }
+}
+
+# The plugin and botbase DLLs are copied from Build\, so it has to be the requested edition.
+# The Item Mall type name only exists in the Full build (the Lite build compiles it out).
+$coreBinary = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $buildDirectory "TNBot.Core.dll")))
+$coreHasMall = $coreBinary.Contains("VipRepairMall")
+
+if ($Edition -eq "Lite" -and $coreHasMall) {
+    throw "Build\ contains the Full edition. Build it with: build.ps1 -Edition Lite -DoNotStart -Configuration $Configuration"
+}
+
+if ($Edition -eq "Full" -and -not $coreHasMall) {
+    throw "Build\ contains the Lite edition. Build it with: build.ps1 -Edition Full -DoNotStart -Configuration $Configuration"
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -151,6 +224,7 @@ $publishArguments = @(
     "/v:m",
     "/p:Configuration=$Configuration",
     "/p:Platform=x86",
+    "/p:Edition=$Edition",
     "/p:RuntimeIdentifier=win-x86",
     "/p:SelfContained=$selfContained",
     "/p:PublishSingleFile=false",
@@ -158,7 +232,7 @@ $publishArguments = @(
     "/p:DebugType=None",
     "/p:DebugSymbols=false",
     "/p:PublishDir=$publishDirectory"
-) + $toolsetArgs
+) + $toolsetArgs + $versionArguments
 
 $publishLog = Join-Path $workDirectory "publish.log"
 
@@ -246,6 +320,20 @@ else {
     Write-Host ("    payload skipped (NoPayload), id {0}" -f $payloadId)
 }
 
+# The app archive is the update asset for the folder distribution. It is byte identical to the
+# payload, so reuse it instead of compressing the folder a second time.
+New-Item -ItemType Directory -Path $distDirectory -Force | Out-Null
+
+if (Test-Path -LiteralPath $payloadPath) {
+    Copy-Item -LiteralPath $payloadPath -Destination $appZipPath -Force
+}
+else {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory($stagingDirectory, $appZipPath, [IO.Compression.CompressionLevel]::Optimal, $false)
+}
+
+Write-Host ("    release asset: {0:N1} MB" -f ((Get-Item -LiteralPath $appZipPath).Length / 1MB))
+
 # ---------------------------------------------------------------------------------------------
 # 5. Build the bootstrapper(s)
 # ---------------------------------------------------------------------------------------------
@@ -261,15 +349,14 @@ $bootstrapperBaseArguments = @(
     "/v:m",
     "/p:Configuration=Release",
     "/p:Platform=x86",
+    "/p:Edition=$Edition",
     "/p:AppendTargetFrameworkToOutputPath=false"
-)
+) + $versionArguments
 
 if (-not $NoPayload) {
-    if (Test-Path $distDirectory) {
-        Remove-Item -LiteralPath $distDirectory -Recurse -Force
+    if (-not (Test-Path $distDirectory)) {
+        New-Item -ItemType Directory -Path $distDirectory -Force | Out-Null
     }
-
-    New-Item -ItemType Directory -Path $distDirectory -Force | Out-Null
 
     $singleFileArguments = $bootstrapperBaseArguments + @(
         "/p:OutputPath=$bootstrapperOutput",
@@ -281,7 +368,7 @@ if (-not $NoPayload) {
     & $msbuild $bootstrapperProject $singleFileArguments > (Join-Path $workDirectory "bootstrapper.log")
     Assert-LastExit "building the bootstrapper (single file)"
 
-    Copy-Item (Join-Path $bootstrapperOutput "TNBot.exe") (Join-Path $distDirectory "TNBot.exe") -Force
+    Copy-Item (Join-Path $bootstrapperOutput "TNBot.exe") $singleFilePath -Force
 }
 else {
     Write-Host "    single file TNBot.exe skipped (-NoPayload)"
@@ -290,7 +377,7 @@ else {
 # ---------------------------------------------------------------------------------------------
 # 6. Folder distribution (no self extraction)
 # ---------------------------------------------------------------------------------------------
-Write-Step "Creating dist-portable (runs directly from the folder)"
+Write-Step "Creating $portableDirectory (runs directly from the folder)"
 
 if (Test-Path $portableDirectory) {
     Remove-Item -LiteralPath $portableDirectory -Recurse -Force
@@ -354,16 +441,62 @@ Notes
 Set-Content -LiteralPath (Join-Path $portableDirectory "README.txt") -Value $readme -Encoding utf8
 
 # ---------------------------------------------------------------------------------------------
-# 7. Report
+# 7. Update manifest (consumed by the in-app updater, see docs/UPDATE_FLOW.md)
 # ---------------------------------------------------------------------------------------------
-Write-Step "Result"
+Write-Step "Writing latest-$editionName.json"
+
+$appHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $appZipPath).Hash.ToLowerInvariant()
+$appSize = (Get-Item -LiteralPath $appZipPath).Length
+
+$singleAsset = $null
+$sumLines = @()
+
+if (-not $NoPayload) {
+    $exeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $singleFilePath).Hash.ToLowerInvariant()
+    $exeSize = (Get-Item -LiteralPath $singleFilePath).Length
+
+    $singleAsset = [ordered]@{
+        url = Split-Path $singleFilePath -Leaf
+        sha256 = $exeHash
+        size = $exeSize
+    }
+
+    $sumLines += ($exeHash + ' *' + (Split-Path $singleFilePath -Leaf))
+}
+
+$sumLines += ($appHash + ' *' + (Split-Path $appZipPath -Leaf))
+
+$manifest = [ordered]@{
+    schema = 1
+    version = $version
+    edition = $editionName
+    publishedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    notes = @()
+    single = $singleAsset
+    portable = [ordered]@{
+        url = Split-Path $appZipPath -Leaf
+        sha256 = $appHash
+        size = $appSize
+    }
+}
+
+$manifestJson = $manifest | ConvertTo-Json -Depth 6
+[IO.File]::WriteAllText($manifestPath, $manifestJson, (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllLines((Join-Path $distDirectory "SHA256SUMS-$editionName.txt"), $sumLines)
+
+Write-Host ("    {0}: version {1}, single={2}, portable={3:N1} MB" -f (Split-Path $manifestPath -Leaf), $version, ($null -ne $singleAsset), ($appSize / 1MB))
+
+# ---------------------------------------------------------------------------------------------
+# 8. Report
+# ---------------------------------------------------------------------------------------------
+Write-Step "Result ($Edition edition)"
 
 $results = @()
 
 if (-not $NoPayload) {
-    $singleFile = Get-Item (Join-Path $distDirectory "TNBot.exe")
+    $singleFile = Get-Item $singleFilePath
     $results += [pscustomobject]@{
-        Artifact = "dist\TNBot.exe"
+        Artifact = "dist\" + (Split-Path $singleFilePath -Leaf)
         Size = "{0:N1} MB" -f ($singleFile.Length / 1MB)
         Files = 1
     }
@@ -371,13 +504,14 @@ if (-not $NoPayload) {
 
 $portableSize = (Get-ChildItem $portableDirectory -Recurse -File | Measure-Object Length -Sum).Sum
 $results += [pscustomobject]@{
-    Artifact = "dist-portable\"
+    Artifact = "dist-portable-" + $editionName + "\"
     Size = "{0:N1} MB" -f ($portableSize / 1MB)
     Files = (Get-ChildItem $portableDirectory -Recurse -File).Count
 }
 
 $results | Format-Table -AutoSize | Out-String | Write-Host
 
+Write-Host "Edition    : $Edition"
 Write-Host "Payload id : $payloadId"
 if (-not $FrameworkDependent) {
     Write-Host "Runtime    : self-contained (.NET 8 x86 included, no installation needed on the target)"

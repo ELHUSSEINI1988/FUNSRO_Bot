@@ -166,7 +166,11 @@ public class CharacterInventory : InventoryItemCollection
 
     public void Sort()
     {
+#if LITE
+        if (IsSorting || Game.Player.InAction)
+#else
         if (IsSorting || Game.Player.InAction || VipRepairMall.Busy || VipRepairMall.PetTransferPending)
+#endif
             return;
 
         IsSorting = true;

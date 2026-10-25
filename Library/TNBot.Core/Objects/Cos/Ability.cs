@@ -40,10 +40,12 @@ public class Ability : Cos
         if (Game.Player.Inventory.Full || Game.Player.Inventory.IsSorting)
             return 0xFF;
 
+#if !LITE
         if (!VipRepairMall.BeginPetTransfer())
             return 0xFF;
 
         var success = false;
+#endif
         byte result;
 
         try
@@ -62,7 +64,9 @@ public class Ability : Cos
 
             if (callback.IsCompleted)
             {
+#if !LITE
                 success = true;
+#endif
                 result = destinationSlot;
             }
             else
@@ -72,7 +76,9 @@ public class Ability : Cos
         }
         finally
         {
+#if !LITE
             VipRepairMall.EndPetTransfer(success);
+#endif
         }
 
         return result;

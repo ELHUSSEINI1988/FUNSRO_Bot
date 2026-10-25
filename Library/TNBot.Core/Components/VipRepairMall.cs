@@ -1,3 +1,5 @@
+#if !LITE
+// The Item Mall (F10) feature is compiled out in the Lite edition (see Directory.Build.props).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1381,3 +1383,4 @@ public static class VipRepairMall
         internal uint PackageItemId;
     }
 }
+#endif

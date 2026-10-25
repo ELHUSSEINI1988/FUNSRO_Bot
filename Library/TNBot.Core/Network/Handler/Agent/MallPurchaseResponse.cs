@@ -1,3 +1,4 @@
+#if !LITE
 using TNBot.Core.Components;
 
 namespace TNBot.Core.Network.Handler.Agent;
@@ -15,3 +16,4 @@ internal class MallPurchaseResponse : IPacketHandler
             VipRepairMall.ObserveManualPurchase();
     }
 }
+#endif
