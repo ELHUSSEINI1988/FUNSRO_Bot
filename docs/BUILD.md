@@ -129,7 +129,7 @@ Kết quả Phase 7: `build.ps1 -DoNotStart -Configuration Debug` → **0 warnin
 | `tools\phase6\Test-BuildOutput.ps1` | Đủ EXE/DLL, 13 plugin, 4 botbase, Data/Languages/Scripts, deps.json, PE x86, `Client.Library.dll` | Đã build |
 | `tools\phase6\Test-Smoke.ps1` | Bot khởi động, nạp botbase + dữ liệu game, housekeeping update, Item Mall view dựng dòng sản phẩm, log sạch, đóng sạch | `media.pk2` (không mở game client) |
 | `tools\phase6\Test-Loader.ps1` | Payload + Detours của `Client.Library.dll` trong host 32-bit | `Client.Library.dll`, MSVC |
-| `tools\phase6\Test-UpdaterE2E.ps1` | Prompt cập nhật → tải → verify → apply → backup → thay file → restart → xoá staging, qua feed loopback | Đã build C# |
+| `tools\phase8\Test-UpdateFlow.ps1` | Manifest từ feed HTTP cục bộ → so version → tải → verify SHA-256 → thay launcher (1 tệp) / giải nén `App\<id>` (portable) → từ chối sai edition, sai checksum, feed thiếu | Đã build C# |
 | `tools\phase7\Test-SourceEncoding.ps1` | Mọi file `.cs/.ps1/.md/.json` là UTF-8 hợp lệ và không bị mojibake | — |
 | `tools\phase8\Test-Instances.ps1` | `--instance`/`--user-dir`/`--home`, seed profile (kể cả di chuyển từ `User\`), khoá thư mục, `--copy-from`, `Config` chịu tệp hỏng, suy ra home từ `App\<id>\` | Đã build C#, Windows PowerShell |
 
@@ -137,14 +137,14 @@ Kết quả Phase 7: `build.ps1 -DoNotStart -Configuration Debug` → **0 warnin
 powershell -ExecutionPolicy Bypass -File tools\phase6\Test-BuildOutput.ps1
 powershell -ExecutionPolicy Bypass -File tools\phase6\Test-Smoke.ps1
 powershell -ExecutionPolicy Bypass -File tools\phase6\Test-Loader.ps1
-powershell -ExecutionPolicy Bypass -File tools\phase6\Test-UpdaterE2E.ps1
+powershell -ExecutionPolicy Bypass -File tools\phase8\Test-UpdateFlow.ps1
 powershell -ExecutionPolicy Bypass -File tools\phase7\Test-SourceEncoding.ps1
 powershell -ExecutionPolicy Bypass -File tools\phase8\Test-Instances.ps1
 ```
 
-- `Test-Smoke.ps1` và `Test-UpdaterE2E.ps1` làm việc trên **bản copy** trong `%TEMP%`,
+- `Test-Smoke.ps1` và `Test-UpdateFlow.ps1` làm việc trên **bản copy** trong `%TEMP%`,
   không sửa `Build\User` thật. Dùng `-KeepTemp` để giữ lại để điều tra.
-- `Test-UpdaterE2E.ps1` dùng `http://127.0.0.1:<port>`; updater chỉ cho phép `http` với loopback.
+- `Test-UpdateFlow.ps1` dựng feed `http://127.0.0.1:<port>`; updater chỉ cho phép `http` với loopback.
 - `Test-Smoke.ps1` mặc định dùng `E:\Silkroad Origin` + client type `Global`; đổi bằng
   `-GameDirectory` / `-ClientType` nếu test client khác. Test cũng kiểm tra:
   - housekeeping update (tạo staging/backup "cũ" và "mới", xác nhận chỉ mất bản cũ),
@@ -154,7 +154,7 @@ powershell -ExecutionPolicy Bypass -File tools\phase8\Test-Instances.ps1
 - `Test-SourceEncoding.ps1` là nguồn xác nhận encoding: **không** dựa vào `Get-Content` mặc định của
   PowerShell 5.1 (đọc file UTF-8 không BOM bằng ANSI → hiện mojibake giả).
 
-Kết quả Phase 7: BuildOutput, Smoke, Loader (7/7), UpdaterE2E, SourceEncoding — **tất cả PASS**.
+Kết quả Phase 7: BuildOutput, Smoke, Loader (7/7), SourceEncoding — **tất cả PASS**. Kết quả Phase 9: thêm `Test-Instances` (29/29) và `Test-UpdateFlow` (22/22).
 
 ## 7. Đóng gói phân phối (1 tệp / thư mục)
 

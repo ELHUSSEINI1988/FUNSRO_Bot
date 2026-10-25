@@ -40,6 +40,7 @@ TNBot\                        ← thư mục bạn giữ/copy
   Instances\
     TN_SiKuLa__3\             ← cấu hình + log riêng của instance
     TN_SiKuLa__4\
+  update\                     ← settings.json + backup launcher (dùng chung mọi instance)
 ```
 
 - `App\<payload-id>\` do **bootstrapper quản lý**: nó bung khi thiếu, thay khi payload đổi, và xoá
@@ -137,17 +138,31 @@ Mọi tham số khác (`--instance`, `-p`, `-c`, `--launch-client`…) được 
 
 ## 5. Cập nhật
 
-| Bản | Cách cập nhật |
+TNBot **tự cập nhật** từ GitHub Releases (chi tiết: [`UPDATER.md`](UPDATER.md)):
+
+- Sau khi cửa sổ chính hiện, bot kiểm tra `latest-<edition>.json` (một lần, chạy nền). Có bản mới thì
+  hiện hộp thoại xác nhận kèm ghi chú và dung lượng; người dùng có thể **Update now / Later / Skip**.
+- Menu **Tools → Check for updates** để kiểm tra tay.
+- Sau khi xác nhận: tải vào `<home>\update\`, kiểm tra **SHA-256 + size**, rồi:
+  - bản 1 tệp: backup `TNBot.exe` cũ vào `update\backup\` và thay bằng bản mới;
+  - bản thư mục: giải nén `App\<id mới>\` (giữ `App\` cũ cho tới lần launcher dọn).
+- Khởi động lại launcher; **`Instances\` không bị thay đổi**.
+
+Cấu hình tại `<home>\update\settings.json`:
+
+```json
+{ "feedUrl": "", "checkOnStartup": true, "skippedVersion": "" }
+```
+
+| Bản | Cập nhật thủ công (nếu cần) |
 |---|---|
-| Một tệp | Thay `TNBot.exe` bằng bản mới. Lần chạy sau tự bung `App\<id-mới>\`, xoá `App\<id-cũ>\`; `Instances\` giữ nguyên |
+| Một tệp | Thay `TNBot.exe` bằng bản mới. Lần chạy sau tự bung `App\<id-mới>\`, xoá `App\<id-cũ>\` |
 | Thư mục | Thay `dist-portable-<edition>\App\<id>\` (và `TNBot.exe` nếu có) bằng bản mới; giữ `Instances\` |
 
-- **Không bật** updater nội bộ (`User\BotUpdate.json` → `"source": "off"`) khi phân phối bằng
-  bootstrapper: cập nhật bằng cách thay tệp, tránh hai cơ chế cùng sửa `App\`.
-- Nếu vẫn bật updater, nó chỉ thay tệp trong `App\<id>\` hiện tại — dùng được, nhưng lần thay
-  `TNBot.exe` kế tiếp sẽ quay về đúng phiên bản payload trong tệp đó.
 - Bản cũ của `App\` chỉ bị xoá khi không còn bot nào chạy từ đó. Nếu xoá thất bại, lần khởi động sau
   sẽ thử lại.
+- Updater cũ (đọc `User\BotUpdate.json`, tải zip và sửa `App\`) **đã được gỡ**; không còn hai cơ chế
+  cùng sửa tệp. Tệp `User\BotUpdate.json` cũ (nếu có) không còn được đọc và có thể xoá.
 
 ---
 

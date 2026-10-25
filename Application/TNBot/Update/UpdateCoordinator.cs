@@ -1,0 +1,142 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using TNBot.Core;
+using TNBot.Core.Components;
+using TNBot.Core.Update;
+
+namespace TNBot.Update;
+
+/// <summary>
+///     Runs the update check and the update UI. The heavy lifting (manifest, download, verification and
+///     apply) lives in <see cref="UpdateService" /> so it can be tested without a window.
+/// </summary>
+public static class UpdateCoordinator
+{
+    private static bool _startupChecked;
+
+    /// <summary>
+    ///     Checks for an update once per process after the main window is shown. Failures stay silent:
+    ///     being offline must not disturb a normal start.
+    /// </summary>
+    public static async Task CheckOnStartupAsync(IWin32Window owner)
+    {
+        if (_startupChecked)
+            return;
+
+        _startupChecked = true;
+
+        var settings = UpdateSettings.Load(InstanceManager.Home);
+
+        if (!settings.CheckOnStartup)
+            return;
+
+        await CheckAsync(owner, true);
+    }
+
+    /// <summary>
+    ///     Checks for an update and reports the result, including "you are up to date". Used by the
+    ///     menu entry.
+    /// </summary>
+    public static async Task CheckNowAsync(IWin32Window owner) => await CheckAsync(owner, false);
+
+    private static async Task CheckAsync(IWin32Window owner, bool silent)
+    {
+        try
+        {
+            using var service = UpdateService.Create(InstanceManager.Home, UpdateEnvironment.GetCurrentVersion());
+            var manifest = await service.FindUpdateAsync();
+
+            if (manifest is null)
+            {
+                if (!silent)
+                {
+                    MessageBox.Show(
+                        owner,
+                        "TNBot " + service.CurrentVersion + " is up to date.",
+                        "TNBot update",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+                }
+
+                return;
+            }
+
+            var settings = UpdateSettings.Load(InstanceManager.Home);
+
+            if (
+                silent
+                && string.Equals(settings.SkippedVersion, manifest.Version, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                Log.Debug($"[Update] Version {manifest.Version} was skipped by the user.");
+
+                return;
+            }
+
+            var asset = manifest.GetAsset(service.Mode);
+
+            using var prompt = new UpdatePromptDialog(manifest.Version, manifest.Notes, asset?.Size ?? 0);
+
+            switch (prompt.Ask())
+            {
+                case UpdatePromptChoice.SkipBuild:
+                    settings.SkippedVersion = manifest.Version;
+                    settings.Save(InstanceManager.Home);
+                    Log.Notify($"[Update] Version {manifest.Version} will not be offered again.");
+
+                    return;
+
+                case UpdatePromptChoice.UpdateNow:
+                    break;
+
+                default:
+                    return;
+            }
+
+            using var download = new UpdateDownloadDialog(service, manifest);
+            download.ShowDialog(owner);
+
+            if (!download.Applied)
+                return;
+
+            Log.Notify($"[Update] Version {manifest.Version} installed; restarting {download.LauncherPath}.");
+
+            Restart(download.LauncherPath);
+        }
+        catch (Exception ex)
+        {
+            if (silent)
+                Log.Warn("[Update] The update check failed: " + ex.Message);
+            else
+                MessageBox.Show(owner, ex.Message, "TNBot update", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private static void Restart(string launcherPath)
+    {
+        try
+        {
+            Process.Start(
+                new ProcessStartInfo(launcherPath)
+                {
+                    WorkingDirectory = Path.GetDirectoryName(launcherPath) ?? InstanceManager.Home,
+                }
+            );
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                "The update was installed but TNBot could not be restarted:\n\n" + ex.Message,
+                "TNBot update",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+        }
+
+        Application.Exit();
+    }
+}

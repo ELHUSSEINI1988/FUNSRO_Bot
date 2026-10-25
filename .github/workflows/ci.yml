@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every pull request runs CI, including the stacked ones whose base is another feature branch.
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,10 @@ jobs:
       - name: Instance isolation tests
         shell: pwsh
         run: ./tools/phase8/Test-Instances.ps1
+
+      - name: Updater tests
+        shell: pwsh
+        run: ./tools/phase8/Test-UpdateFlow.ps1
 
       - name: Source encoding
         shell: pwsh
