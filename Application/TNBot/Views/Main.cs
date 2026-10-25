@@ -573,7 +573,7 @@ public partial class Main : UIWindow
         GlobalConfig.Set("TNBot.GatewayIndex", comboServer.SelectedIndex.ToString());
     }
 
-    private void Main_Shown(object sender, EventArgs e)
+    private async void Main_Shown(object sender, EventArgs e)
     {
         _isWindowLoaded = true;
 
@@ -582,6 +582,9 @@ public partial class Main : UIWindow
         // cho bản thương mại; xem docs/COMMERCIAL_NOTES.md.
         if (EnableDonationReminder)
             CheckAndShowDonationReminder();
+
+        // Runs in the background: an unreachable update server must not delay the start.
+        await UpdateCoordinator.CheckOnStartupAsync(this);
     }
 
     /// <summary>
@@ -737,7 +740,7 @@ public partial class Main : UIWindow
     /// </summary>
     /// <param name="sender">The source of the event.</param>
     /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
-    private async void Main_Load(object sender, EventArgs e)
+    private void Main_Load(object sender, EventArgs e)
     {
         menuSidebar.Checked = GlobalConfig.Get("TNBot.ShowSidebar", true);
 
@@ -758,20 +761,24 @@ public partial class Main : UIWindow
 
         menuCurrentProfile.Text = "Profile: " + ProfileManager.SelectedProfile;
 
+        AddUpdateMenuItem();
+
         EventManager.FireEvent("OnInitialized");
+    }
 
-        // The GitHub channel is opt-in as well: without a release repository for TNBot there is
-        // nothing to query, so the default settings keep the startup fully offline.
-        if (BotUpdateSettings.Current.Source == UpdateSource.GitHub)
-        {
-            var updater = new Updater();
-            updater.FormClosed += (s, _) => ((Form)s).Dispose();
+    /// <summary>
+    ///     Adds the "Check for updates" entry to the Tools menu. The item is created in code so the
+    ///     designer files stay untouched.
+    /// </summary>
+    private void AddUpdateMenuItem()
+    {
+        if (toolsToolStripMenuItem.DropDownItems.ContainsKey("menuCheckUpdates"))
+            return;
 
-            if (await updater.Check())
-                updater.Show();
-            else
-                updater.Dispose();
-        }
+        var checkUpdates = new ToolStripMenuItem("Check for updates") { Name = "menuCheckUpdates" };
+        checkUpdates.Click += async (_, _) => await UpdateCoordinator.CheckNowAsync(this);
+
+        toolsToolStripMenuItem.DropDownItems.Add(checkUpdates);
     }
 
     /// <summary>

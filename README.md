@@ -37,6 +37,10 @@ Get the latest release from the **Releases** page:
 The self-contained builds include the .NET 8 runtime, so nothing has to be installed on the target
 machine. The folder distribution also needs nothing extra when built self-contained.
 
+The bot checks GitHub Releases after start-up (and from **Tools → Check for updates**), asks for
+confirmation, downloads the package, verifies its SHA-256 and applies it without touching the
+configuration. See [docs/UPDATER.md](docs/UPDATER.md).
+
 ---
 
 ## Quick start
@@ -64,7 +68,6 @@ instances. See [docs/MULTI_INSTANCE.md](docs/MULTI_INSTANCE.md).
 | Path | Description |
 |---|---|
 | `Application/TNBot` | Main application (WinForms) |
-| `Application/TNBot.Updater` | Helper executable used by the updater |
 | `Botbases/` | Training, alchemy, lure, trade |
 | `Plugins/` | Chat, command center, general, inventory, items, log, map, party, protection, quest, server info, skills, statistics |
 | `Library/TNBot.Core` | Core engine (network, packets, game objects, configuration) |
@@ -107,6 +110,7 @@ Packaging and update behaviour: [docs/DEPLOY.md](docs/DEPLOY.md).
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\phase6\Test-BuildOutput.ps1
 powershell -ExecutionPolicy Bypass -File tools\phase8\Test-Instances.ps1
+powershell -ExecutionPolicy Bypass -File tools\phase8\Test-UpdateFlow.ps1
 powershell -ExecutionPolicy Bypass -File tools\phase7\Test-SourceEncoding.ps1
 ```
 

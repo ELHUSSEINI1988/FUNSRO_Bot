@@ -34,6 +34,8 @@ namespace TNBot.Bootstrapper
         private const string ApplicationDirectoryName = "App";
         private const string ApplicationExecutableName = "TNBot.exe";
         private const string HomeVariable = "TNBOT_HOME";
+        private const string ModeVariable = "TNBOT_MODE";
+        private const string LauncherVariable = "TNBOT_LAUNCHER";
 
         private const uint MessageBoxIconError = 0x00000010;
         private const uint MessageBoxIconInformation = 0x00000040;
@@ -190,6 +192,19 @@ namespace TNBot.Bootstrapper
             // The application derives its user directory from TNBOT_HOME, so a bot started from the
             // extracted folder never writes into the folder that an update replaces.
             Environment.SetEnvironmentVariable(HomeVariable, home, EnvironmentVariableTarget.Process);
+
+            // The updater needs to know how this installation is laid out and which file it has to
+            // replace: the launcher itself for the single file distribution, App\<id> for the folder one.
+            Environment.SetEnvironmentVariable(
+                ModeVariable,
+                HasEmbeddedPayload() ? "single" : "portable",
+                EnvironmentVariableTarget.Process
+            );
+            Environment.SetEnvironmentVariable(
+                LauncherVariable,
+                Assembly.GetExecutingAssembly().Location,
+                EnvironmentVariableTarget.Process
+            );
 
             var startInfo = new ProcessStartInfo(executable)
             {

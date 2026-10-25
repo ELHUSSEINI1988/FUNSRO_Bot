@@ -125,11 +125,6 @@ internal static class Program
         // Remove staging directories and old update backups left behind by earlier updates.
         UpdateHousekeeping.Cleanup();
 
-        // Signed manifest update channel. It is disabled unless User/BotUpdate.json enables it and,
-        // when an update was staged, the process has to exit so the apply script can replace files.
-        if (!AutoUpdater.RunStartupCheck())
-            return;
-
         using Main mainForm = new Main();
         using SplashScreen splashScreen = new(mainForm);
 

@@ -35,7 +35,10 @@ public sealed class UpdatePromptDialog : Form
     /// <summary>
     ///     Initializes a new instance of the <see cref="UpdatePromptDialog" /> class.
     /// </summary>
-    public UpdatePromptDialog(UpdateManifest manifest)
+    /// <param name="displayVersion">Version that is offered.</param>
+    /// <param name="notes">Release notes (may be empty).</param>
+    /// <param name="sizeBytes">Download size in bytes (0 when unknown).</param>
+    public UpdatePromptDialog(string displayVersion, string[] notes, long sizeBytes)
     {
         Text = "TNBot update";
         ClientSize = new Size(540, 330);
@@ -48,9 +51,12 @@ public sealed class UpdatePromptDialog : Form
         Font = new Font("Segoe UI", 9f, FontStyle.Regular, GraphicsUnit.Point, 0);
         BackColor = Color.White;
 
-        var displayVersion = string.IsNullOrWhiteSpace(manifest.DisplayVersion)
-            ? manifest.TargetBuildId
-            : manifest.DisplayVersion;
+        if (string.IsNullOrWhiteSpace(displayVersion))
+            displayVersion = "unknown";
+
+        var sizeText = sizeBytes > 0
+            ? Environment.NewLine + "Download size: " + (sizeBytes / 1024d / 1024d).ToString("N1") + " MB."
+            : string.Empty;
 
         _header = new Label
         {
@@ -68,7 +74,7 @@ public sealed class UpdatePromptDialog : Form
             Top = 52,
             Width = 500,
             Height = 40,
-            Text = "Install it now, be asked again on the next start, or skip this build.",
+            Text = "Install it now, be asked again on the next start, or skip this version." + sizeText,
         };
 
         _notes = new TextBox
@@ -81,7 +87,7 @@ public sealed class UpdatePromptDialog : Form
             Multiline = true,
             ScrollBars = ScrollBars.Vertical,
             BackColor = Color.FromArgb(248, 248, 248),
-            Text = string.Join(Environment.NewLine, manifest.Notes ?? Array.Empty<string>()),
+            Text = string.Join(Environment.NewLine, notes ?? Array.Empty<string>()),
         };
 
         _updateButton = new Button
