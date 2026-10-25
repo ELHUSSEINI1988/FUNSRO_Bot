@@ -1,0 +1,8 @@
+TNBot.CommandCenter.Main.TabControl.TabPage.label1="Пишите эти команды в чат игры"
+TNBot.CommandCenter.Main.TabControl.TabPage.label2="<скоро>"
+TNBot.CommandCenter.Main.TabControl.tabPage1="Команды эмоций"
+TNBot.CommandCenter.Main.TabControl.tabPage2="Команды чата"
+TNBot.CommandCenter.Main.TabControl.tabPage3="Уведомления"
+TNBot.CommandCenter.Main.btnSave="Сохранить"
+TNBot.CommandCenter.Main.btnResetToDefaults="По умолчанию"
+TNBot.CommandCenter.Main.checkEnable="Включить Command center"

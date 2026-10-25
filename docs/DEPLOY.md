@@ -1,0 +1,215 @@
+# ĐÓNG GÓI & PHÂN PHỐI — TNBot
+
+Tài liệu này mô tả hai cách phân phối TNBot và cách chúng được tạo ra. Cấu hình nhiều nhân vật
+(profile/instance) nằm ở [`MULTI_INSTANCE.md`](MULTI_INSTANCE.md).
+
+---
+
+## 1. Hai bản phân phối
+
+| Bản | Thành phần | Dùng khi nào |
+|---|---|---|
+| **Một tệp** `dist\TNBot.exe` | 1 tệp duy nhất (~60–70 MB): bootstrapper + payload self-contained nén sẵn | Gửi/copy cho người khác, cài mới, máy đích **không có .NET 8** |
+| **Thư mục** `dist-portable\` | `TNBot.exe` nhỏ (~80 KB) + `App\<id>\` đã bung sẵn | Antivirus/Defender chặn tệp tự bung, hoặc muốn chạy trực tiếp từ thư mục |
+
+Cả hai dùng chung một mã nguồn và cùng một cách quản lý cấu hình.
+
+> Vì sao không dùng `dotnet publish -p:PublishSingleFile` cho chính ứng dụng: plugin/botbase được
+> nạp bằng `Assembly.LoadFrom` từ `Data\Plugins`, mỗi plugin mang theo bản copy `TNBot.Core.dll`.
+> Gộp Core vào một tệp sẽ tạo hai bản Core trong tiến trình → sai type identity → plugin không chạy.
+> Ngoài ra `Client.Library.dll` (native x86) phải là tệp thật trên đĩa để inject vào game client.
+
+---
+
+## 2. Cấu trúc sau khi chạy
+
+```
+TNBot\                        ← thư mục bạn giữ/copy
+  TNBot.exe                   ← bootstrapper (~80 KB bản thư mục, ~60–70 MB bản 1 tệp)
+  App\
+    <payload-id>\             ← ứng dụng đã bung (TNBot.exe, DLL, Data\, Client.Library.dll)
+  Instances\
+    TN_SiKuLa__3\             ← cấu hình + log riêng của instance
+    TN_SiKuLa__4\
+```
+
+- `App\<payload-id>\` do **bootstrapper quản lý**: nó bung khi thiếu, thay khi payload đổi, và xoá
+  bản cũ (best-effort, bỏ qua thư mục đang được bot khác dùng).
+- **Không ghi gì vào `App\`**: mọi thứ của người dùng nằm trong `Instances\` (hoặc `User\` nếu chạy
+  không có `--instance`). Vì vậy cập nhật không bao giờ mất cấu hình.
+- `payload-id` = 8 ký tự đầu SHA-256 của payload, in ra ở cuối script build.
+
+Chạy lần đầu bằng bản 1 tệp sẽ tạo `App\` (giải nén) và `Instances\<tên>` (khi dùng `--instance`).
+
+---
+
+## 3. Build bản phân phối
+
+```powershell
+cd "E:\DeepSeek\Sro Bot\TNBot"
+
+# Đầy đủ: build solution + publish self-contained + payload + 2 bản phân phối
+powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1
+
+# Chỉ đóng gói lại từ Build\ hiện có (không build lại solution)
+powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -SkipBuild
+
+# Bản nhẹ (không kèm .NET runtime, ~4 MB) — máy đích cần .NET 8 Desktop Runtime x86
+powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -FrameworkDependent
+
+# Chỉ tạo bản thư mục (bỏ qua TNBot.exe một tệp)
+powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -NoPayload
+
+# Giữ lại thư mục trung gian packaging\ để điều tra
+powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -KeepWork
+```
+
+| Tham số | Ý nghĩa |
+|---|---|
+| `-Configuration` | `Release` (mặc định) hoặc `Debug` |
+| `-SkipBuild` | Dùng `Build\` hiện có, không chạy MSBuild cho solution |
+| `-FrameworkDependent` | Payload không kèm runtime (~4 MB thay vì ~60–70 MB) |
+| `-NoPayload` | Không tạo `dist\TNBot.exe`, chỉ làm mới `dist-portable\` |
+| `-KeepWork` | Giữ `packaging\publish`, `packaging\app`, `packaging\payload.zip` |
+
+Script làm các bước:
+
+1. `MSBuild /restore` solution (`Release`, `x86`) → `Build\` (C# + `Client.Library.dll` C++).
+2. `MSBuild /t:Publish` cho `Application\TNBot\TNBot.csproj` với
+   `RuntimeIdentifier=win-x86`, `SelfContained=true`, `DebugType=None`, xuất vào `packaging\publish\`.
+   `TNBot.Updater` được publish cùng cách để bản payload không phụ thuộc .NET trên máy đích.
+3. Ghép `packaging\app\`: publish + `Build\Data\**` (plugins, botbases, languages, town scripts) +
+   `Client.Library.dll`; bỏ `.pdb`.
+4. Nén `packaging\payload.zip` (deflate tối ưu) → tính `payload-id`.
+5. Build `tools\bootstrapper\TNBot.Bootstrapper.csproj` **có** payload → `dist\TNBot.exe`.
+6. Build cùng project **không** payload → `dist-portable\TNBot.exe`, bung sẵn `App\<id>\`, thêm
+   `Launch.cmd`, `README.txt`, `Instances\`.
+
+**Yêu cầu build**
+
+- Visual Studio 2022/2026 (hoặc Build Tools) có C++ workload — giống `build.ps1`.
+- Lần build self-contained đầu tiên cần mạng để tải runtime pack
+  `Microsoft.WindowsDesktop.App.Runtime.win-x86` + `Microsoft.NETCore.App.Runtime.win-x86` từ NuGet
+  (~40–60 MB, lưu vào `%USERPROFILE%\.nuget\packages`). Các lần sau dùng cache.
+- Đĩa tạm: ~150–200 MB trong `packaging\` (script tự xoá khi xong, trừ `-KeepWork`).
+
+**Thời gian tham khảo** (máy dev hiện tại): publish 1–3 phút, nén payload 1–2 phút, build bootstrapper
+10–30 giây.
+
+---
+
+## 4. Chạy
+
+```powershell
+# Một bot, cấu hình chung (User\):
+.\TNBot.exe
+
+# Nhiều nhân vật, mỗi instance cấu hình riêng:
+.\TNBot.exe --instance TN_SiKuLa__3
+.\TNBot.exe --instance TN_SiKuLa__4
+
+# Bản thư mục:
+.\Launch.cmd TN_SiKuLa__3
+```
+
+Tham số của bootstrapper (không chuyển tiếp cho ứng dụng):
+
+| Tham số | Ý nghĩa |
+|---|---|
+| `--home <dir>` | Thư mục gốc chứa `App\` và `Instances\` (mặc định: thư mục của `TNBot.exe`) |
+| `--app-dir <dir>` | Chạy trực tiếp một thư mục ứng dụng đã bung, không giải nén |
+| `--extract-only` | Chỉ giải nén payload rồi thoát (dùng để kiểm tra/sửa) |
+| `--force` | Xoá `App\<id>` hiện có và giải nén lại |
+
+Mọi tham số khác (`--instance`, `-p`, `-c`, `--launch-client`…) được chuyển nguyên cho ứng dụng.
+
+---
+
+## 5. Cập nhật
+
+| Bản | Cách cập nhật |
+|---|---|
+| Một tệp | Thay `TNBot.exe` bằng bản mới. Lần chạy sau tự bung `App\<id-mới>\`, xoá `App\<id-cũ>\`; `Instances\` giữ nguyên |
+| Thư mục | Thay `dist-portable\App\<id>\` (và `TNBot.exe` nếu có) bằng bản mới; giữ `Instances\` |
+
+- **Không bật** updater nội bộ (`User\BotUpdate.json` → `"source": "off"`) khi phân phối bằng
+  bootstrapper: cập nhật bằng cách thay tệp, tránh hai cơ chế cùng sửa `App\`.
+- Nếu vẫn bật updater, nó chỉ thay tệp trong `App\<id>\` hiện tại — dùng được, nhưng lần thay
+  `TNBot.exe` kế tiếp sẽ quay về đúng phiên bản payload trong tệp đó.
+- Bản cũ của `App\` chỉ bị xoá khi không còn bot nào chạy từ đó. Nếu xoá thất bại, lần khởi động sau
+  sẽ thử lại.
+
+---
+
+## 6. Chuyển từ bản cũ (Build\) sang bản đóng gói
+
+Bản cũ chạy `TNBot\Build\TNBot.exe` và dùng `Build\User\` (`Profiles.rs`, `<Profile>.rs`,
+`<Profile>\`). Bản đóng gói dùng `<home>\User\` hoặc `<home>\Instances\<tên>\`.
+
+**Cách 1 — giữ nguyên một bot, chuyển sang bản 1 tệp**
+
+1. Copy `TNBot\Build\User\` → cạnh `dist\TNBot.exe` thành `User\`.
+2. Chạy `dist\TNBot.exe` (không tham số). Bot dùng `User\` như trước.
+
+**Cách 2 — tách thành từng instance theo nhân vật**
+
+1. Copy `Build\User` → cạnh `TNBot.exe` thành `User\` (để làm nguồn seed).
+2. Chạy `TNBot.exe --instance TN_3 --copy-from TN_3` cho từng profile cũ.
+   Bot copy `User\TN_3.rs`, `User\TN_3\autologin.data` và toàn bộ cấu hình nhân vật
+   (`User\TN_3\<char>.rs`, `Configurations\`) sang `Instances\TN_3\`.
+3. Kiểm tra bot chạy đúng, sau đó có thể xoá `User\` (hoặc giữ làm backup).
+4. Từ đó mỗi nhân vật chạy bằng `TNBot.exe --instance <tên>`.
+
+> `--copy-from` nhận tên **instance** (`Instances\<tên>\`) hoặc tên **profile cũ**
+> (`User\<tên>.rs`) — cả hai đều được.
+
+---
+
+## 7. Antivirus / SmartScreen
+
+Bootstrapper tự bung tệp và ứng dụng inject `Client.Library.dll` vào game — hai hành vi mà
+Defender/AV thường chấm điểm rủi ro.
+
+- Thêm thư mục chứa `TNBot.exe` vào **Exclusions** của Defender.
+- Nếu bị chặn hẳn, dùng **bản thư mục** (`dist-portable\`): không có tệp tự bung, chỉ có `TNBot.exe`
+  nhỏ chạy `App\<id>\TNBot.exe`.
+- Bản một tệp chưa ký số nên SmartScreen có thể hỏi "Windows protected your PC" — chọn
+  *More info → Run anyway*, hoặc ký số nếu phát hành rộng.
+
+---
+
+## 8. Kiểm chứng nhanh
+
+```powershell
+# 1. Kích thước/kết quả build (script in ra bảng ở cuối)
+Get-ChildItem dist, dist-portable | Select-Object Name, Length
+
+# 2. Bootstrapper giải nén đúng?
+New-Item -ItemType Directory "$env:TEMP\tnbot-deploy-test" -Force | Out-Null
+Copy-Item dist\TNBot.exe "$env:TEMP\tnbot-deploy-test\" -Force
+& "$env:TEMP\tnbot-deploy-test\TNBot.exe" --extract-only
+Get-ChildItem "$env:TEMP\tnbot-deploy-test\App" -Directory | ForEach-Object {
+    "$($_.Name): " + (Get-ChildItem $_.FullName -Recurse -File).Count + " tệp"
+}
+
+# 3. Ứng dụng chạy được từ thư mục đã bung (không cần bootstrapper)
+$app = (Get-ChildItem "$env:TEMP\tnbot-deploy-test\App" -Directory | Select-Object -First 1).FullName
+$env:TNBOT_HOME = "$env:TEMP\tnbot-deploy-test"
+& "$app\TNBot.exe" --instance TestDeploy
+```
+
+Kiểm chứng tự động: [`tools/phase8/Test-Instances.ps1`](../tools/phase8/Test-Instances.ps1)
+(chạy trên bản copy, không đụng cấu hình thật).
+
+---
+
+## 9. Gỡ lỗi
+
+| Hiện tượng | Nguyên nhân / cách xử lý |
+|---|---|
+| Hộp thoại "Không tìm thấy thư mục ứng dụng" | Bản thư mục thiếu `App\<id>\`; chạy `TNBot.exe --extract-only` bằng bản một tệp, hoặc copy lại `App\` |
+| Hộp thoại "Thư mục cấu hình đang được một instance khác sử dụng" | Cùng tên `--instance` đang chạy; dùng tên khác hoặc đóng bot kia |
+| `TNBot-bootstrap-error.log` xuất hiện cạnh `TNBot.exe` | Chi tiết lỗi giải nén/khởi động (AV chặn, hết đĩa, thiếu tệp) |
+| Giải nén lại | `TNBot.exe --force` |
+| Kiểm tra payload | `TNBot.exe --extract-only` rồi đếm tệp trong `App\<id>\` |
+| Chạy thẳng ứng dụng | `App\<id>\TNBot.exe` — nó tự suy ra `TNBOT_HOME` từ vị trí (`...\App\<id>\` → thư mục cha của `App`) |

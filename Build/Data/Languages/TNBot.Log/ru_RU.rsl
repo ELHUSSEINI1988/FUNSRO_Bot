@@ -1,0 +1,7 @@
+DisplayName="Журнал"
+TNBot.Log.Main.Panel.checkNormal="Общий"
+TNBot.Log.Main.Panel.checkError="Ошибка"
+TNBot.Log.Main.Panel.checkWarning="Варнинг"
+TNBot.Log.Main.Panel.checkDebug="Дебаг"
+TNBot.Log.Main.Panel.btnReset="Очистить"
+TNBot.Log.Main.Panel.checkEnabled="Включить"

@@ -1,0 +1,8 @@
+DisplayName="Map"
+TNBot.Map.Main.label3="This function does not work while the bot is active.
+ If you want the bot to auto attack while active,
+ set Avoidance."
+TNBot.Map.Main.checkBoxAutoSelectUniques="Automatically select uniques"
+TNBot.Map.Main.label4="Show:"
+TNBot.Map.Main.lblRegion="Not in game"
+NoName="<No name>"

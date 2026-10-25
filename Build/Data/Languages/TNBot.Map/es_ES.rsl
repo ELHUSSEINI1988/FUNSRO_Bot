@@ -1,0 +1,9 @@
+DisplayName="Mapa"
+TNBot.Map.Main.label3="Esta opcion no funciona mientras el bot está activo.
+Si desea que el bot ataque automático mientras está activo,
+debe establecer en evitar."
+TNBot.Map.Main.checkEnableCollisions="Habilitar la detección de colisiones"
+TNBot.Map.Main.checkBoxAutoSelectUniques="Seleccionar únicos automáticamente"
+TNBot.Map.Main.label4="Ver:"
+TNBot.Map.Main.lblRegion="Desconectado"
+NoName="<No name>"

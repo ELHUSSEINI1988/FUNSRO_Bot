@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Description>Acts as TNBot Library- includes all neccessary logic that the bot and 3rd party applications require.</Description>
+    <Copyright>Copyright ©  2018 - 2026, RSBot Team</Copyright>
+    <PackageProjectUrl>https://github.com/SDClowen/RSBot</PackageProjectUrl>
+    <PackageReadmeFile></PackageReadmeFile>
+    <RepositoryUrl>https://github.com/SDClowen/RSBot</RepositoryUrl>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TNBot.FileSystem\TNBot.FileSystem.csproj" />
+    <ProjectReference Include="..\TNBot.NavMeshApi\TNBot.NavMeshApi.csproj" />
+  </ItemGroup>
+</Project>

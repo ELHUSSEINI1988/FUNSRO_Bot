@@ -1,0 +1,11 @@
+DisplayName="Inventory"
+TNBot.Inventory.Main.Panel.buttonUseItem="Use"
+TNBot.Inventory.Main.Panel.label1="Inventory:"
+TNBot.Inventory.Main.Panel.label2="Free Slots:"
+TNBot.Inventory.UseItemDialog.label2="Item according to your own decision
+  you can use. A condition window will open
+and from there you can set the terms you want"
+TNBot.Inventory.UseItemDialog.label1="If you want to use the item directly,
+ just click the button"
+TNBot.Inventory.UseItemDialog.buttonCancel="Use with conditions"
+TNBot.Inventory.UseItemDialog.buttonOk="Use Directly"

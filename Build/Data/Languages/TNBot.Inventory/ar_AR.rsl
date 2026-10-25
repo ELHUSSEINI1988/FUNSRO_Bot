@@ -1,0 +1,9 @@
+DisplayName="Inventory"
+TNBot.Inventory.Main.Panel.buttonUseItem="استخدام"
+TNBot.Inventory.Main.Panel.label1="المخزون"
+TNBot.Inventory.Main.Panel.label2="Free Slots:"
+TNBot.Inventory.UseItemDialog.label2="العنصر  وفقا لقرارك الخاص يمكنك استخدام. سيتم فتح نافذة الشرط ومن هناك يمكنك تعيين الشروط التي تريدها"
+TNBot.Inventory.UseItemDialog.label1="إذا كنت ترغب في استخدام العنصر مباشرة،
+ فقط انقر فوق الزر"
+TNBot.Inventory.UseItemDialog.buttonCancel="الاستخدام مع الشروط"
+TNBot.Inventory.UseItemDialog.buttonOk="استخدم مباشرة"

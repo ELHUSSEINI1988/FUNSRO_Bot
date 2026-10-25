@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TNBot.Core.Client.ReferenceObjects.RegionInfo;
+using TNBot.Core.Objects;
+
+namespace TNBot.Core.Client;
+
+public class RegionInfoManager
+{
+    private static List<LegacyRegionInfoGroup> LegacyRegionInfo { get; set; } = new(1024);
+    private static Dictionary<Region, ModernRegionInfo> ModernRegionInfo { get; set; } = new(1024);
+
+    public static void Load()
+    {
+        if (Game.DataPk2 == null)
+            return;
+
+        if (!Game.DataPk2.TryGetFile("regioninfo.txt", out var file))
+        {
+            Log.Error("Could not load regioninfo.txt!");
+            return;
+        }
+
+        using var stream = file.OpenRead().GetStream();
+        using var reader = new StreamReader(stream);
+
+        //Older sro -> Uses groups
+        if (Game.ClientType < GameClientType.Chinese_Old)
+        {
+            while (!reader.EndOfStream)
+            {
+                var line = reader.ReadLine();
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                while (line != null && line.StartsWith('#'))
+                {
+                    var groupInfo = new LegacyRegionInfoGroup();
+                    groupInfo.Load(new ReferenceParser(line));
+                    line = groupInfo.ParseEntries(reader);
+
+                    LegacyRegionInfo.Add(groupInfo);
+                }
+            }
+        }
+        else
+        {
+            while (!reader.EndOfStream)
+            {
+                var line = reader.ReadLine();
+                var regionInfo = new ModernRegionInfo();
+                regionInfo.Load(new ReferenceParser(line));
+
+                ModernRegionInfo.TryAdd(regionInfo.Region, regionInfo);
+            }
+        }
+    }
+
+    public static string GetDungeonName(Region region)
+    {
+        if (ModernRegionInfo.Count > 0 && ModernRegionInfo.TryGetValue(region, out var modernRegionInfo))
+            return modernRegionInfo.RegionType;
+
+        return GetLegacyRegionInfo(region)?.DungeonName;
+    }
+
+    /// <summary>
+    ///     Determines whether the specified region is a town (safe zone) region.
+    ///     Works for both legacy (grouped) and modern regioninfo files.
+    /// </summary>
+    public static bool IsTownRegion(Region region)
+    {
+        if (ModernRegionInfo.Count > 0 && ModernRegionInfo.TryGetValue(region, out var modernRegionInfo))
+            return IsTownType(modernRegionInfo.Type);
+
+        var group = LegacyRegionInfo.FirstOrDefault(groupInfo => groupInfo.Regions.ContainsKey(region));
+        return group != null && IsTownType(group.Type);
+    }
+
+    private static bool IsTownType(string type)
+    {
+        if (string.IsNullOrWhiteSpace(type))
+            return false;
+
+        return string.Equals(type.TrimStart('#').Trim(), "TOWN", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static LegacyRegionInfoGroup GetLegacyRegionInfo(Region region)
+    {
+        return LegacyRegionInfo.FirstOrDefault(ri => ri.Regions.ContainsKey(region));
+    }
+}

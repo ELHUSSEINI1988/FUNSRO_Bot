@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    TNBot bootstrapper.
+
+    Built twice by tools\Build-SingleExe.ps1:
+
+      * with  /p:PayloadZip=<path>  -> single file "TNBot.exe" that carries the whole
+        self-contained application as an embedded zip and extracts it to App\<payload-id>\ on
+        first start (single file distribution).
+      * without /p:PayloadZip       -> small "TNBot.exe" that only starts an already extracted
+        App\<...>\TNBot.exe (folder distribution, used when antivirus blocks self extraction).
+
+    The executable targets .NET Framework 4.8 because it has to run before the .NET 8 runtime
+    exists on the target machine. It is language-version pinned to C# 7.3 (the default for net48).
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>TNBot</AssemblyName>
+    <RootNamespace>TNBot.Bootstrapper</RootNamespace>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>x86</Platforms>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ApplicationIcon>..\..\Application\TNBot\app.ico</ApplicationIcon>
+    <Deterministic>true</Deterministic>
+    <Description>TNBot bootstrapper - extracts and starts the bot</Description>
+    <Copyright>Copyright © 2026, RSBot Team</Copyright>
+    <Product>TNBot</Product>
+    <FileVersion>2.10.0</FileVersion>
+    <AssemblyVersion>2.10.0</AssemblyVersion>
+    <Version>2.10.0</Version>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+
+  <!--
+    The payload is embedded only when the build script provides it. The logical name is fixed so
+    the code can always look for "payload.zip".
+  -->
+  <ItemGroup Condition="'$(PayloadZip)' != '' and Exists('$(PayloadZip)')">
+    <EmbeddedResource Include="$(PayloadZip)">
+      <LogicalName>payload.zip</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(PayloadId)' != ''">
+    <AssemblyMetadata Include="PayloadId" Value="$(PayloadId)" />
+    <AssemblyMetadata Include="PayloadSize" Value="$(PayloadSize)" />
+  </ItemGroup>
+
+</Project>

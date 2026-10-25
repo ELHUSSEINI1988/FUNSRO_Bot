@@ -1,0 +1,26 @@
+<Project>
+
+  <!--
+    Shared build settings.
+
+    Edition:
+      Full (default) - every feature.
+      Lite           - the Item Mall feature is compiled out (#if LITE). The code is excluded at
+                       compile time, so the Lite binaries do not contain it.
+
+    Build with:  build.ps1 -Edition Lite
+                 tools\Build-SingleExe.ps1 -Edition Lite
+
+    The value is a global MSBuild property, so every project (C#, C++ and the bootstrapper) sees it.
+    DefineConstants is extended before the SDK adds DEBUG/TRACE, therefore both stay defined.
+  -->
+
+  <PropertyGroup>
+    <Edition Condition="'$(Edition)' == ''">Full</Edition>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Edition)' == 'Lite'">
+    <DefineConstants>$(DefineConstants);LITE</DefineConstants>
+  </PropertyGroup>
+
+</Project>

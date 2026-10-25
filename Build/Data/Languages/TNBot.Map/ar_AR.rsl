@@ -1,0 +1,8 @@
+DisplayName="Map"
+TNBot.Map.Main.label3="لا تعمل هذه الوظيفة أثناء نشاط البوت.
+ إذا كنت تريد أن يهاجم الروبوت تلقائيا أثناء النشاط ،
+ تعيين التجنب."
+TNBot.Map.Main.checkBoxAutoSelectUniques="تلقائيا اختيار اليونيك"
+TNBot.Map.Main.label4="إظهار"
+TNBot.Map.Main.lblRegion="ليس في اللعبة"
+NoName="<No name>"

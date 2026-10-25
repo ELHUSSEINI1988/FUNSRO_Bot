@@ -1,0 +1,11 @@
+DisplayName="Inventar"
+TNBot.Inventory.Main.Panel.buttonUseItem="Benutzen"
+TNBot.Inventory.Main.Panel.label1="Inventar:"
+TNBot.Inventory.Main.Panel.label2="Freie Plätze:"
+TNBot.Inventory.UseItemDialog.label2="Artikel nach Ihrer eigenen Entscheidung
+  können Sie verwenden. Es öffnet sich ein Konditionsfenster
+und von dort aus können Sie die gewünschten Bedingungen festlegen"
+TNBot.Inventory.UseItemDialog.label1="Wenn Sie den Artikel direkt verwenden möchten,
+ klicken Sie einfach auf den Button"
+TNBot.Inventory.UseItemDialog.buttonCancel="Verwendung mit Bedingungen"
+TNBot.Inventory.UseItemDialog.buttonOk="Direkt verwenden"
