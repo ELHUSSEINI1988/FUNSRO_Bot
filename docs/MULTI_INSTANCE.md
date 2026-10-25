@@ -39,6 +39,9 @@ Trong bảng trên `<Tên>` là **tên instance** (cũng là tên profile).
 
 > Vì vậy một nhân vật = một profile = một instance. Hai bot **không** được dùng chung một
 > `UserPath`; đó là lý do có khoá `.instance.lock`.
+>
+> Cấu hình **cập nhật** không nằm trong profile: nó ở `<home>\update\settings.json` và dùng chung cho
+> mọi instance (xem [`UPDATER.md`](UPDATER.md)).
 
 ---
 

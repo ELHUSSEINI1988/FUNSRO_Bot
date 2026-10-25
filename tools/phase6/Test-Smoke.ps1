@@ -136,6 +136,12 @@ try
 
     [IO.File]::WriteAllText((Join-Path $workDirectory 'User\Profiles.rs'), $profilesConfig)
 
+    # Keep the test offline and deterministic: the release check would otherwise query GitHub and
+    # could show the update prompt when a newer release exists.
+    New-Item -ItemType Directory -Path (Join-Path $workDirectory 'update') -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $workDirectory 'update\settings.json') `
+        -Value '{"feedUrl":"","checkOnStartup":false,"skippedVersion":""}' -Encoding ascii
+
     Step 'Preparing update leftovers for the housekeeping check'
     $staleTemp = Join-Path $env:TEMP 'TNBot-update-smoke-stale'
     $freshTemp = Join-Path $env:TEMP 'TNBot-update-smoke-fresh'
