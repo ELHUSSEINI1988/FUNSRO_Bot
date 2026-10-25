@@ -16,7 +16,34 @@ Hướng dẫn build và kiểm chứng TNBot trên máy phát triển hiện t�
 > Project C++ ghi `PlatformToolset=v143`, nhưng VS 2026 chỉ cài **v145**. Các script bên dưới tự
 > phát hiện và truyền `/p:PlatformToolset=v145`; **không sửa `.vcxproj`**.
 
-## 2. Build C# (23 project)
+## 2. Build (hai edition)
+
+TNBot có hai **edition** build từ cùng một mã nguồn:
+
+| Edition | Nội dung | Khi nào |
+|---|---|---|
+| `Full` (mặc định) | Đầy đủ, có Item Mall (F10) | Bản phát hành chính |
+| `Lite` | **Không có Item Mall**: tab UI, auto-buy và toàn bộ `VipRepairMall` bị loại khỏi build (`#if LITE`) | Bản rút gọn |
+
+```powershell
+cd "E:\DeepSeek\Sro Bot\TNBot"
+
+# Build toàn solution (C# + C++ loader) cho một edition
+powershell -ExecutionPolicy Bypass -File build.ps1 -Edition Full   -DoNotStart -Configuration Release
+powershell -ExecutionPolicy Bypass -File build.ps1 -Edition Lite   -DoNotStart -Configuration Release
+
+# Build lại từ đầu (giữ nguyên Build\User, Build\Data\Languages, Build\Data\Scripts)
+powershell -ExecutionPolicy Bypass -File build.ps1 -Edition Lite -Clean -DoNotStart -Configuration Release
+```
+
+- `Directory.Build.props` map `-Edition Lite` → hằng `LITE`; toàn bộ mã ItemMall được bọc `#if !LITE`.
+- `build.ps1` ghi `Build\.edition`; lần build **đổi edition** sẽ tự `/t:Rebuild` vì MSBuild không
+  coi hằng `LITE` là input của bước biên dịch (nếu không sẽ tái sử dụng DLL của edition trước).
+- `-Clean` **không** xoá `Build\User`, `Build\Data\Languages`, `Build\Data\Scripts` (đây là dữ liệu
+  người dùng và dữ liệu source được track).
+- Kiểm tra nhanh edition trong `Build\`: `TNBot.Core.dll` chứa chuỗi `VipRepairMall` = Full.
+
+## 3. Build C# (23 project)
 
 ```powershell
 cd "E:\DeepSeek\Sro Bot\TNBot"
@@ -37,7 +64,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "& '.\tools\Build-All.ps1
 Kết quả Phase 7: **Debug 23/23 OK, Release 23/23 OK, 0 error**; mỗi cấu hình **220 warning nullable**
 (chi tiết: [`WARNINGS.md`](WARNINGS.md)).
 
-## 3. Build C++ loader (`Client.Library.dll`)
+## 4. Build C++ loader (`Client.Library.dll`)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\Build-Loader.ps1
@@ -73,7 +100,7 @@ Yêu cầu:
 - Output phải tên **`Client.Library.dll`** (không phải `TNBot.Loader.Library.dll`) và nằm cạnh
   `TNBot.exe`; `ClientManager` tìm đúng tên này.
 
-## 4. Build toàn solution
+## 5. Build toàn solution
 
 ```powershell
 # Cách chuẩn của repo (MSBuild + /restore)
@@ -95,7 +122,7 @@ msbuild TNBot.sln /restore /p:Configuration=Debug /p:Platform=x86 /p:PlatformToo
 
 Kết quả Phase 7: `build.ps1 -DoNotStart -Configuration Debug` → **0 warning, 0 error**.
 
-## 5. Kiểm chứng sau build
+## 6. Kiểm chứng sau build
 
 | Script | Việc kiểm tra | Cần gì |
 |---|---|---|
@@ -129,7 +156,7 @@ powershell -ExecutionPolicy Bypass -File tools\phase8\Test-Instances.ps1
 
 Kết quả Phase 7: BuildOutput, Smoke, Loader (7/7), UpdaterE2E, SourceEncoding — **tất cả PASS**.
 
-## 6. Đóng gói phân phối (1 tệp / thư mục)
+## 7. Đóng gói phân phối (1 tệp / thư mục)
 
 ```powershell
 # Bản 1 tệp + bản thư mục (self-contained, máy đích không cần cài .NET 8)
@@ -152,7 +179,7 @@ Cấu hình nhiều nhân vật: [`MULTI_INSTANCE.md`](MULTI_INSTANCE.md).
 
 ---
 
-## 7. Ghi chú
+## 8. Ghi chú
 
 - `Build\` là output, không phải source; có thể xoá và build lại (trừ `Build\User` nếu muốn giữ cấu hình).
 - `Client.Library.lib` / `.exp` là linker artifact, không cần cho runtime; có thể xoá sau build.

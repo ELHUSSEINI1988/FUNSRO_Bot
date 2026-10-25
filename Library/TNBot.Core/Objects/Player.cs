@@ -962,8 +962,10 @@ public class Player : SpawnedBionic
             return;
         }
 
+#if !LITE
         if (VipRepairMall.HasAutomaticSupply(new TypeIdFilter(3, 3, 4, (byte)GetCurrentAmmunitionType())))
             return;
+#endif
 
         if (!PlayerConfig.Get<bool>("TNBot.Protection.checkNoArrows"))
         {

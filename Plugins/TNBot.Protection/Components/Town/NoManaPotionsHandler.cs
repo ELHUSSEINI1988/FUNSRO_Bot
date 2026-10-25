@@ -58,8 +58,10 @@ public class NoManaPotionsHandler : AbstractTownHandler
         )
             return;
 
+#if !LITE
         if (VipRepairMall.HasAutomaticSupply(typeIdFilter))
             return;
+#endif
 
         Game.Player.UseReturnScroll();
 

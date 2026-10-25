@@ -385,7 +385,7 @@ temp
 # Build/ is deliberately NOT ignored as a whole: Build/Data/Languages and
 # Build/Data/Scripts/Towns are tracked source data (see the rules above).
 dist/
-dist-portable/
+dist-portable*/
 packaging/
 tools/phase8/bin/
 build.log

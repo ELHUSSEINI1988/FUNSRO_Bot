@@ -1,3 +1,5 @@
+#if !LITE
+// The Item Mall (F10) feature is compiled out in the Lite edition (see Directory.Build.props).
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -757,3 +759,4 @@ public class VipMallView : UserControl
         public CheckBox Premium { get; }
     }
 }
+#endif

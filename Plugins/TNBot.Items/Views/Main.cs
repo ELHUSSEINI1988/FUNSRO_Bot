@@ -26,7 +26,9 @@ public partial class Main : DoubleBufferedControl
     private List<RefShopGroup> _stableKeeper;
     private List<RefShopGroup> _weaponTrader;
     private bool _loadingSettings;
+#if !LITE
     private VipMallView _vipMallView;
+#endif
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Main" /> class.
@@ -37,12 +39,15 @@ public partial class Main : DoubleBufferedControl
 
         InitializeComponent();
         SubscribeEvents();
+#if !LITE
         InitializeVipMallTab();
+#endif
 
         listShoppingList.SmallImageList = ListViewExtensions.StaticItemsImageList;
         listAvailableProducts.SmallImageList = ListViewExtensions.StaticItemsImageList;
     }
 
+#if !LITE
     /// <summary>
     ///     Adds the Item Mall (F10) page. The page is created in code so the designer files remain
     ///     untouched.
@@ -56,6 +61,7 @@ public partial class Main : DoubleBufferedControl
 
         tabMain.TabPages.Add(tab);
     }
+#endif
 
     /// <summary>
     ///     Subscribes the events.
@@ -596,7 +602,9 @@ public partial class Main : DoubleBufferedControl
     private void OnLoadGameData()
     {
         LoadGroups();
+#if !LITE
         _vipMallView?.RequestReload();
+#endif
     }
 
     /// <summary>

@@ -69,7 +69,9 @@ internal class InventoryOperationResponse : IPacketHandler
 
             case InventoryOperation.SP_PICK_ITEM:
                 ParseFloorToInventory(packet, Game.Player.Inventory);
+#if !LITE
                 VipRepairMall.OnPickResponse(packet);
+#endif
                 break;
 
             case InventoryOperation.SP_DROP_ITEM:

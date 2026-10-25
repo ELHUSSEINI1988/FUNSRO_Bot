@@ -20,6 +20,10 @@
 .PARAMETER ClientType
     GameClientType used for the temporary profile (default: Global for iSRO).
 
+.PARAMETER Edition
+    Build edition that was compiled into Build\ (Full or Lite). The Item Mall view only exists in
+    the Full edition, so its log assertion is skipped for Lite.
+
 .PARAMETER KeepTemp
     Keep the temp copy for inspection.
 
@@ -30,6 +34,8 @@
 param(
     [string]$GameDirectory = 'E:\Silkroad Origin',
     [string]$ClientType = 'Global',
+    [ValidateSet('Full', 'Lite')]
+    [string]$Edition = 'Full',
     [int]$TimeoutSeconds = 150,
     [switch]$KeepTemp
 )
@@ -87,6 +93,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $GameDirectory 'media.pk2')))
 {
     throw "media.pk2 not found in $GameDirectory"
 }
+
+# A bot left over from an earlier run would keep the temporary User directory locked. The new
+# process would only show the "configuration directory is in use" message box and never reach its
+# main window, which looks like a start-up hang.
+Get-Process TNBot -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($workDirectory, [StringComparison]::OrdinalIgnoreCase) } |
+    Stop-Process -Force
 
 if (Test-Path -LiteralPath $workDirectory)
 {
@@ -219,7 +232,15 @@ try
     Assert ($null -ne $logFile) 'log file created under User\Logs'
     Assert ($logText -match 'Loaded IBotbase \[TNBot\.Training\]') 'Training botbase loaded'
     Assert ($logText -match 'Loaded all game data in \d+ms') 'reference data loaded from media.pk2'
-    Assert ($logText -match '\[ItemMall\] View reloaded: \d+ product row') 'Item Mall view built its product rows'
+
+    if ($Edition -eq 'Full') {
+        Assert ($logText -match '\[ItemMall\] View reloaded: \d+ product row') 'Item Mall view built its product rows'
+    }
+    else {
+        Write-Host 'SKIP  Item Mall assertion (Lite edition)' -ForegroundColor DarkGray
+        Assert ($logText -notmatch '\[ItemMall\]') 'Lite edition does not initialise the Item Mall'
+    }
+
     Assert ($logText -notmatch '<Error>') 'no error entries in the log'
 
     if ($logText -match 'Loaded all game data in (\d+)ms')

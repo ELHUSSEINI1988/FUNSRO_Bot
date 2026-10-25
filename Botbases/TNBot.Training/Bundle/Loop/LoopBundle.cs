@@ -489,6 +489,7 @@ internal class LoopBundle : IBundle
             return false;
         }
 
+#if !LITE
         // Reserve the inventory for the VIP repair mall so both features do not fight over item usage.
         if (!VipRepairMall.TryReserveInventoryAction(ReverseMallCooldown))
         {
@@ -504,6 +505,7 @@ internal class LoopBundle : IBundle
             Log.Warn("[Về bãi] Hệ thống Item Mall đang bận; chuyển sang lộ trình chạy bộ.");
             return false;
         }
+#endif
 
         _reverseMallWaitLogged = false;
 

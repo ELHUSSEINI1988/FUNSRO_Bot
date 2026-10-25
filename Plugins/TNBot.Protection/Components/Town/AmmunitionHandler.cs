@@ -50,8 +50,10 @@ public class AmmunitionHandler : AbstractTownHandler
         if (PlayerInTownScriptRegion())
             return;
 
+#if !LITE
         if (VipRepairMall.HasAutomaticSupply(new TypeIdFilter(3, 3, 4, (byte)Game.Player.GetCurrentAmmunitionType())))
             return;
+#endif
 
         Log.WarnLang("ReturnToTownNoAmmo");
         Game.Player.UseReturnScroll();
