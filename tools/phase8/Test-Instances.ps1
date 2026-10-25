@@ -175,10 +175,12 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $script:probe)) {
 
 Write-Host ("  probe: {0}" -f $script:probe)
 
-$script:scratch = Join-Path $env:TEMP ("tnbot-instances-" + [guid]::NewGuid().ToString('N'))
+$script:scratch = [IO.Path]::GetFullPath((Join-Path $env:TEMP ("tnbot-instances-" + [guid]::NewGuid().ToString('N'))))
 New-Item -ItemType Directory -Path $script:scratch -Force | Out-Null
 
-$home1 = Join-Path $script:scratch "home"
+# .NET resolves 8.3 short names (C:\Users\RUNNER~1\...) to their long form. Normalize the expected
+# paths the same way, otherwise the assertions fail on a GitHub runner.
+$home1 = [IO.Path]::GetFullPath((Join-Path $script:scratch "home"))
 $savedHomeVariable = $env:TNBOT_HOME
 
 try {
@@ -193,7 +195,7 @@ try {
     Assert ($values.USER -eq (Join-Path $home1 'Instances\Alpha')) 'USER is <home>\Instances\<name>'
     Assert ($values.INSTANCE -eq 'Alpha') 'INSTANCE is Alpha'
 
-    $customUser = Join-Path $script:scratch "custom-user"
+    $customUser = [IO.Path]::GetFullPath((Join-Path $script:scratch "custom-user"))
     $result = Invoke-Probe @('paths', '--home', $home1, '--instance', 'Alpha', '--user-dir', $customUser)
     $values = Get-ProbeValues $result.Output
     Assert ($values.USER -eq $customUser) '--user-dir takes precedence over --instance'
@@ -273,7 +275,7 @@ try {
     Assert ($values.HOME -eq $home1) 'TNBOT_HOME is used as home'
     Assert ($values.USER -eq (Join-Path $home1 'Instances\Gamma')) 'instance lives below TNBOT_HOME'
 
-    $fakeHome = Join-Path $script:scratch "fake-home"
+    $fakeHome = [IO.Path]::GetFullPath((Join-Path $script:scratch "fake-home"))
     $fakeApp = Join-Path $fakeHome 'App\abcd1234'
     New-Item -ItemType Directory -Path $fakeApp -Force | Out-Null
     Copy-Item -Path (Join-Path $probeDirectory '*') -Destination $fakeApp -Recurse -Force
