@@ -30,6 +30,8 @@ internal static class ServerStatusMonitor
     /// </summary>
     internal static void Start()
     {
+        if (Kernel.OfflineMode)
+            return;
         if (Interlocked.Exchange(ref _started, 1) != 0)
             return;
 

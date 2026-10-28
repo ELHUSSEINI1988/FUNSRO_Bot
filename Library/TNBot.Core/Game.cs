@@ -137,6 +137,11 @@ public class Game
     /// </summary>
     public static void Start()
     {
+        if (Kernel.OfflineMode)
+        {
+            Log.Warn("[FunSRO] Game start blocked: OFFLINE mode.");
+            return;
+        }
         Started = false;
 
         if (Kernel.Bot.Running)

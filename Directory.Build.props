@@ -16,6 +16,7 @@
   -->
 
   <PropertyGroup>
+    <Product>FunSRO Bot</Product>
     <Edition Condition="'$(Edition)' == ''">Full</Edition>
   </PropertyGroup>
 

@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-28",
+  "appPid": 8212,
+  "clientPid": 25864,
+  "profile": "ExpBase",
+  "configuredClientType": "Rigid",
+  "automatedLoginSubmissionsLogged": 1,
+  "protocolMilestones": [
+    "[08:59:47]\t<Notify> \tSecondary password was successfully entered!",
+    "[08:59:47]\t<Notify> \tGateway authentication successful!",
+    "[08:59:49]\t<Notify> \tPlayer detected: ExpBase (lv. 50)",
+    "[09:00:05]\t<Debug> \tGame loaded!"
+  ],
+  "uiObserved": {
+    "character": "ExpBase",
+    "level": 50,
+    "state": "Ready",
+    "hpMax": 5984,
+    "mp": 1911,
+    "mpMax": 1911,
+    "learnedSkillObserved": "Anti Devil Bow - Missile Lv.9",
+    "mapAndPet": true
+  },
+  "autoStartBot": false,
+  "combatStartedByAgent": false,
+  "uacRequested": false,
+  "installedBinariesChanged": []
+}

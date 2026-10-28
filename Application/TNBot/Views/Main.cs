@@ -75,8 +75,8 @@ public partial class Main : UIWindow
         SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
         RegisterEvents();
 
-        Text = "TNBot";
-        notifyIcon.Text = "TNBot";
+        Text = "FunSRO Bot";
+        notifyIcon.Text = "FunSRO Bot";
         notifyIcon.BalloonTipTitle = "TNBot";
         Shown += Main_Shown;
     }
@@ -762,6 +762,8 @@ public partial class Main : UIWindow
         menuCurrentProfile.Text = "Profile: " + ProfileManager.SelectedProfile;
 
         AddUpdateMenuItem();
+        if (Kernel.OfflineMode)
+            Text = "FunSRO Bot - OFFLINE - " + ProfileManager.SelectedProfile;
 
         EventManager.FireEvent("OnInitialized");
     }
@@ -1214,7 +1216,7 @@ public partial class Main : UIWindow
         var disconnectedText = LanguageManager.GetLangOrDefault("Disconnected", "Disconnected");
         if (!Text.EndsWith(disconnectedText))
         {
-            Text = $@"TNBot - {_playerName} - {disconnectedText}";
+            Text = $@"FunSRO Bot - {_playerName} - {disconnectedText}";
             notifyIcon.Text = Text;
         }
     }
@@ -1272,7 +1274,7 @@ public partial class Main : UIWindow
 
         _playerName = Game.Player.Name;
         RefreshConfigurationSelector();
-        Text = $@"TNBot - {_playerName}";
+        Text = $@"FunSRO Bot - {_playerName}";
         notifyIcon.Text = Text;
 
         if (Game.Clientless)

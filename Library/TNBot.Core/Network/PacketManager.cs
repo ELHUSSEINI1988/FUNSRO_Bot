@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -137,6 +137,8 @@ public class PacketManager
     /// <param name="destination">The destination.</param>
     public static void SendPacket(Packet packet, PacketDestination destination)
     {
+        if (Kernel.OfflineMode)
+            return;
         if (Kernel.Proxy == null)
             return;
 
@@ -171,6 +173,8 @@ public class PacketManager
     /// <param name="callback">The callback.</param>
     public static void SendPacket(Packet packet, PacketDestination destination, params AwaitCallback[] callbacks)
     {
+        if (Kernel.OfflineMode)
+            return;
         if (Kernel.Proxy == null)
             return;
 

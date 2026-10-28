@@ -1,0 +1,165 @@
+{
+  "zip": "E:\\SRO\\TNBot-main.zip",
+  "zipSha256": "c006435450966aae64a4bf21cf440e10f446048df1440299761839b9b925480e",
+  "sourceCommit": "367c8ad687970636ee0ac91094876e1e33d70042",
+  "zipAgainstUpstream": {
+    "equalAfterLineEndingNormalization": 1093,
+    "differences": []
+  },
+  "workingRoot": "E:\\SRO\\TNBot-full-2.11.0-app",
+  "workingBinaries": [
+    {
+      "file": "TNBot.exe",
+      "bytes": 188928,
+      "sha256": "c10c3b9afde3576af306c9b8d755f33a02f2de9aa010ce0018b2ed7874125844"
+    },
+    {
+      "file": "TNBot.dll",
+      "bytes": 614400,
+      "sha256": "0e56f53ccf9f1c677871471159a489d8a3b84b2342b89f9eb57258cac220a7b0"
+    },
+    {
+      "file": "TNBot.Core.dll",
+      "bytes": 513024,
+      "sha256": "1627fab8cff78fda89bce12df182b4feed61e294de4529ff3ff7459e090c0f9a"
+    },
+    {
+      "file": "TNBot.FileSystem.dll",
+      "bytes": 38400,
+      "sha256": "15210446385b7df449b3ffb019307cdcd6167c6dd849205426029148f4bd2bd7"
+    },
+    {
+      "file": "TNBot.NavMeshApi.dll",
+      "bytes": 83968,
+      "sha256": "99434d2727657e70907dd2fd0c39c0e1d0190177af0003a8648c92d76a22c276"
+    },
+    {
+      "file": "Client.Library.dll",
+      "bytes": 266752,
+      "sha256": "20e31bc66c442db0b1ac4325f3d014eb4823f28b14639800a25cadfea420c3ac"
+    },
+    {
+      "file": "Data\\Bots\\SDUI.dll",
+      "bytes": 966656,
+      "sha256": "fa48626f270eefd1ee34b1748c7f99ff74f92edf76b15c5fcf756e69a280e09f"
+    },
+    {
+      "file": "Data\\Bots\\TNBot.Alchemy.dll",
+      "bytes": 90624,
+      "sha256": "e7184a4ff40b50a0dccdfcb85845b5256b5a276f0ab237f560482f40ebe3be18"
+    },
+    {
+      "file": "Data\\Bots\\TNBot.FileSystem.dll",
+      "bytes": 38400,
+      "sha256": "272fd95c90ec134dbd466dff080db3722ca64b5845bf9635e725543256c70144"
+    },
+    {
+      "file": "Data\\Bots\\TNBot.Lure.dll",
+      "bytes": 42496,
+      "sha256": "332aeb3c9a94334f140a8390432d1254b02f97557b2cedf8cd359d10313608d1"
+    },
+    {
+      "file": "Data\\Bots\\TNBot.NavMeshApi.dll",
+      "bytes": 84480,
+      "sha256": "b45b01db59460278bb36b914cf517bd7a290b6bc62a64780d857254632c4da92"
+    },
+    {
+      "file": "Data\\Bots\\TNBot.Trade.dll",
+      "bytes": 51712,
+      "sha256": "b774968ac62f380e8675f0808b6345e5f8a52b57f0fcb098c99abb78fb44514e"
+    },
+    {
+      "file": "Data\\Bots\\TNBot.Training.dll",
+      "bytes": 110080,
+      "sha256": "022617abbf0d83d8b67cd372a954143b746d626ae31a79aa1cc2171a69eb66da"
+    },
+    {
+      "file": "Data\\Plugins\\SDUI.dll",
+      "bytes": 966656,
+      "sha256": "fa48626f270eefd1ee34b1748c7f99ff74f92edf76b15c5fcf756e69a280e09f"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Chat.dll",
+      "bytes": 22528,
+      "sha256": "87b6ef0429d81fc88a1a02feacaed4a05e6a0a6dff825f436ffc359b4176fbad"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.CommandCenter.dll",
+      "bytes": 28672,
+      "sha256": "c56d1985ba1c7f5d78ae11bf3f19f3505d22e86e00d96de15d7d58416ea25ab0"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Core.dll",
+      "bytes": 513536,
+      "sha256": "68adc4f1c496de9ab0707fa2a6f46464b99269e735b628d954f7c83f25a4719e"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.FileSystem.dll",
+      "bytes": 38400,
+      "sha256": "272fd95c90ec134dbd466dff080db3722ca64b5845bf9635e725543256c70144"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.General.dll",
+      "bytes": 204800,
+      "sha256": "c3ab84b2cbae63ed29ae3b3b1a922dbc75b87f170996133f628506d3fa732434"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Inventory.dll",
+      "bytes": 49664,
+      "sha256": "b685469bf1fb88cdd200f83fecc862eb19b114e3eadff4cc54dd989a66c88af9"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Items.dll",
+      "bytes": 119296,
+      "sha256": "e1f3bb5cbfad8fae75aeff493c8c045c315fed8bf92b4e4bd54e997eaa29947d"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Log.dll",
+      "bytes": 31744,
+      "sha256": "bdaf0e54a21a5be0f2df03c0fb92d0c5705d3c1adb167f0a28633759cbe1d6d5"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Map.dll",
+      "bytes": 58368,
+      "sha256": "37b485cb989d28d5b81a559693bf5a3b6d0950b825120f8aa77d35f285b1d64a"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.NavMeshApi.dll",
+      "bytes": 84480,
+      "sha256": "b45b01db59460278bb36b914cf517bd7a290b6bc62a64780d857254632c4da92"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Party.dll",
+      "bytes": 100352,
+      "sha256": "b9a2abffd2a64c463c3b551208fe98e1bb7250240d601f1d1a9a17ae010c5b4b"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Protection.dll",
+      "bytes": 64000,
+      "sha256": "44ba9e641ba0197116214b7c193c6991e2e191260a505df0bbebe04eebecb51e"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Quest.dll",
+      "bytes": 23552,
+      "sha256": "cab5a497246dd3ff66eb6bafafc6259c26bccb7746e5b621e5dc12e9af8ef698"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.ServerInfo.dll",
+      "bytes": 9216,
+      "sha256": "07a683ae1b3095ca08f3d88b8a073db693509f835fbf6cab3690b540314f534d"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Skills.dll",
+      "bytes": 74752,
+      "sha256": "a359e532fd8fd464a7308626fcabb7d2d1d4dd87424ade8f5ac3629ed2576f8c"
+    },
+    {
+      "file": "Data\\Plugins\\TNBot.Statistics.dll",
+      "bytes": 34816,
+      "sha256": "f54d193d4a0c7a28a9b4b600e5f7c3c3d6b10b59b3d072b90621f84e7d13afdc"
+    }
+  ],
+  "credentialsAccessed": false,
+  "comparisonMethod": "Compare git archive of the recorded upstream commit with supplied ZIP; normalize CRLF/LF only. Working binary hashes read without executing assemblies.",
+  "safeSettingsAudit": "Only five whitelisted global settings extracted; no autologin store or password/PIN value accessed from installed reference."
+}

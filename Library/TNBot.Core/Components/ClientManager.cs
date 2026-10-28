@@ -1,4 +1,4 @@
-﻿using TNBot.Core.Event;
+using TNBot.Core.Event;
 using TNBot.Core.Extensions;
 using System;
 using System.Collections.Generic;
@@ -104,6 +104,8 @@ public partial class ClientManager
     /// <returns>Has successfully started <c>true</c>; otherwise <c>false</c></returns>
     public static async Task<bool> Start()
     {
+        if (Kernel.OfflineMode)
+            return false;
         var silkroadDirectory = GlobalConfig.Get<string>("TNBot.SilkroadDirectory");
         var executable = GlobalConfig.Get<string>("TNBot.SilkroadExecutable");
         var path = Path.Combine(silkroadDirectory, executable);

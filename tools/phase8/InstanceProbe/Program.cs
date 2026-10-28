@@ -30,6 +30,15 @@ namespace InstanceProbe
             {
                 switch (command)
                 {
+                    case "funsro":
+                        return FunSroProbe.Run(options);
+
+                    case "audit":
+                        return BinaryAudit.Run(options);
+
+                    case "configure-account":
+                        return AccountSetup.Run(options);
+
                     case "paths":
                         InstanceManager.Resolve(options);
                         PrintPaths();

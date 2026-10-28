@@ -12,6 +12,15 @@ namespace TNBot.Core;
 
 public static class Kernel
 {
+    /// <summary>Offline acceptance mode: never connects, launches a client, or sends game packets.</summary>
+    public static bool OfflineMode { get; set; }
+
+    public static bool SingleLoginAttempt { get; set; }
+    private static int _loginAttemptStarted;
+
+    public static bool TryBeginLoginAttempt() =>
+        !SingleLoginAttempt || Interlocked.CompareExchange(ref _loginAttemptStarted, 1, 0) == 0;
+
     /// <summary>
     ///     The updater token source
     /// </summary>

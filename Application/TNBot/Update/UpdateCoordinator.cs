@@ -16,6 +16,7 @@ namespace TNBot.Update;
 public static class UpdateCoordinator
 {
     private static bool _startupChecked;
+    private static readonly bool ForkUpdatesEnabled = false;
 
     /// <summary>
     ///     Checks for an update once per process after the main window is shown. Failures stay silent:
@@ -44,6 +45,13 @@ public static class UpdateCoordinator
 
     private static async Task CheckAsync(IWin32Window owner, bool silent)
     {
+        // Upstream updates would overwrite fork changes; configure a fork feed before enabling.
+        if (!ForkUpdatesEnabled)
+        {
+            Log.Notify("[FunSRO] Upstream automatic updates disabled for this local fork.");
+            return;
+        }
+
         try
         {
             using var service = UpdateService.Create(InstanceManager.Home, UpdateEnvironment.GetCurrentVersion());

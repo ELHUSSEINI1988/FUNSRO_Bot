@@ -152,6 +152,12 @@ internal static class AutoLogin
     /// <param name="server">The server.</param>
     private static void SendLoginRequest(Account account, Server server)
     {
+        if (Kernel.OfflineMode || !Kernel.TryBeginLoginAttempt())
+        {
+            _busy = false;
+            Log.Warn("[FunSRO] Automated login blocked by offline/single-attempt policy.");
+            return;
+        }
         Log.NotifyLang("LoginCredentials", server.Name);
 
         ushort opcode = 0x6102;
@@ -248,6 +254,12 @@ internal static class AutoLogin
     /// <param name="character">The character.</param>
     public static void EnterGame(string character)
     {
+        if (Kernel.OfflineMode || (Kernel.SingleLoginAttempt &&
+            !string.Equals(character, ProfileManager.SelectedCharacter, StringComparison.Ordinal)))
+        {
+            Log.Warn("[FunSRO] Character entry blocked: authorized character mismatch.");
+            return;
+        }
         if (!GlobalConfig.Get<bool>("TNBot.General.EnableAutomatedLogin"))
             return;
 

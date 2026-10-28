@@ -1,0 +1,10 @@
+TNBot.SilkroadDirectory{E:\SRO\ISRO_R_PROJECT\03_Client}
+TNBot.SilkroadExecutable{SRO_Client.exe}
+TNBot.Game.ClientType{Rigid}
+TNBot.Language{en_US}
+TNBot.BotName{TNBot.Training}
+TNBot.General.EnableAutomatedLogin{False}
+TNBot.General.StartBot{False}
+TNBot.General.StayConnected{False}
+TNBot.General.CharacterAutoSelectFirst{False}
+TNBot.General.CharacterAutoSelectHigher{False}

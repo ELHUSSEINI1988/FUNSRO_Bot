@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using TNBot.Core.Event;
 
@@ -70,6 +70,8 @@ public class Proxy
     /// <param name="gatewayPort">The gateway port.</param>
     public void Start(ushort clientPort, string gatewayIp, ushort gatewayPort)
     {
+        if (Kernel.OfflineMode)
+            throw new InvalidOperationException("OFFLINE mode blocks proxy startup.");
         Port = clientPort;
         _gatewayIp = gatewayIp;
         _gatewayPort = gatewayPort;

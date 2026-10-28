@@ -47,8 +47,7 @@ if (-not (Test-Path ".\SDUI")) {
     exit 1
 }
 
-taskkill /F /IM TNBot.exe 2>$null
-taskkill /F /IM sro_client.exe 2>$null
+# A fork build must never terminate another installation or any game client.
 
 # Build\Data\Languages and Build\Data\Scripts are tracked source data (not build output), and
 # Build\User holds the configuration of a developer installation. Keep them across a clean build.
@@ -103,7 +102,7 @@ if (-not (Test-Path $vswhere)) {
     exit 1
 }
 
-$vsPath = & $vswhere -latest -products * -property installationPath
+$vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
 if (-not $vsPath) {
     Write-Host "No Visual Studio instance found. Install Build Tools with the C++ workload." -ForegroundColor Red
     exit 1

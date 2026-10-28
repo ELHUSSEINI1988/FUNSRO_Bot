@@ -403,3 +403,10 @@ TNBot-bootstrap-error.log
 /docs/*.html
 /docs/assets/
 /docs/strings/
+# FunSRO local runtime state / credentials
+/Build/User/
+/Build/Instances/
+/Instances/
+**/autologin.data
+/Build/update/
+/artifacts/

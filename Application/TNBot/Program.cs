@@ -29,6 +29,12 @@ internal static class Program
 
     public class CommandLineOptions
     {
+        [Option("offline", Required = false, HelpText = "Load reference data and UI without game connections or client launch.")]
+        public bool Offline { get; set; }
+
+        [Option("single-login", Required = false, HelpText = "Allow at most one automated login submission during this process.")]
+        public bool SingleLogin { get; set; }
+
         [Option('c', "character", Required = false, HelpText = "Set the character name to use.")]
         public string Character { get; set; }
 
@@ -123,7 +129,9 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 
         // Remove staging directories and old update backups left behind by earlier updates.
-        UpdateHousekeeping.Cleanup();
+        // Offline validation must not delete shared updater staging used by another installation.
+        if (!Kernel.OfflineMode)
+            UpdateHousekeeping.Cleanup();
 
         using Main mainForm = new Main();
         using SplashScreen splashScreen = new(mainForm);
@@ -140,6 +148,8 @@ internal static class Program
 
     private static void RunOptions(CommandLineOptions options)
     {
+        Kernel.OfflineMode = options.Offline;
+        Kernel.SingleLoginAttempt = options.SingleLogin;
         if (options.LaunchClient)
         {
             Kernel.LaunchMode = "client";

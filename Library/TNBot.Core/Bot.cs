@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using TNBot.Core.Components;
 using TNBot.Core.Event;
@@ -46,6 +46,11 @@ public class Bot
     /// </summary>
     public void Start()
     {
+        if (Kernel.OfflineMode)
+        {
+            Log.Warn("[FunSRO] Bot start blocked: OFFLINE mode.");
+            return;
+        }
         if (Running || Botbase == null)
             return;
 

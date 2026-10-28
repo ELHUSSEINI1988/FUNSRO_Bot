@@ -1,0 +1,22 @@
+[
+  {
+    "Key": "TNBot.DivisionIndex",
+    "Value": "0"
+  },
+  {
+    "Key": "TNBot.Game.ClientType",
+    "Value": "Rigid"
+  },
+  {
+    "Key": "TNBot.GatewayIndex",
+    "Value": "0"
+  },
+  {
+    "Key": "TNBot.SilkroadDirectory",
+    "Value": "E:\\SRO\\ISRO_R_PROJECT\\03_Client"
+  },
+  {
+    "Key": "TNBot.SilkroadExecutable",
+    "Value": "SRO_Client.exe"
+  }
+]
