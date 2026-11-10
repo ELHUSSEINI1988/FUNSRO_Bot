@@ -127,7 +127,7 @@ if (-not (Test-Path $vswhere)) {
     throw "vswhere.exe not found (Visual Studio 2022/2026 is required to build the probe)."
 }
 
-$vsPath = & $vswhere -latest -products * -property installationPath
+$vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
 $msbuild = Join-Path $vsPath "MSBuild\Current\Bin\MSBuild.exe"
 
 Step "Build InstanceProbe"

@@ -59,7 +59,7 @@ internal static class FunSroProbe
             Check(data.SkillData[1385].Consume_MP == 424, "Buff MP requirement matches approved reference");
 
             // No online character is queried: these objects belong solely to this process.
-            var player = new Player(0) { Mana = 100 };
+            var player = new Player(0) { UniqueId = 1234, Mana = 100 };
             typeof(Game).GetProperty(nameof(Game.Player)).SetValue(null, player);
             var fixture = new RefSkill { ID = uint.MaxValue, Basic_Code = "FIXTURE", Basic_Activity = 1,
                 Action_ReuseDelay = 9000, Consume_MP = 424, Params = new List<int>() };
@@ -75,6 +75,28 @@ internal static class FunSroProbe
             Check(!skill.HasCooldown, "Expired cooldown permits subsequent decision");
 
             var training = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "TNBot.Training.dll"));
+            TestCombatEvidence();
+            var textFixture = new Dictionary<string, string> { ["TNBot.Training.Main.GroupBox.checkUseMount"] = "اختبار" };
+            Check(LanguageManager.TryResolveControlText(textFixture, "TNBot.Training.Main.GroupBox.FlowLayoutPanel.checkUseMount", out var translated) && translated == "اختبار", "Legacy hierarchy resolves unambiguous same-form translation");
+            textFixture["TNBot.Training.Main.Panel.checkUseMount"] = "ambiguous";
+            Check(!LanguageManager.TryResolveControlText(textFixture, "TNBot.Training.Main.GroupBox.FlowLayoutPanel.checkUseMount", out _), "Ambiguous translation never guesses another control");
+            Check(!LanguageManager.TryResolveControlText(new Dictionary<string,string> { ["TNBot.Main.Character.label2"] = "Level" }, "TNBot.Main.GroupBox.label2", out _), "Generic label IDs cannot borrow a different container's translation");
+            PlayerConfig.Load("OfflineFixture");
+            if (!PlayerConfig.GetConfigurations().Contains("TrainingReview")) Check(PlayerConfig.CreateConfiguration("TrainingReview"), "Create isolated Training test configuration");
+            Check(PlayerConfig.SelectConfiguration("TrainingReview"), "Select isolated Training test configuration");
+            PlayerConfig.SetArray("TNBot.Skills.Attacks_0", new uint[] { 952 });
+            PlayerConfig.Set("TNBot.Skills.Imbue", 1385); PlayerConfig.Set("TNBot.Area.Radius", 15); PlayerConfig.Save();
+            PlayerConfig.Load("OfflineFixture");
+            Check(PlayerConfig.SelectedConfiguration == "TrainingReview" && PlayerConfig.Get<int>("TNBot.Area.Radius") == 15 && PlayerConfig.Get<int>("TNBot.Skills.Imbue") == 1385,
+                "Training configuration selection radius and Imbue persist across reload");
+            foreach (var reference in data.CharacterData.Values.Where(r => r.TypeID2 == 2 && r.TypeID3 == 1 && r.Level <= 5 && r.CodeName.Contains("MANG", StringComparison.Ordinal)).Take(12))
+                Console.WriteLine($"TRIAL_MONSTER_REFERENCE id={reference.ID} code={reference.CodeName} level={reference.Level}");
+            var actualMangyang = data.CharacterData[1933];
+            var trialPolicy = training.GetType("TNBot.Training.BoundedTrainingPolicy", true);
+            bool ActualAllowed(string code) => (bool)trialPolicy.GetMethod("AllowsMonster").Invoke(null, new object[] { code, (int)actualMangyang.Level, MonsterRarity.General });
+            Check(new SpawnedMonster(actualMangyang.ID).IsMob && ActualAllowed(actualMangyang.CodeName), "Real v234 Mangyang record1933 passes trial filter");
+            Check(!ActualAllowed("MOB_CH_MANGYANG") && !ActualAllowed("MOB_EVE_GM_MANGNYANG"), "Misspelled and event monster codes fail closed");
+            TestBoundedTraining(training);
             var policy = training.GetType("TNBot.Training.Bundle.TownBuffPolicy", true);
             bool Allowed(SkillInfo value, bool all) => (bool)policy.GetMethod("IsAllowedInTown").Invoke(null, new object[] { value, all });
             Check(!Allowed(skill, false), "Non-speed buff excluded from town default");
@@ -92,6 +114,25 @@ internal static class FunSroProbe
             Check(SpawnManager.TryRemove(11, out _) && !SpawnManager.Any<SpawnedMonster>(m => m.HasHealth), "Target removal updates model");
             SpawnManager.Clear();
             Check(!SpawnManager.Any<SpawnedMonster>(_ => true), "Spawn cleanup");
+            // Synthetic server action body through the actual existing decoder, with no socket.
+            var evidenceTarget = new SpawnedMonster(1933) { UniqueId = 77, Health = 10 };
+            ((List<SpawnedEntity>)typeof(SpawnManager).GetField("_entities", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null)).Add(evidenceTarget);
+            bool exactEvidence = false;
+            TNBot.Core.Event.EventManager.SubscribeEvent("OnTrainingCombatEvidence",
+                new Action<uint, uint, uint, int, bool, long>((action, id, targetId, damage, dead, stamp) =>
+                    exactEvidence = action == 21 && id == 952 && targetId == 77 && damage == 12 && dead && stamp > 0));
+            var body = new Packet(0xB070);
+            body.WriteByte(1); body.WriteByte(1); body.WriteUInt(77);
+            body.WriteByte((byte)(ActionHitStateFlag.Damage | ActionHitStateFlag.Dead));
+            body.WriteByte(1); body.WriteByte(12); body.WriteByte(0); body.WriteByte(0); body.WriteInt(0);
+            body.Lock(); body.SeekRead(0, SeekOrigin.Begin);
+            var accepted = new TNBot.Core.Objects.Action { Id = 21, SkillId = 952, ExecutorId = player.UniqueId, TargetId = 77 };
+            CombatEvidence.Accept(accepted);
+            // Delayed B071 contains only action ID/target/flags, not executor or skill.
+            new TNBot.Core.Objects.Action { Id = 21, TargetId = 77, Flag = ActionStateFlag.Attack }.ReadPacket(body);
+            Check(exactEvidence, "Delayed B071 decoder resolves acknowledged B070 action to own skill/damage/death");
+            Check(evidenceTarget.State.LifeState == LifeState.Dead, "Synthetic decoder death flag updates native target state");
+            SpawnManager.Clear();
 
             var inventory = new InventoryItemCollection(4);
             var item = new InventoryItem { ItemId = 1, Slot = 1 };
@@ -112,9 +153,122 @@ internal static class FunSroProbe
             targetType.GetMethod("Refresh").Invoke(target, null);
             targetType.GetMethod("Stop").Invoke(target, null);
             Check(true, "Target engine lifecycle refresh/stop");
+            PlayerConfig.Set("TNBot.Training.checkAttackWeakerFirst", false);
+            var obsoleteTarget = new SpawnedMonster(1933) { UniqueId = 501, Health = 100 };
+            var replacementTarget = new SpawnedMonster(1933) { UniqueId = 502, Health = 100 };
+            obsoleteTarget.State.LifeState = LifeState.Alive; replacementTarget.State.LifeState = LifeState.Alive;
+            // Exercise the real subscriber gate before any botbase/item lookup.
+            var inventoryPlugin = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Plugins", "TNBot.Inventory.dll"));
+            var itemSubscriber = inventoryPlugin.GetType("TNBot.Inventory.Subscriber.UseItemAtTrainplaceSubscriber", true);
+            var itemFlags = BindingFlags.Static | BindingFlags.NonPublic;
+            var itemOwner = itemSubscriber.GetField("_itemUseOwner", itemFlags);
+            var itemDeadline = itemSubscriber.GetField("_nextItemUseTick", itemFlags);
+            var itemTick = itemSubscriber.GetMethod("OnTick", itemFlags);
+            typeof(Game).GetProperty(nameof(Game.Ready)).SetValue(null, true);
+            Kernel.Bot = new Bot { Running = true }; // No botbase: early gating must prevent its dereference.
+            itemOwner.SetValue(null, Kernel.Proxy?.Server);
+            itemDeadline.SetValue(null, long.MaxValue);
+            itemTick.Invoke(null, null);
+            Check((int)itemSubscriber.GetField("_busy", itemFlags).GetValue(null) == 0,
+                "Native item reuse defers subscriber before item lookup and releases busy guard");
+            itemDeadline.SetValue(null, 0L);
+            bool reachedAfterGate = false;
+            try { itemTick.Invoke(null, null); }
+            catch (TargetInvocationException ex) when (ex.InnerException is NullReferenceException) { reachedAfterGate = true; }
+            Check(reachedAfterGate && (int)itemSubscriber.GetField("_busy", itemFlags).GetValue(null) == 0,
+                "Expired native item deadline resumes normal path; exception still releases guard");
+            itemOwner.SetValue(null, new object()); itemDeadline.SetValue(null, long.MaxValue);
+            try { itemTick.Invoke(null, null); } catch (TargetInvocationException ex) when (ex.InnerException is NullReferenceException) { }
+            Check((long)itemDeadline.GetValue(null) == 0,
+                "New connection does not inherit previous session item reuse deadline");
+            typeof(Game).GetProperty(nameof(Game.Ready)).SetValue(null, false);
+            Kernel.Bot = new Bot { Running = true };
+            Game.SelectedEntity = obsoleteTarget;
+            using var deselectStarted = new System.Threading.ManualResetEventSlim(false);
+            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.Contains("Entity deselected: 501")) deselectStarted.Set(); }));
+            var obstacleHandler = targetType.GetMethod("OnTargetBehindObstacle", BindingFlags.Instance | BindingFlags.NonPublic);
+            var obstacleTask = System.Threading.Tasks.Task.Run(() => obstacleHandler.Invoke(target, null));
+            System.Threading.SpinWait.SpinUntil(() => deselectStarted.IsSet || obstacleTask.IsCompleted, 2000);
+            Game.SelectedEntity = replacementTarget;
+            if(!obstacleTask.Wait(6000)) throw new Exception("Obstacle handler did not return");
+            targetType.GetMethod("Invoke").Invoke(target, null);
+            Check(ReferenceEquals(Game.SelectedEntity, replacementTarget), "Delayed obstacle event cannot clear the replacement target or block packet handling");
+            Game.SelectedEntity = obsoleteTarget; obstacleHandler.Invoke(target, null);
+            targetType.GetMethod("Stop").Invoke(target, null); targetType.GetMethod("Refresh").Invoke(target, null);
+            Game.SelectedEntity = replacementTarget; targetType.GetMethod("Invoke").Invoke(target, null);
+            var blacklist = (Dictionary<uint,int>)targetType.GetField("_blacklist", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
+            Check(ReferenceEquals(Game.SelectedEntity,replacementTarget) && !blacklist.ContainsKey(501), "Stop/Refresh discards queued obstacle from previous run");
+            Game.SelectedEntity = null;
             var attackType = training.GetType("TNBot.Training.Bundle.Attack.AttackBundle", true);
             attackType.GetMethod("Invoke").Invoke(Activator.CreateInstance(attackType, true), null);
             Check(true, "Attack engine does nothing without selected target");
+            using var cancelledUse = new System.Threading.CancellationTokenSource(); cancelledUse.Cancel();
+            Check(!new InventoryItem { ItemId = uint.MaxValue, Slot = 55 }.Use(cancelledUse.Token), "Stop cancellation blocks ordinary item use before reference lookup or packet submission");
+            // Native B074 recurring action must fence the real bundle before skill selection.
+            var activeTarget = new SpawnedMonster(1933) { UniqueId = 9876, Health = 100 };
+            activeTarget.State.LifeState = LifeState.Alive;
+            var collisionFlags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(SpawnedEntity).GetField("_lastCollisionTick", collisionFlags).SetValue(activeTarget, Kernel.TickCount);
+            typeof(SpawnedEntity).GetField("_lastCollisionResult", collisionFlags).SetValue(activeTarget, false);
+            Game.SelectedEntity = activeTarget; player.State.LifeState = LifeState.Alive;
+            PlayerConfig.Set("TNBot.Training.checkBoxDontFollowMobs", false);
+            PlayerConfig.Set("TNBot.Skills.checkUseTeleportSkill", false);
+            PlayerConfig.Set("TNBot.Skills.checkUseDefaultAttack", true);
+            typeof(SkillManager).GetField("_baseSkills", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, new uint[] { 1 });
+            SkillManager.LastCastedSkillId = 1385; SkillManager.ImbueSkill = null;
+            var actionStateType = typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Action.ActionCommandStateResponse", true);
+            void State(byte kind, byte recurring) { var packet = new Packet(0xB074); packet.WriteByte(kind); packet.WriteByte(recurring); packet.Lock(); actionStateType.GetMethod("Invoke").Invoke(Activator.CreateInstance(actionStateType), new object[] { packet }); }
+            var bundle = Activator.CreateInstance(attackType, true);
+            void Tick() { attackType.GetField("_lastTick", collisionFlags).SetValue(bundle, Kernel.TickCount - 1000); try { attackType.GetMethod("Invoke").Invoke(bundle, null); } catch (TargetInvocationException ex) { Console.Error.WriteLine(ex.InnerException); throw; } }
+            State(1, 1); SkillManager.Skills = null; // selection sentinel: must never be reached while busy
+            Tick(); Tick(); Tick();
+            Check(player.InAction, "Recurring native action blocks repeated selection/cast without clearing server state");
+            State(2, 0);
+            SkillManager.Skills = new Dictionary<MonsterRarity, List<SkillInfo>> { [MonsterRarity.General] = new() };
+            int basicRequests = 0;
+            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.StartsWith("Normal Attacking to: 9876")) basicRequests++; }));
+            Tick();
+            Check(!player.InAction && basicRequests == 1, "Native action completion releases bundle for exactly one next attack decision");
+            State(1, 1); Kernel.Bot = new Bot { Running = true };
+            attackType.GetField("_lastRequestedTarget", collisionFlags).SetValue(bundle, (uint)123);
+            attackType.GetField("_actionPlayer", collisionFlags).SetValue(bundle, player);
+            attackType.GetField("_actionOwner", collisionFlags).SetValue(bundle, null);
+            int cancelAttempts = 0;
+            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.StartsWith("[Attack] Target changed during action:")) cancelAttempts++; }));
+            Tick();
+            Check(cancelAttempts == 1 && !Kernel.Bot.Running && player.InAction, "Changed target requests one native cancel; missing ACK stops without falsifying action state");
+            Tick();
+            Check(cancelAttempts == 1, "Unknown cancellation outcome cannot issue a second cancellation or cast");
+            attackType.GetField("_lastRequestedTarget", collisionFlags).SetValue(bundle, (uint)123);
+            attackType.GetField("_actionPlayer", collisionFlags).SetValue(bundle, new object());
+            Tick();
+            Check(cancelAttempts == 1, "Prior player/session cannot cancel current native action");
+            State(2, 0);
+            int selectionChange = 0;
+            TNBot.Core.Event.EventManager.SubscribeEvent("OnChangeStatusText", new Action<string>(status => {
+                if (status == "Attacking" && selectionChange != 0)
+                    Game.SelectedEntity = selectionChange == 1 ? null : replacementTarget;
+            }));
+            selectionChange = 1; Game.SelectedEntity = activeTarget; Tick();
+            Check(basicRequests == 1 && Game.SelectedEntity == null, "Target lost before submission blocks attack without stopping Training");
+            selectionChange = 2; Game.SelectedEntity = activeTarget; Tick();
+            Check(basicRequests == 1 && ReferenceEquals(Game.SelectedEntity, replacementTarget), "Replacement target is preserved and cannot inherit previous attack decision");
+            selectionChange = 0;
+            // Replay network deselection racing the actual busy-action bundle. No socket or cast.
+            State(1, 1); Kernel.Bot = new Bot { Running = true };
+            attackType.GetField("_lastRequestedTarget", collisionFlags).SetValue(bundle, (uint)0);
+            using (var raceStop = new System.Threading.CancellationTokenSource())
+            {
+                var races = System.Threading.Tasks.Task.Run(() => {
+                    while (!raceStop.IsCancellationRequested) { Game.SelectedEntity = activeTarget; Game.SelectedEntity = null; }
+                });
+                try { for (int i = 0; i < 100000; i++) Tick(); }
+                finally { raceStop.Cancel(); races.GetAwaiter().GetResult(); }
+            }
+            Check(player.InAction && basicRequests == 1, "Concurrent target removal never throws or clears native action or submits another attack");
+            State(2, 0);
+            Game.SelectedEntity = null; Tick();
+            Check(basicRequests == 1, "Stopped/cleared target cannot request a further attack");
 
             Kernel.Bot = new Bot();
             Game.Start();
@@ -141,4 +295,70 @@ internal static class FunSroProbe
             InstanceManager.Release();
         }
     }
+
+    private static void TestCombatEvidence()
+    {
+        var ledger = new CombatEvidenceLedger();
+        Check(!ledger.Death(7, 10).defeated, "HP zero / death alone cannot credit a kill");
+        ledger.Accept(1, 952, 7, 20);
+        Check(ledger.Resolve(1, 7, 21) == 952 && ledger.Resolve(1, 8, 21) == 0, "Acknowledged action matches exact monster UID");
+        var passive = ledger.Hit(1, 7, 12, false, 22);
+        Check(passive.defeated && !passive.credited, "Passive monster death plus own damage is defeated, not credited");
+        Check(!ledger.Death(7, 23).defeated, "Duplicate HP/state death cannot double count");
+        var fatal = ledger.Hit(1, 7, 12, true, 24);
+        Check(!fatal.defeated && fatal.credited && !ledger.Hit(1, 7, 12, true, 25).credited, "Late own fatal hit upgrades credit only once");
+        Check(!ledger.Hit(999, 8, 12, true, 26).credited, "Unknown action cannot claim another player's kill");
+        ledger.Accept(2, 952, 8, 30);
+        Check(!ledger.Hit(2, 8, 0, true, 31).credited, "Zero damage is not kill evidence");
+        Check(!ledger.Hit(2, 8, 12, true, 120031).credited, "Stale action rejected");
+        ledger.Reset();
+        Check(ledger.Resolve(1, 7, 40) == 0 && !ledger.Death(7, 40).defeated, "Session reset prevents stale combat attribution");
+        ledger.Accept(3, 952, 9, 50);
+        Check(ledger.Hit(3, 9, 20, true, 51).credited, "Attributed fatal action credits a passive monster");
+        ledger.Spawn(9);
+        Check(ledger.Resolve(3, 9, 52) == 0 && !ledger.Death(9, 52).defeated, "UID reuse discards old action and requires fresh damage evidence");
+    }
+
+    private static void TestBoundedTraining(Assembly training)
+    {
+        var type = training.GetType("TNBot.Training.BoundedTrainingPolicy", true);
+        bool Allowed(string code, int level, MonsterRarity rarity) => (bool)type.GetMethod("AllowsMonster").Invoke(null, new object[] { code, level, rarity });
+        Check(Allowed("MOB_CH_MANGNYANG", 1, MonsterRarity.General) && Allowed("MOB_CH_MANGNYANG", 1, MonsterRarity.Champion), "Known low-level Mangyang normal/champion accepted");
+        Check(!Allowed("MOB_CH_MANGNYANG", 1, MonsterRarity.Giant) && !Allowed("MOB_CH_MANGNYANG", 6, MonsterRarity.General), "Giant and excessive level rejected");
+        Check(!Allowed("CHAR_CH_MAN", 1, MonsterRarity.General) && !Allowed("NPC_CH_POTION", 1, MonsterRarity.General), "Player and NPC records excluded from trial classification");
+        object Create() => Activator.CreateInstance(type, new object[] { 1000L });
+        string Reason(object policy, long time, bool identity = true, bool ready = true, int hp = 100, int mp = 1000)
+            => (string)type.GetMethod("StopReason").Invoke(policy, new object[] { time, identity, ready, hp, mp });
+        int Kills(object policy) => (int)type.GetProperty("ConfirmedKills").GetValue(policy);
+        void Record(object policy, uint skill, uint target, int damage, bool dead, bool allowed)
+            => type.GetMethod("Record").Invoke(policy, new object[] { skill, target, damage, dead, allowed });
+        var p = Create();
+        Check(Reason(p, 1000) == null, "Trial begins within bounded state without executing an action");
+        Check(Reason(p, 16000) == "FirstCombatNotProvenWithin15Seconds", "No proof stops first trial at fifteen seconds");
+        Record(p, 1385, 1, 10, true, true);
+        Record(p, 952, 1, 10, true, false);
+        Record(p, 952, 1, 0, true, true);
+        Check(Kills(p) == 0, "Wrong skill, unknown target and zero damage cannot establish a kill");
+        Record(p, 952, 1, 10, false, true);
+        Check(Kills(p) == 0, "Server damage without death cannot establish a kill");
+        Record(p, 952, 1, 10, true, true);
+        Check(Kills(p) == 1 && (bool)type.GetProperty("AdvancedStage").GetValue(p), "First confirmed death permits bounded second stage");
+        Record(p, 952, 1, 10, true, true);
+        Check(Kills(p) == 1, "Duplicate death is not counted twice");
+        Check(Reason(p, 45999) == null && Reason(p, 46000) == "45SecondDeadline", "Second stage retains absolute forty-five-second deadline");
+        Check(Reason(p, 2000, false) == "IdentityLost", "Training stops on identity loss");
+        Check(Reason(p, 2000, true, false) == "WorldNotReady", "Training stops when world is no longer ready");
+        Check(Reason(p, 2000, true, true, 69) == "HpBelow70Percent", "Training HP protection threshold");
+        Check(Reason(p, 2000, true, true, 100, 67) == "InsufficientAttackMP", "Training MP protection threshold");
+        Record(p, 952, 2, 10, true, true);
+        Record(p, 952, 3, 10, true, true);
+        Check(Reason(p, 2000) == "ThreeConfirmedKills", "Distinct third confirmed target ends trial");
+        var cancelled = Create();
+        type.GetMethod("Cancel").Invoke(cancelled, null);
+        Record(cancelled, 952, 1, 10, true, true);
+        Check(Reason(cancelled, 2000) == "Cancelled" && Kills(cancelled) == 0, "Cancelled trial rejects late combat evidence");
+    }
 }
+
+
+

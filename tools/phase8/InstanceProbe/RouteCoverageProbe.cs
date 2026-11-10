@@ -1,0 +1,161 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text.Json;
+using TNBot.Core.Objects;
+
+namespace InstanceProbe;
+internal static class RouteCoverageProbe
+{
+    public static int PrepareLive(string[] args)
+    {
+        ShopReferenceProbe.Run(args);
+        var source=new Position(float.Parse(args[4],CultureInfo.InvariantCulture),float.Parse(args[5],CultureInfo.InvariantCulture));
+        var goalRegion=ushort.Parse(args[6],CultureInfo.InvariantCulture);
+        var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data","Bots","TNBot.Training.dll"));
+        var graph=assembly.GetType("TNBot.Training.Bundle.Loop.NativeRegionGraph",true);
+        graph.GetMethod("EnsureLoaded",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null);
+        var entries=(System.Collections.IDictionary)graph.GetField("_graph",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+        if(!entries.Contains(source.Region.Id))throw new Exception("No native departure region");
+        Position Point(object p,string name)=>(Position)p.GetType().GetProperty(name).GetValue(p);
+        var candidates=((System.Collections.IEnumerable)entries[source.Region.Id]).Cast<object>()
+            .Where(p=>(ushort)p.GetType().GetProperty("To").GetValue(p)==goalRegion)
+            .OrderBy(p=>Point(p,"Before").DistanceTo(source)).Take(32);
+        foreach(var candidate in candidates)
+        {
+            var destination=Point(candidate,"After");if(destination.DistanceTo(source)>60)continue;
+            object[] call={source,destination,null,null};
+            if(!(bool)graph.GetMethod("TryBuild",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,call))continue;
+            var route=(List<Position>)call[2];double length=0;var previous=source;
+            for(int i=1;i<route.Count;i++)if(route[i].Region.Id==route[i-1].Region.Id&&route[i].DistanceTo(route[i-1])<.01)throw new Exception("Duplicate queued native waypoint");
+            foreach(var point in route){length+=previous.DistanceTo(point);previous=point;}
+            if(length>80||route.Count>8)continue;
+            var path=Path.GetFullPath(args[3]);Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var formatter=assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder").GetMethod("ToMoveCommand");
+            File.WriteAllLines(Path.ChangeExtension(path,"rbs"),route.Select(p=>(string)formatter.Invoke(null,new object[]{p})));
+            File.WriteAllText(path,JsonSerializer.Serialize(new{source=new{region=source.Region.Id,x=source.X,y=source.Y},destination=new{region=route.Last().Region.Id,x=route.Last().X,y=route.Last().Y,z=route.Last().ZOffset},length,waypoints=route.Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}),evidence="Native reciprocal portal plus local collision validation; NOT live movement"},new JsonSerializerOptions{WriteIndented=true}));
+            Console.WriteLine($"PREPARED_NATIVE_ROUTE {source.Region.Id}->{route.Last().Region.Id};waypoints={route.Count};length={length:0.###}; {path}");return 0;
+        }
+        throw new Exception("No short collision-validated native border route for current source; no script produced");
+    }
+
+    public static int Run(string[] args)
+    {
+        ShopReferenceProbe.Run(args);
+        var type = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "TNBot.Training.dll"))
+            .GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder", true);
+        var results = new List<object>();
+        int enabled=0,present=0,missing=0;
+        for(int id=0;id<32768;id++)
+        {
+            if(!TNBot.NavMeshApi.NavMeshManager.RegionManager.IsEnabled((TNBot.NavMeshApi.Mathematics.RID)(ushort)id))continue;
+            enabled++;
+            if(TNBot.Core.Game.DataPk2.FileExists($@"navmesh\nv_{id:X4}.nvm"))present++;else missing++;
+        }
+        results.Add(new { mapInfoEnabledOutdoorRegions=enabled, enabledRegionsWithNvm=present, enabledRegionsMissingNvm=missing, evidence="File availability, NOT traversability or region connectivity" });
+        Console.WriteLine($"NAVMESH_COVERAGE enabled={enabled}; present={present}; missing={missing}; not connectivity proof"); var anchors = new List<(string file, Position start)>();
+        foreach (var file in new[] { "23687.rbs", "26265.rbs", "26959.rbs", "27244.rbs" })
+        {
+            var lines = File.ReadAllLines(Path.Combine(args[2], "Data", "Scripts", "Towns", file));
+            var moves = lines.Where(x => x.TrimStart().StartsWith("move ", StringComparison.Ordinal)).Select(Parse).ToArray();
+            if (moves.Length < 2) throw new Exception("No native script anchors: " + file);
+            anchors.Add((file, moves[0]));
+            // Town scripts often end next to their start; use their farthest real anchor,
+            // not a nearly zero-length loop closure, to assess meaningful coverage.
+            var destination = moves.OrderByDescending(p => p.DistanceTo(moves[0])).First();
+            object[] call = { moves[0], destination, null, null };
+            var ok = (bool)type.GetMethod("TryBuild").Invoke(null, call);
+            var count = ok ? ((List<Position>)call[2]).Count : 0;
+            var npc = lines.FirstOrDefault(x => x.Contains("NPC_"))?.Trim();
+            results.Add(new { file, npc, source = new[] { moves[0].X, moves[0].Y }, destination = new[] { destination.X, destination.Y }, sourceRegion = moves[0].Region.Id, destinationRegion = destination.Region.Id, distance = moves[0].DistanceTo(destination), anchor = "farthest actual native town-script move", verifiedOffline = ok, waypoints = count, reason = (string)call[3] });
+            Console.WriteLine($"COVERAGE file={file};verifiedOffline={ok};waypoints={count};reason={call[3]}");
+        }
+        object[] distant = { anchors[0].start, anchors[1].start, null, null };
+        var cross = (bool)type.GetMethod("TryBuild").Invoke(null, distant);
+        results.Add(new { crossTown = anchors[0].file + "->" + anchors[1].file, verifiedOffline = cross, reason = (string)distant[3], note = "No teleport edges invented; this does not certify an intercity route" });
+        object[] desert = { anchors[0].start, new Position(-10362.5f,-3448.5f), null, null };
+        var desertOk=(bool)type.GetMethod("TryBuild").Invoke(null,desert);
+        results.Add(new { townScript=anchors[0].file, destination="Previously observed Phantom Desert training centre", verifiedOffline=desertOk, reason=(string)desert[3], note="Offline only; no teleport link inferred from mesh availability" });
+        var native=type.Assembly.GetType("TNBot.Training.Bundle.Loop.NativeRegionGraph",true);
+        var ensure=native.GetMethod("EnsureLoaded",BindingFlags.NonPublic|BindingFlags.Static);ensure.Invoke(null,null);
+        int Metric(string name)=>(int)native.GetProperty(name,BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+        Console.WriteLine($"NATIVE_GRAPH regions={Metric("Regions")};links={Metric("Links")};invalid={Metric("InvalidFiles")};unmatched={Metric("UnmatchedEdges")}");
+        foreach(var pair in new[]{((ushort)23687,(ushort)19025),((ushort)26265,(ushort)26266),((ushort)18769,(ushort)19025)})
+        {
+            object[] trail={pair.Item1,pair.Item2,null,null};
+            bool found=(bool)native.GetMethod("TryTrail",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,trail);
+            results.Add(new{nativeStart=pair.Item1,nativeGoal=pair.Item2,topologyOnly=found,error=(string)trail[3],portals=found?((System.Collections.ICollection)trail[2]).Count:0});
+            Console.WriteLine($"NATIVE_TRAIL {pair.Item1}->{pair.Item2}: {found}; {trail[3]}");
+        }
+        int assertions=0;
+        void Check(bool yes,string message){if(!yes)throw new Exception(message);assertions++;Console.WriteLine("PASS "+message);}
+        Check(Metric("Regions")==present,"Native parser accepts all available enabled NVM headers/counts");
+        Check(Metric("InvalidFiles")==0&&Metric("Links")>0,"Reciprocal native borders extracted without invalid file");
+        object[] phantomMissing={(ushort)23687,(ushort)19025,null,null};
+        Check(!(bool)native.GetMethod("TryTrail",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,phantomMissing),"Disconnected town/desert is refused, not linked by proximity");
+        var nativeBuild=native.GetMethod("TryBuild",BindingFlags.NonPublic|BindingFlags.Static);
+        foreach(var pair in new[]{((ushort)26265,(ushort)26266),((ushort)18769,(ushort)19025)})
+        {
+            object[] trail={pair.Item1,pair.Item2,null,null};
+            Check((bool)native.GetMethod("TryTrail",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,trail),"Native reciprocal region trail "+pair);
+            var first=((System.Collections.IEnumerable)trail[2]).Cast<object>().First();
+            Position Point(object portal,string name)=>(Position)portal.GetType().GetProperty(name).GetValue(portal);
+            var departure=Point(first,"Before");var arrival=Point(first,"After");
+            object[] planned={departure,arrival,null,null};bool ok=(bool)nativeBuild.Invoke(null,planned);
+            results.Add(new{nativeCrossing=pair.Item1+"->"+pair.Item2,collisionValidated=ok,error=(string)planned[3],route=ok?((List<Position>)planned[2]).Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}).ToArray():null});
+            Console.WriteLine($"NATIVE_CROSSING {pair}: collisionValidated={ok}; {planned[3]}");
+            // A rejected connector is a valid safe outcome, never success by topology alone.
+            Check(ok,"Actual native border passes final collision validation "+pair);
+        }
+        var read=native.GetMethod("Read",BindingFlags.NonPublic|BindingFlags.Static);
+        byte[] Prefix(byte flags=0,bool nan=false)
+        {
+            using var stream=new MemoryStream();using var writer=new BinaryWriter(stream);
+            writer.Write(System.Text.Encoding.ASCII.GetBytes("JMXVNVM 1000"));writer.Write((short)0);writer.Write(2);writer.Write(2);
+            for(int i=0;i<2;i++){writer.Write(new byte[16]);writer.Write((byte)0);}
+            writer.Write(1);writer.Write(nan?float.NaN:1920f);writer.Write(0f);writer.Write(1920f);writer.Write(100f);
+            writer.Write(flags);writer.Write((byte)0);writer.Write((byte)0);writer.Write((short)0);writer.Write((short)1);writer.Write((short)26265);writer.Write((short)26266);
+            return stream.ToArray();
+        }
+        int Parsed(byte[] data)=>(int)((System.Collections.ICollection)read.Invoke(null,new object[]{(ushort)26265,new MemoryStream(data)})).Count;
+        bool Refused(byte[] data){try{Parsed(data);return false;}catch(TargetInvocationException ex){return ex.InnerException is InvalidDataException or EndOfStreamException;}}
+        Check(Parsed(Prefix())==1,"Synthetic native unblocked directed edge parsed");
+        Check(Parsed(Prefix(3))==0,"Blocked border excluded");
+        Check(Parsed(Prefix(1))==0&&Parsed(Prefix(2))==0,"One-way borders conservatively excluded until directed policy supported");
+        Check(Refused(Prefix(nan:true)),"Nonfinite border rejected");
+        Check(Refused(new byte[12]),"Wrong native signature rejected");
+        Check(Refused(Prefix().Take(20).ToArray()),"Truncated cell data rejected");
+        object[] multiTrail={(ushort)26265,(ushort)26522,null,null};
+        bool multiFound=(bool)native.GetMethod("TryTrail",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,multiTrail);
+        if(multiFound)
+        {
+            var portals=((System.Collections.IEnumerable)multiTrail[2]).Cast<object>().ToArray();
+            var begin=(Position)portals.First().GetType().GetProperty("Before").GetValue(portals.First());
+            var end=(Position)portals.Last().GetType().GetProperty("After").GetValue(portals.Last());
+            object[] full={begin,end,null,null};var ok=(bool)nativeBuild.Invoke(null,full);
+            results.Add(new{nativeMultiRegion="26265->26522",portals=portals.Length,collisionValidated=ok,error=(string)full[3]});
+            Console.WriteLine($"NATIVE_MULTI portals={portals.Length};collisionValidated={ok};error={full[3]}");
+            Check(ok||!string.IsNullOrWhiteSpace((string)full[3]),"Multi-region planning cannot return unexplained success/failure");
+        }
+        object[] noMove={anchors[0].start,anchors[0].start,null,null};
+        Check((bool)type.GetMethod("TryBuild").Invoke(null,noMove),"Identical already-resolved endpoints do not fail on native empty ray");
+        var refs=TNBot.Core.Game.ReferenceManager;
+        var teleportLinks=refs.TeleportLinks.Where(l=>l.Owner!=null&&l.Target!=null).Select(l=>new{from=l.OwnerTeleport,to=l.TargetTeleport,sourceRegion=l.Owner.GenRegionID,targetRegion=l.Target.GenRegionID,sourceCode=l.Owner.CodeName,targetCode=l.Target.CodeName,npc=l.Owner.Character?.CodeName,fee=l.Fee,restriction1=l.Restrict1,restriction2=l.Restrict2,restriction3=l.Restrict3,restriction4=l.Restrict4,restriction5=l.Restrict5,sourceX=l.Owner.GetPosition().X,sourceY=l.Owner.GetPosition().Y,targetX=l.Target.GetPosition().X,targetY=l.Target.GetPosition().Y}).ToArray();
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[3])),"native-teleport-links.json"),JsonSerializer.Serialize(teleportLinks,new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine($"NATIVE_LINK_TESTS {assertions}/{assertions}; TeleportData={refs.TeleportData.Count}; TeleportLinks={teleportLinks.Length}; metadata only, no teleport executed");
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[3])));
+        File.WriteAllText(args[3], JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true }));
+        Console.WriteLine("COVERAGE_COMPLETE samples=6 + mesh availability; native script anchors only; no live movement; failures remain unsupported for the tested pair, not proof that every region route fails");
+        return 0;
+    }
+    private static Position Parse(string line)
+    {
+        var p = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+        if (p.Length != 6) throw new Exception("Invalid native move line");
+        return new Position(byte.Parse(p[4], CultureInfo.InvariantCulture), byte.Parse(p[5], CultureInfo.InvariantCulture),
+            float.Parse(p[1], CultureInfo.InvariantCulture), float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture));
+    }
+}

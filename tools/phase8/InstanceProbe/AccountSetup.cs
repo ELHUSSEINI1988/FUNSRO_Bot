@@ -12,6 +12,43 @@ namespace InstanceProbe;
 // Reads an explicitly supplied account from stdin only. Never accepts secrets in arguments/logs.
 internal static class AccountSetup
 {
+    // Use the application's account-store API without exposing or accepting credentials.
+    // Only an idle, private ExpBase validation profile can be changed by this harness.
+    public static int AssignTestServer(string[] args)
+    {
+        if (args.Length != 3 || string.IsNullOrWhiteSpace(args[2])) throw new ArgumentException("assign-test-server <candidate> <private-user> <observed-server-name>");
+        var home = Path.GetFullPath(args[0]);
+        var user = Path.GetFullPath(args[1]);
+        var allowed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FunSRO Bot", "Validation") + Path.DirectorySeparatorChar;
+        if (!user.StartsWith(allowed, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Only private validation data may change.");
+        InstanceManager.Resolve(new[] { "--home", home, "--user-dir", user, "--profile", "ExpBase" });
+        InstanceManager.Prepare();
+        try
+        {
+            ProfileManager.SetSelectedProfile("ExpBase");
+            GlobalConfig.Load();
+            var assembly = Assembly.LoadFrom(Path.Combine(home, "Data", "Plugins", "TNBot.General.dll"));
+            var accounts = assembly.GetType("TNBot.General.Components.Accounts", true);
+            accounts.GetMethod("Load").Invoke(null, null);
+            var list = (IList)accounts.GetProperty("SavedAccounts").GetValue(null);
+            if (list == null || list.Count != 1) throw new InvalidOperationException("Exactly one test account required.");
+            var account = list[0]; var type = account.GetType();
+            if ((string)type.GetProperty("SelectedCharacter").GetValue(account) != "ExpBase"
+                || (string)type.GetProperty("Username").GetValue(account) != GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername"))
+                throw new InvalidOperationException("Selected account/character mismatch.");
+            var path = Path.Combine(user, "ExpBase", "autologin.data");
+            File.Copy(path, path + ".before-server-binding", false);
+            type.GetProperty("Servername").SetValue(account, args[2]);
+            accounts.GetMethod("Save").Invoke(null, null);
+            accounts.GetMethod("Load").Invoke(null, null);
+            var reloaded = (IList)accounts.GetProperty("SavedAccounts").GetValue(null);
+            if ((string)type.GetProperty("Servername").GetValue(reloaded[0]) != args[2]) throw new IOException("Server binding did not persist.");
+            Console.WriteLine("PASS ExpBase private server binding saved and reloaded; credentials withheld.");
+            return 0;
+        }
+        finally { InstanceManager.Release(); }
+    }
+
     public static int Run(string[] args)
     {
         if (args.Length != 1) throw new ArgumentException("configure-account <independent-build-directory>");

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Threading;
 using TNBot.Core;
@@ -13,6 +13,7 @@ namespace InstanceProbe
     /// </summary>
     internal static class Program
     {
+        [STAThread]
         private static int Main(string[] args)
         {
             if (args == null || args.Length == 0)
@@ -30,6 +31,102 @@ namespace InstanceProbe
             {
                 switch (command)
                 {
+                    case "compatibility-field-boundary":
+                        return WalkProbe.FieldBoundary();
+                    case "movement-compatibility":
+                        return WalkProbe.Compatibility();
+                    case "daily-unified-recovery":
+                        return WalkProbe.DailyUnifiedRecovery(options[0]);
+                    case "pet-pickup-receipts":
+                        try { return WalkProbe.PetPickupReceipts(); } catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "training-item-stall":
+                        return TrainingItemStallProbe.Run(options[0]);
+                    case "training-single-button-fellow":
+                        return TrainingItemStallProbe.Run(options[0], singleButtonFellow: true);
+                    case "startup-selection":
+                        return SplashPreviewProbe.StartupSelection(options);
+                    case "pet-autonomous":
+                        return PetAutonomousProbe.Run(options);
+                    case "pet-summon-diagnosis":
+                        return PetSummonDiagnosisProbe.Run(options);
+                    case "pet-recovery":
+                        return PetRecoveryProbe.Run(options);
+                    case "navigation-diagnosis":
+                        return NavigationDiagnosisProbe.Run(options);
+                    case "reverse-fallback":
+                        return ReverseFallbackProbe.Run(options);
+                    case "global-autonomous":
+                        return GlobalNavigationProbe.Run(options);
+                    case "navigation-link":
+                        return NavigationLinkProbe.Run(options);
+                    case "oasis-navigation":
+                        return OasisNavigationProbe.Run(options);
+                    case "prepare-native-live":
+                        return RouteCoverageProbe.PrepareLive(options);
+                    case "route-coverage":
+                        return RouteCoverageProbe.Run(options);
+                    case "profile-area":
+                        return RouteStabilityProbe.ProfileView(options);
+                    case "route-recovery":
+                        return RouteStabilityProbe.Recovery();
+                    case "npc-close":
+                        return NpcCloseProbe.Run();
+                    case "target-panel":
+                        try { return TargetPanelProbe.Run(options); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "recorded-walk":
+                        try { return RecordedWalkProbe.Run(options); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "walk":
+                        try { return WalkProbe.Run(options); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "native-sequence":
+                        return WalkProbe.NativeSequence();
+                    case "movement-protocol":
+                        try { return WalkProbe.Protocol(); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "adaptive-recovery":
+                        try { return WalkProbe.Recovery(); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "trusted-route":
+                        try { return TrustedRouteProbe.Run(options); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "shopping-profiles":
+                        try { return ShoppingProfilesProbe.Run(options); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "shop-reference":
+                        return ShopReferenceProbe.Run(options);
+                    case "shopping":
+                        return ShoppingProbe.Run();
+                    case "loop-stop":
+                        return LoginRecoveryProbe.LoopOnly(options);
+                    case "sidebar":
+                        try { return SidebarProbe.Run(options); } catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "owned-shutdown":
+                        return OwnedShutdownProbe.Run();
+                    case "shutdown-fixture":
+                        return OwnedShutdownProbe.Fixture(options);
+                    case "splash-preview":
+                        return SplashPreviewProbe.Run(options);
+                    case "scroll-reference":
+                        return ScrollReferenceProbe.Run(options);
+                    case "suspended-identity":
+                        return SuspendedIdentityProbe.Run(options);
+                    case "map-list-state":
+                        return MapListStateProbe.Run(options);
+                    case "overflow-ui":
+                        return OverflowProbe.Run(options);
+                    case "login-selectors":
+                        return LoginRecoveryProbe.Selectors(options);
+                    case "login-recovery":
+                        return LoginRecoveryProbe.Run(options);
+                    case "recovery-settings":
+                        return LoginRecoveryProbe.RecoverySettings(options);
+                    case "product-baseline":
+                        return ProductBaselineProbe.Run(options);
+                    case "inventory-sort":
+                        return InventorySortProbe.Run();
+                    case "inventory-preflight":
+                        return InventoryPreflightProbe.Run(options);
+                    case "stable-release":
+                        return StableReleaseProbe.Run(options);
+                    case "localization-ui":
+                        return LocalizationUiProbe.Run(options);
+                    case "product-ui":
+                        return ProductUiProbe.Run(options);
                     case "funsro":
                         return FunSroProbe.Run(options);
 
@@ -38,6 +135,8 @@ namespace InstanceProbe
 
                     case "configure-account":
                         return AccountSetup.Run(options);
+                    case "assign-test-server":
+                        return AccountSetup.AssignTestServer(options);
 
                     case "paths":
                         InstanceManager.Resolve(options);
@@ -85,7 +184,7 @@ namespace InstanceProbe
             }
             catch (Exception exception)
             {
-                Console.Error.WriteLine(exception.GetType().Name + ": " + exception.Message);
+                Console.Error.WriteLine((command == "product-ui" || command == "localization-ui" || command == "stable-release") ? exception.ToString() : exception.GetType().Name + ": " + exception.Message);
                 return 1;
             }
         }

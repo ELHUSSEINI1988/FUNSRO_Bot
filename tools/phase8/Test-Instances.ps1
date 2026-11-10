@@ -31,6 +31,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+$buildInstancesExisted = Test-Path -LiteralPath (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Build\Instances')
 $script:checks = 0
 $script:failures = New-Object System.Collections.Generic.List[string]
 
@@ -162,7 +163,7 @@ if (-not (Test-Path $vswhere)) {
     throw "vswhere.exe not found (Visual Studio 2022/2026 is required to build the probe)."
 }
 
-$vsPath = & $vswhere -latest -products * -property installationPath
+$vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
 $msbuild = Join-Path $vsPath "MSBuild\Current\Bin\MSBuild.exe"
 
 Step "Build InstanceProbe"
@@ -202,6 +203,9 @@ try {
 
     $result = Invoke-Probe @('paths', '--home', $home1, '--instance', 'Bad/Name')
     Assert ($result.ExitCode -ne 0) 'instance name with "/" is rejected'
+    $result = Invoke-Probe @('paths', '--home', $home1, '--instance', 'Alpha', '--copy-from', '../other')
+    Assert ($result.ExitCode -ne 0) 'copy source cannot escape instance scope'
+
 
     # -----------------------------------------------------------------------------------------
     Step "2. Seed from a legacy profile (User\Default.rs)"
@@ -209,28 +213,31 @@ try {
     $legacyUser = Join-Path $home1 'User'
     $legacyProfileDirectory = Join-Path $legacyUser 'Default'
     New-Item -ItemType Directory -Path $legacyProfileDirectory -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $legacyUser 'Default.rs') -Value 'TNBot.Probe{legacy-template}' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $legacyUser 'Default.rs') -Value 'TNBot.Language{en_US}' -Encoding ascii
     Set-Content -LiteralPath (Join-Path $legacyProfileDirectory 'autologin.data') -Value 'legacy-login' -Encoding ascii
     Set-Content -LiteralPath (Join-Path $legacyProfileDirectory 'TN_CharLegacy.rs') -Value 'TNBot.Probe{legacy-player}' -Encoding ascii
 
-    $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'Alpha')
+    $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'Alpha', '--copy-from', 'Default')
     $alphaDirectory = Join-Path $home1 'Instances\Alpha'
 
     Assert ($result.ExitCode -eq 0) 'prepare Alpha succeeds'
     Assert (Test-Path -LiteralPath (Join-Path $alphaDirectory 'Profiles.rs')) 'Profiles.rs is created'
     Assert ((Get-Content -LiteralPath (Join-Path $alphaDirectory 'Profiles.rs') -Raw) -match 'TNBot\.SelectedProfile\{Alpha\}') 'Profiles.rs selects Alpha'
     Assert (Test-Path -LiteralPath (Join-Path $alphaDirectory '.instance.lock')) '.instance.lock is created'
-    Assert ((Get-Content -LiteralPath (Join-Path $alphaDirectory 'Alpha.rs') -Raw) -match 'legacy-template') 'Alpha.rs is copied from User\Default.rs'
-    Assert (Test-Path -LiteralPath (Join-Path $alphaDirectory 'Alpha\autologin.data')) 'autologin.data is copied'
+    Assert ((Get-Content -LiteralPath (Join-Path $alphaDirectory 'Alpha.rs') -Raw) -match 'TNBot.Language\{en_US\}') 'Alpha.rs is copied from User\Default.rs'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $alphaDirectory 'Alpha\autologin.data'))) 'account credentials are not cloned'
     Assert (Test-Path -LiteralPath (Join-Path $alphaDirectory 'Alpha\TN_CharLegacy.rs')) 'per-character config is copied'
 
     # -----------------------------------------------------------------------------------------
+    $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'FreshAccount')
+    Assert (-not (Test-Path -LiteralPath (Join-Path $home1 'Instances\FreshAccount\FreshAccount\autologin.data'))) 'fresh account does not inherit credentials'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $home1 'Instances\FreshAccount\FreshAccount\TN_CharLegacy.rs'))) 'fresh account does not implicitly inherit character skills/area'
     Step "3. Directory lock: a second instance must be rejected"
     # -----------------------------------------------------------------------------------------
     $hold = Start-Hold @('hold', '--home', $home1, '--instance', 'Alpha', '--hold', '8')
 
     try {
-        $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'Alpha')
+        $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'Alpha', '--copy-from', 'Default')
         Assert ($result.ExitCode -ne 0) 'second prepare is rejected while Alpha runs'
         Assert ($result.Error -match 'instance') 'error message mentions the other instance'
     }
@@ -242,7 +249,7 @@ try {
         Remove-Item -LiteralPath $hold.Output, $hold.Error -Force -ErrorAction SilentlyContinue
     }
 
-    $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'Alpha')
+    $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'Alpha', '--copy-from', 'Default')
     Assert ($result.ExitCode -eq 0) 'prepare works again after the other instance exited'
 
     # -----------------------------------------------------------------------------------------
@@ -253,7 +260,7 @@ try {
 
     Assert ($result.ExitCode -eq 0) 'prepare Beta --copy-from Alpha succeeds'
     Assert (Test-Path -LiteralPath (Join-Path $betaDirectory 'Beta.rs')) 'Beta.rs is created'
-    Assert ((Get-Content -LiteralPath (Join-Path $betaDirectory 'Beta.rs') -Raw) -match 'legacy-template') 'Beta.rs has the content of Alpha'
+    Assert ((Get-Content -LiteralPath (Join-Path $betaDirectory 'Beta.rs') -Raw) -match 'TNBot.Language\{en_US\}') 'Beta.rs has the content of Alpha'
     Assert (Test-Path -LiteralPath (Join-Path $betaDirectory 'Beta\TN_CharLegacy.rs')) 'per-character config of Alpha is copied to Beta'
     Assert ((Get-Content -LiteralPath (Join-Path $betaDirectory 'Profiles.rs') -Raw) -match 'TNBot\.Profiles\{Beta\}') 'Beta has its own Profiles.rs'
 
@@ -293,7 +300,7 @@ try {
     Step "7. Real data is untouched"
     # -----------------------------------------------------------------------------------------
     $buildDirectory = Join-Path $root "Build"
-    Assert (-not (Test-Path -LiteralPath (Join-Path $buildDirectory 'Instances'))) 'Build\Instances was not created by the test'
+    Assert ((Test-Path -LiteralPath (Join-Path $buildDirectory 'Instances')) -eq $buildInstancesExisted) 'Existing Build\Instances directory state preserved'
 }
 finally {
     $env:TNBOT_HOME = $savedHomeVariable
