@@ -1,9 +1,12 @@
-param([switch]$Online)
+param([switch]$Online, [string]$Instance = 'Default', [string]$Character)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $exe = Join-Path $root 'Build\TNBot.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw 'Build the independent FunSRO fork first.' }
-$arguments = @('--home', ('"' + (Join-Path $root 'Build') + '"'), '--instance', 'ExpBase', '--character', 'ExpBase', '--single-login')
+if ($Instance -notmatch '^[A-Za-z0-9_-]{1,64}$') { throw 'Invalid instance name.' }
+if ($Character -match '["\r\n]') { throw 'Invalid character name.' }
+$arguments = @('--home', ('"' + (Join-Path $root 'Build') + '"'), '--instance', $Instance, '--single-login')
+if ($Character) { $arguments += @('--character', ('"' + $Character + '"')) }
 if ($Online) { $arguments += '--launch-client' } else { $arguments += '--offline' }
 $start = New-Object Diagnostics.ProcessStartInfo
 $start.FileName = $exe

@@ -1,4 +1,4 @@
-# Usage:
+﻿# Usage:
 # `build.ps1
 # -Clean[False, optional]
 # -DoNotStart[False, optional]
@@ -29,15 +29,18 @@ if (-not (Test-Path -LiteralPath $versionFile)) {
     exit 1
 }
 
-$version = (Get-Content -LiteralPath $versionFile -Raw | ConvertFrom-Json).version
+$releaseInfo = Get-Content -LiteralPath $versionFile -Raw | ConvertFrom-Json
+$version = $releaseInfo.version
+$productVersion = if($releaseInfo.productVersion){$releaseInfo.productVersion}else{$version}
+$buildVersion = if($releaseInfo.buildVersion){$releaseInfo.buildVersion}else{$version}
 if ($version -notmatch '^\d+\.\d+\.\d+$') {
     Write-Error "version.json must contain a numeric version such as 2.11.0 (got '$version')."
     exit 1
 }
 
 $versionArguments = @(
-    "/p:InformationalVersion=$version",
-    "/p:FileVersion=$version",
+    "/p:InformationalVersion=$productVersion",
+    "/p:FileVersion=$buildVersion",
     "/p:AssemblyVersion=$version.0",
     "/p:IncludeSourceRevisionInInformationalVersion=false"
 )

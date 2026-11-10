@@ -1,3 +1,7 @@
 {
-  "version": "2.11.0"
+  "version": "2.11.1",
+  "productVersion": "0.1.0-beta.3",
+  "engineCompatibilityVersion": "2.11.1",
+  "buildVersion": "2.11.1.2",
+  "configurationSchemaVersion": 1
 }
