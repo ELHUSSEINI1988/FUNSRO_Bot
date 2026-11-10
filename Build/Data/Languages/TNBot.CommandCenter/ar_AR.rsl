@@ -1,0 +1,18 @@
+DisplayName="الأوامر"
+TNBot.CommandCenter.Main.TabControl.TabPage.label1="اكتب هذه الأوامر في محادثة اللعبة"
+TNBot.CommandCenter.Main.TabControl.TabPage.label2="قريبًا"
+TNBot.CommandCenter.Main.TabControl.tabPage1="أوامر الإيماءات"
+TNBot.CommandCenter.Main.TabControl.tabPage2="أوامر المحادثة"
+TNBot.CommandCenter.Main.TabControl.tabPage3="الإشعارات"
+TNBot.CommandCenter.Main.btnSave="حفظ"
+TNBot.CommandCenter.Main.btnResetToDefaults="استعادة الافتراضي"
+TNBot.CommandCenter.Main.checkEnable="تفعيل مركز الأوامر"
+
+Command.none="لا إجراء"
+
+Command.area="تعيين منطقة التدريب"
+Command.buff="استخدام جميع التعزيزات"
+Command.show="عرض نافذة البوت"
+Command.start="بدء التدريب"
+Command.here="تعيين منطقة التدريب وبدء التدريب"
+Command.stop="إيقاف التدريب"

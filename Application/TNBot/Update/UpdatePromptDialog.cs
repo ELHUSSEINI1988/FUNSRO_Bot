@@ -40,7 +40,7 @@ public sealed class UpdatePromptDialog : Form
     /// <param name="sizeBytes">Download size in bytes (0 when unknown).</param>
     public UpdatePromptDialog(string displayVersion, string[] notes, long sizeBytes)
     {
-        Text = "TNBot update";
+        Text = "FunSRO Bot update";
         ClientSize = new Size(540, 330);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterScreen;
@@ -65,7 +65,7 @@ public sealed class UpdatePromptDialog : Form
             Width = 500,
             Height = 30,
             Font = new Font("Segoe UI", 13f, FontStyle.Bold),
-            Text = $"A new TNBot build is available ({displayVersion})",
+            Text = $"A new FunSRO Bot build is available ({displayVersion})",
         };
 
         _description = new Label

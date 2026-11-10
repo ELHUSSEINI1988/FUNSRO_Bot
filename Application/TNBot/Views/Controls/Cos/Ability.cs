@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using TNBot.Core;
+using TNBot.Core.Components;
 using TNBot.Core.Event;
 
 namespace TNBot.Views.Controls.Cos;
@@ -10,6 +11,7 @@ public partial class Ability : CosControlBase
     public Ability()
     {
         InitializeComponent();
+        labelLevel.Visible = false;
         MiniCosControl.Satiety.Visible = false;
         MiniCosControl.Hgp.Visible = false;
         MiniCosControl.Level.Visible = false;
@@ -27,17 +29,17 @@ public partial class Ability : CosControlBase
 
     private void OnAbilityPetNameChange()
     {
-        if (Game.Player.AbilityPet == null)
+        if (Game.Player?.AbilityPet == null)
             return;
 
-        lblPetName.Text = Game.Player.AbilityPet.Name;
+        UpdatePetName();
     }
 
     public override void Initialize()
     {
         base.Initialize();
 
-        if (Game.Player.AbilityPet == null)
+        if (Game.Player?.AbilityPet == null)
             return;
 
         progressHP.Value = 100;
@@ -46,10 +48,19 @@ public partial class Ability : CosControlBase
         MiniCosControl.Hp.Value = 100;
         MiniCosControl.Hp.Maximum = 100;
 
-        lblPetName.Text = Game.Player.AbilityPet.Name;
+        UpdatePetName();
 
         var icon = Game.Player.AbilityPet.Record?.GetIcon();
         if (icon != null)
             MiniCosControl.Icon.BackgroundImage = icon;
+    }
+
+    private void UpdatePetName()
+    {
+        var pet = Game.Player?.AbilityPet;
+        var name = pet?.Name;
+        if (string.IsNullOrWhiteSpace(name) || name.Replace(" ", "").Equals("<NoName>", System.StringComparison.OrdinalIgnoreCase))
+            name = pet?.Record?.GetRealName() ?? LanguageManager.GetLangBySpecificKey("TNBot", "Pet.Unnamed", "Ability pet");
+        lblPetName.Text = name;
     }
 }

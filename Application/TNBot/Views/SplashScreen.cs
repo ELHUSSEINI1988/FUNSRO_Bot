@@ -16,16 +16,27 @@ namespace TNBot.Views;
 public partial class SplashScreen : UIWindowBase
 {
     public readonly Main _mainForm;
+    private readonly bool _previewOnly;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SplashScreen" /> class.
     /// </summary>
-    public SplashScreen(Main mainForm)
+    public SplashScreen(Main mainForm) : this(mainForm, false) { }
+
+    public SplashScreen(Main mainForm, bool previewOnly)
     {
         InitializeComponent();
+        Icon = ProductStyle.Icon();
+        Text = "FunSRO Bot";
+        pictureBox.Image = ProductStyle.Image("splash.png");
+        logoLabel.Visible = false;
+        logoLabel.Text = "FunSRO Bot";
+        labelVersion.Visible = false;
 
         ColorScheme.BackColor = Main.DarkThemeColor;
         BackColor = Main.DarkThemeColor;
+        ConfigurePresentation();
+        _previewOnly = previewOnly;
         CheckForIllegalCrossThreadCalls = false;
 
         _mainForm = mainForm;
@@ -39,8 +50,16 @@ public partial class SplashScreen : UIWindowBase
     /// </summary>
     /// <param name="sender">The source of the event.</param>
     /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
+    internal static bool TrySelectClient(DialogResult result,object selection,out GameClientType clientType)
+    {
+        clientType=default;
+        return result==DialogResult.OK && selection!=null
+            && Enum.TryParse(selection.ToString(),out clientType) && Enum.IsDefined(typeof(GameClientType),clientType);
+    }
+
     private void SplashScreen_Load(object sender, EventArgs e)
     {
+        if (_previewOnly) return; // Explicit Offline preview: no profile, GameData or client startup.
         if (!LoadProfileConfig())
         {
             Environment.Exit(0);
@@ -83,15 +102,14 @@ public partial class SplashScreen : UIWindowBase
                 clientTypeDialog.TopMost = true;
                 clientTypeDialog.StartPosition = FormStartPosition.CenterScreen;
 
-                if (clientTypeDialog.ShowDialog() == DialogResult.OK)
-                {
-                    if (Enum.TryParse<GameClientType>(clientTypeDialog.Value.ToString(), out var clientType))
-                        GlobalConfig.Set("TNBot.Game.ClientType", clientType);
-                }
+                if (TrySelectClient(clientTypeDialog.ShowDialog(),clientTypeDialog.Value,out var clientType))
+                    GlobalConfig.Set("TNBot.Game.ClientType", clientType);
                 else
                 {
-                    MessageBox.Show(LanguageManager.GetLang("ClientTypeNotSelected"));
-                    GlobalConfig.Set("TNBot.Game.ClientType", GameClientType.Vietnam);
+                    // Cancel must never select a different protocol and launch a client.
+                    Kernel.LaunchMode = null;
+                    Environment.Exit(0);
+                    return;
                 }
             }
             else
@@ -104,6 +122,50 @@ public partial class SplashScreen : UIWindowBase
         InitializeBot();
 
         referenceDataLoader.RunWorkerAsync();
+    }
+
+    private void ConfigurePresentation()
+    {
+        SuspendLayout();
+        MinimumSize = Size.Empty;
+        MaximumSize = Size.Empty;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleDimensions = new SizeF(96, 96);
+        BackColor = Color.FromArgb(7, 23, 40);
+        Padding = new Padding(2);
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = BackColor, Padding = new Padding(10) };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 10));
+        foreach (Control control in new Control[] { pictureBox, labelVersion, lblLoading, progressLoading, label3 }) Controls.Remove(control);
+        logoLabel.Visible = false;
+        label2.Visible = false; // Product name is already part of the approved artwork.
+        pictureBox.Dock = DockStyle.Fill;
+        pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+        pictureBox.Margin = new Padding(0, 0, 0, 8);
+        pictureBox.BackColor = BackColor;
+        labelVersion.Text = Program.AssemblyVersion;
+        foreach (var label in new[] { labelVersion, lblLoading })
+        {
+            label.Visible = true; label.Dock = DockStyle.Fill; label.AutoSize = true;
+            label.Font = new Font("Segoe UI", 9F); label.ForeColor = Color.FromArgb(232, 199, 126);
+            label.BackColor = BackColor; label.TextAlign = ContentAlignment.MiddleCenter;
+            label.Margin = new Padding(0, 3, 0, 3);
+        }
+        label3.Text = string.Empty;
+        label3.Visible = false; // Attribution remains in About / Licenses and the distribution.
+        progressLoading.Dock = DockStyle.Fill; progressLoading.Margin = new Padding(12, 2, 12, 2);
+        progressLoading.ShowValue = false; progressLoading.ShowAsPercent = false;
+        layout.Controls.Add(pictureBox, 0, 0); layout.Controls.Add(labelVersion, 0, 1);
+        layout.Controls.Add(lblLoading, 0, 2); layout.Controls.Add(progressLoading, 0, 3);
+        Controls.Add(layout); layout.BringToFront();
+        var working = Screen.FromControl(this).WorkingArea;
+        var width = Math.Min(504, Math.Max(320, working.Width - 40));
+        ClientSize = new Size(width, Math.Min((width - 24) * 9 / 16 + 95, Math.Max(280, working.Height - 60)));
+        Paint += (_, e) => { using var pen = new Pen(Color.FromArgb(185, 139, 67)); e.Graphics.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1); };
+        ResumeLayout(true);
     }
 
     /// <summary>

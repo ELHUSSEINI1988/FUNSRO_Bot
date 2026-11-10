@@ -1,8 +1,37 @@
-DisplayName="Map"
-TNBot.Map.Main.label3="لا تعمل هذه الوظيفة أثناء نشاط البوت.
- إذا كنت تريد أن يهاجم الروبوت تلقائيا أثناء النشاط ،
- تعيين التجنب."
+DisplayName="الخريطة"
+TNBot.Map.Main.label3="لا تعمل هذه الوظيفة أثناء نشاط البوت.\n إذا كنت تريد أن يهاجم الروبوت تلقائيا أثناء النشاط ،\n تعيين التجنب."
 TNBot.Map.Main.checkBoxAutoSelectUniques="تلقائيا اختيار اليونيك"
 TNBot.Map.Main.label4="إظهار"
 TNBot.Map.Main.lblRegion="ليس في اللعبة"
 NoName="<No name>"
+NotConnected="الشخصية غير متصلة"
+
+MapUnavailable="الخريطة غير متاحة؛ لا توجد شخصية نشطة أو بيانات خريطة."
+
+TNBot.Map.Main.TabControl.mapCanvas="الخريطة المصغرة"
+
+TNBot.Map.Main.TabControl.tabNavMeshViewer="عارض NavMesh"
+
+TNBot.Map.Main.TabControl.TabPage.Panel.btnNvmResetToPlayer="العودة إلى الشخصية"
+
+TNBot.Map.Main.Panel.Panel.label4="عرض:"
+
+TNBot.Map.Main.Panel.checkEnableCollisions="تفعيل كشف التصادم"
+
+TNBot.Map.Main.Panel.label3="هذه الوظيفة لا تعمل أثناء التدريب.\nللهجوم التلقائي أثناء التدريب، اضبط التجنب."
+
+TNBot.Map.Columns.lvMonster.0="الاسم"
+
+TNBot.Map.Columns.lvMonster.1="النوع"
+
+TNBot.Map.Columns.lvMonster.2="المستوى"
+
+TNBot.Map.Columns.lvMonster.3="الموضع"
+
+ViewType.Monsters="الوحوش"
+ViewType.Players="اللاعبون"
+ViewType.Party="الفريق"
+ViewType.NPCs="الشخصيات غير اللاعبة"
+ViewType.COS="COS"
+ViewType.Portals="البوابات"
+ViewType.All="الكل"

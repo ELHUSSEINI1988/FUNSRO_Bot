@@ -1,4 +1,4 @@
-DisplayName="Party"
+DisplayName="الفريق"
 TNBot.Party.Main.TabControl.TabPage.Panel.btnLeaveParty="مغادرة الفريق"
 TNBot.Party.Main.TabControl.TabPage.Panel.label1="قائد:"
 TNBot.Party.Main.TabControl.TabPage.Panel.lblLeader="<ليس في فريق>"
@@ -16,8 +16,8 @@ TNBot.Party.Main.TabControl.TabPage.GroupBox.checkInviteAll="دعوة تلقائ
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkAcceptFromList="قبول الدعوات من قائمة اللاعبين"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkAcceptAll="قبول جميع الدعوات*"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkAutoAllowInvitations="السماح بالدعوات"
-TNBot.Party.Main.TabControl.TabPage.GroupBox.checkAutoItemAutoShare="Item auto share"
-TNBot.Party.Main.TabControl.TabPage.GroupBox.checkAutoExpAutoShare="EXP Auto share"
+TNBot.Party.Main.TabControl.TabPage.GroupBox.checkAutoItemAutoShare="مشاركة الأدوات تلقائيًا"
+TNBot.Party.Main.TabControl.TabPage.GroupBox.checkAutoExpAutoShare="مشاركة الخبرة تلقائيًا"
 TNBot.Party.Main.TabControl.TabPage.groupBox3="دعوه الاعبون دعوه التلقائي"
 TNBot.Party.Main.TabControl.TabPage.groupBox2="إعدادات دعوه الاعبون دعوه التلقائي"
 TNBot.Party.Main.TabControl.TabPage.grbAutoPartySettings="إعدادات الفريق"
@@ -30,7 +30,7 @@ TNBot.Party.Main.TabControl.TabPage.Panel.btnPartyMatchDeleteEntry="حذف ال�
 TNBot.Party.Main.TabControl.TabPage.Panel.btnPartyMatchChangeEntry="تغيير الإدخال"
 TNBot.Party.Main.TabControl.TabPage.Panel.btnPartyMatchForm="نموذج الفريق"
 TNBot.Party.Main.TabControl.TabPage.Panel.btnAutoMatchParty="مباراة تلقائي"
-TNBot.Party.Main.TabControl.TabPage.Panel.btnWhisperPartyMaster="Whisper"
+TNBot.Party.Main.TabControl.TabPage.Panel.btnWhisperPartyMaster="رسالة خاصة"
 TNBot.Party.Main.TabControl.TabPage.Panel.btnJoinFormedParty="انضم إلى فريق"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.btnAddBuffToMember="إضافة Buff"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.btnRemoveBuffFromMember="إزالة Buff"
@@ -40,44 +40,41 @@ TNBot.Party.Main.TabControl.TabPage.GroupBox.checkHideLowerLevelSkills="إخفا
 TNBot.Party.Main.TabControl.TabPage.groupBox4="أعضاء الفريق"
 TNBot.Party.Main.TabControl.TabPage.groupBox6="المجموعات"
 TNBot.Party.Main.TabControl.TabPage.groupBox5="الأعضاء Buffs"
-TNBot.Party.Main.TabControl.TabPage.groupBox1="Buffs"
+TNBot.Party.Main.TabControl.TabPage.groupBox1="مهارات التعزيز"
 TNBot.Party.Main.TabControl.tabCurrentParty="الفرقة"
-TNBot.Party.Main.TabControl.tpAutoParty="Auto Party"
-TNBot.Party.Main.TabControl.tpPartyMatching="Party Matching"
-TNBot.Party.Main.TabControl.tpPartyBuffing="Buffing"
+TNBot.Party.Main.TabControl.tpAutoParty="الفريق التلقائي"
+TNBot.Party.Main.TabControl.tpPartyMatching="البحث عن فريق"
+TNBot.Party.Main.TabControl.tpPartyBuffing="التعزيز"
 TNBot.Party.Main.TabControl.TabPage.Panel.groupBox7="سيتم الاستماع إلى أوامرهم"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxLeaveIfMasterNot="اترك ، إذا لم يكن قائد الفريق :"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxListenMasterCommands="انصتوا  أوامر قائد الفريق"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxListenCommandsOnlyList="الاستماع في القائمة"
-TNBot.Party.Main.TabControl.TabPage.GroupBox.labelCommandsInfo="الأوامر تستخدم فقط في نافذة دردشة اللعبة!
- 
-traceme: إرسال طلب السماح لي إلى اللاعبين
-sitdown: إرسال طلب تحديد موقع للاعبين"
+TNBot.Party.Main.TabControl.TabPage.GroupBox.labelCommandsInfo="الأوامر تستخدم فقط في نافذة دردشة اللعبة!\n \ntraceme: إرسال طلب السماح لي إلى اللاعبين\nsitdown: إرسال طلب تحديد موقع للاعبين"
 TNBot.Party.Main.TabControl.TabPage.Panel.GroupBox.Panel.buttonCommandPlayerRemove="إزالة"
 TNBot.Party.Main.TabControl.TabPage.Panel.GroupBox.Panel.buttonCommandPlayerAdd="اضف"
-TNBot.Party.AutoFormParty.GroupBox.cb_AutoReform="Auto Reform"
-TNBot.Party.AutoFormParty.GroupBox.cb_AutoAccept="Auto Accept"
-TNBot.Party.AutoFormParty.GroupBox.label_partytype2="Item Auto Share"
-TNBot.Party.AutoFormParty.GroupBox.label_partytype="Exp Auto Share"
+TNBot.Party.AutoFormParty.GroupBox.cb_AutoReform="إعادة تشكيل الفريق تلقائيًا"
+TNBot.Party.AutoFormParty.GroupBox.cb_AutoAccept="القبول التلقائي"
+TNBot.Party.AutoFormParty.GroupBox.label_partytype2="مشاركة الأدوات تلقائيًا"
+TNBot.Party.AutoFormParty.GroupBox.label_partytype="مشاركة الخبرة تلقائيًا"
 TNBot.Party.AutoFormParty.GroupBox.label2="Max."
 TNBot.Party.AutoFormParty.GroupBox.label1="Min."
-TNBot.Party.AutoFormParty.GroupBox.rbtn_Thief="Thief Union"
-TNBot.Party.AutoFormParty.GroupBox.rbtn_Trade="Trade Union"
-TNBot.Party.AutoFormParty.GroupBox.rbtn_Quest="Quest"
-TNBot.Party.AutoFormParty.GroupBox.rbtn_Hunting="Hunting"
-TNBot.Party.AutoFormParty.groupBox5="Config"
-TNBot.Party.AutoFormParty.groupBox4="Title"
-TNBot.Party.AutoFormParty.groupBox3="Party Type"
-TNBot.Party.AutoFormParty.groupBox2="Level Restrict"
-TNBot.Party.AutoFormParty.gbObjective="Party Objective"
-TNBot.Party.AutoFormParty.btnCancel="Cancel"
-TNBot.Party.AutoFormParty.btnAccept="Accept"
+TNBot.Party.AutoFormParty.GroupBox.rbtn_Thief="اتحاد اللصوص"
+TNBot.Party.AutoFormParty.GroupBox.rbtn_Trade="اتحاد التجار"
+TNBot.Party.AutoFormParty.GroupBox.rbtn_Quest="المهام"
+TNBot.Party.AutoFormParty.GroupBox.rbtn_Hunting="الصيد"
+TNBot.Party.AutoFormParty.groupBox5="الإعدادات"
+TNBot.Party.AutoFormParty.groupBox4="العنوان"
+TNBot.Party.AutoFormParty.groupBox3="نوع الفريق"
+TNBot.Party.AutoFormParty.groupBox2="حدود المستوى"
+TNBot.Party.AutoFormParty.gbObjective="هدف الفريق"
+TNBot.Party.AutoFormParty.btnCancel="إلغاء"
+TNBot.Party.AutoFormParty.btnAccept="قبول"
 PartyPlayerInvite="قام اللاعب [{0}] بدعوتك إلى حفلة."
 NoGuild="< No Guild >"
 None="<none>"
 NotInParty="<Not in a party>"
-FormedPartyChanged="Formed party changed #{0}"
-FormedPartyEntry="Formed party matching entry #{0}"
+FormedPartyChanged="تغيّر الفريق المُشكّل رقم {0}"
+FormedPartyEntry="أُنشئ إعلان الفريق رقم {0}"
 PartyEntryRemoved="تمت إزالة إدخال مطابقة الفريق!"
 UserJoinedParty="[{0}] انضم إلى الفريق."
 UserLeftParty="[{0}] غادر الفريق."
@@ -89,7 +86,7 @@ Joining="انضمام ..."
 JoinParty="انضم إلى فريق"
 FormingParty="تشكيل فريق"
 ChangeEntry="تغيير الإدخال"
-EnterCharNameForPartyList="يرجى إدخال اسم الحرف الذي تريد إضافته إلى قائمة فريق  التلقائي."
+EnterCharNameForPartyList="يرجى إدخال اسم الشخصية الذي تريد إضافته إلى قائمة فريق  التلقائي."
 SelectGroup="حدد مجموعة ل [{0}]"
 SelectGroupDesc="حدد المجموعة لإضافة عضو إلى المجموعة المحددة!"
 MsgBoxGroupAlreadyIn="[{0}] موجود بالفعل في القائمة. buffing  يمكنك إضافة buff على علامة تبويب [buffing]"
@@ -97,5 +94,56 @@ SuccessAddedBuffing="تمت إضافة عضو المجموعة بنجاح إلى
 CreateNewGroup="إنشاء مجموعة جديدة"
 CreateNewGroupDesc="يرجى إدخال اسم المجموعة في الإدخال."
 GroupDeleteWarn="المجموعة التي تحافظ على أعضاء {0}! هل أنت متأكد من حذف المجموعة؟"
-GroupCharDeleteWarn="سيؤدي ذلك إلى حذف الحرف من القائمة. هل أنت متأكد من ذلك؟"
-EnterCharNameForCommandList="الرجاء إدخال اسم الحرف الذي تريد إضافته إلى قائمة الأوامر."
+GroupCharDeleteWarn="سيؤدي ذلك إلى حذف الشخصية من القائمة. هل أنت متأكد من ذلك؟"
+EnterCharNameForCommandList="الرجاء إدخال اسم الشخصية الذي تريد إضافته إلى قائمة الأوامر."
+EnterCharNameForBuffing="أدخل اسم الشخصية لإضافتها إلى قائمة مهارات التعزيز."
+
+TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxFollowMaster="اتباع قائد الفريق دائمًا"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.groupBox3="ضم اللاعبين تلقائيًا للفريق"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.buttonConfirmJoinConfig="تأكيد"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.checkBoxJoinByTitle="انضمام تلقائي حسب العنوان"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.checkBoxJoinByName="انضمام تلقائي حسب الاسم"
+
+TNBot.Party.Columns.listParty.0="الاسم"
+
+TNBot.Party.Columns.listParty.1="المستوى"
+
+TNBot.Party.Columns.listParty.2="النقابة"
+
+TNBot.Party.Columns.listParty.3="التخصصات"
+
+TNBot.Party.Columns.listParty.4="الموقع"
+
+TNBot.Party.Columns.listCommandPlayers.0="اسم اللاعب"
+
+TNBot.Party.Columns.listAutoParty.0="اسم اللاعب"
+
+TNBot.Party.Columns.lvPartyMatching.1="العرق"
+
+TNBot.Party.Columns.lvPartyMatching.2="الاسم"
+
+TNBot.Party.Columns.lvPartyMatching.3="العنوان"
+
+TNBot.Party.Columns.lvPartyMatching.4="الغرض"
+
+TNBot.Party.Columns.lvPartyMatching.5="الأعضاء"
+
+TNBot.Party.Columns.lvPartyMatching.6="النطاق"
+
+TNBot.Party.Columns.listViewPartyMembers.0="الاسم"
+
+TNBot.Party.Columns.listViewPartyMembers.1="المستوى"
+
+TNBot.Party.Columns.listViewGroups.0="اسم المجموعة"
+
+TNBot.Party.Columns.listViewGroups.1="الأعضاء"
+
+TNBot.Party.Columns.selectedMemberBuffs.0="الاسم"
+
+TNBot.Party.Columns.listPartyBuffSkills.0="الاسم"
+
+TNBot.Party.Columns.listPartyBuffSkills.1="الحد"

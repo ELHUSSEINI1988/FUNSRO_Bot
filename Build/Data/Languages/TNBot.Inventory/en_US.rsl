@@ -2,10 +2,39 @@ DisplayName="Inventory"
 TNBot.Inventory.Main.Panel.buttonUseItem="Use"
 TNBot.Inventory.Main.Panel.label1="Inventory:"
 TNBot.Inventory.Main.Panel.label2="Free Slots:"
-TNBot.Inventory.UseItemDialog.label2="Item according to your own decision
-  you can use. A condition window will open
-and from there you can set the terms you want"
-TNBot.Inventory.UseItemDialog.label1="If you want to use the item directly,
- just click the button"
+TNBot.Inventory.UseItemDialog.label2="Item according to your own decision\n  you can use. A condition window will open\nand from there you can set the terms you want"
+TNBot.Inventory.UseItemDialog.label1="If you want to use the item directly,\n just click the button"
 TNBot.Inventory.UseItemDialog.buttonCancel="Use with conditions"
 TNBot.Inventory.UseItemDialog.buttonOk="Use Directly"
+
+TNBot.Inventory.Main.Panel.buttonSpecialty="Specialty"
+
+TNBot.Inventory.Main.Panel.buttonGuildStorage="Guild Storage"
+
+TNBot.Inventory.Main.Panel.buttonGrabpet="Grab Pet"
+
+TNBot.Inventory.Main.Panel.buttonInventory="Inventory"
+
+TNBot.Inventory.Main.Panel.buttonFellowPet="Fellow Pet"
+
+TNBot.Inventory.Main.Panel.buttonJobTransport="Job Transport"
+
+TNBot.Inventory.Main.Panel.buttonStorage="Storage"
+
+TNBot.Inventory.Main.Panel.buttonJobEquipment="Job Equipment"
+
+TNBot.Inventory.Main.Panel.buttonEquipment="Equipment"
+
+TNBot.Inventory.Main.Panel.buttonAvatars="Avatars"
+
+TNBot.Inventory.Main.Panel.checkAutoSort="Auto sort"
+
+TNBot.Inventory.Main.Panel.btnSort="Sort"
+
+TNBot.Inventory.Main.Panel.btnSmartSort="Group sort"
+
+TNBot.Inventory.Columns.listViewMain.0="Name"
+
+TNBot.Inventory.Columns.listViewMain.1="Amount"
+
+TNBot.Inventory.Columns.listViewMain.2="Rarity"

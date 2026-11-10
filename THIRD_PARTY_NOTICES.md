@@ -67,3 +67,21 @@ The packages are restored by NuGet; their license files are part of the packages
 
 TNBot does not include any Silkroad Online client files. The bot reads `media.pk2`, `data.pk2` and
 related archives from a client installation owned by the user.
+
+## Silkroad-NavLink navigation data v0.2.1
+
+# Silkroad-NavLink data provenance
+Source: https://github.com/Silkroad-Developer-Community/Silkroad-NavLink
+Pinned release: v0.2.1 (data date2026-06-20)
+Asset: https://github.com/Silkroad-Developer-Community/Silkroad-NavLink/releases/download/v0.2.1/navigation_linkage.json.gz
+License: AGPL-3.0; full LICENSE retained.
+Copyright: Developed at Silkroad Developer Community
+Maintainer: Egezenn; contributor: kis1yi
+Uncompressed SHA256: F9451677B8998B620FA7CE3745DA21138230403C764E51C721B0ED5F969B4C06
+Compressed downloaded SHA256: B92216B3AAA5FE7B81F5630EBED5B372D712F87493F98B58B34FD78F8C4E2039
+Data used by original FunSRO adapter, not Oasis executable. No silent online update.
+Coordinates/links are candidates requiring owned-client NavMesh/nativeTeleport validation. Dataset changelog explicitly does not certify Alexandria/Baghdad coverage. No external executable is included/run.
+
+## OasisBot semantic navigation adaptation
+
+NavLinkGraph adapts OasisBot NavigationManager's semantic-node grouping, nearest-anchor coverage rule and bidirectional walking graph. OasisBot/RSBot original authorship and AGPL-3.0 obligations are retained. Exact local source fingerprint and adaptation scope: Dependencies/Navigation/OasisBot-PROVENANCE.md. No wholesale Oasis executable or proprietary bot source is included.

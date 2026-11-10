@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Text;
@@ -382,7 +382,7 @@ public partial class ScriptRecorder : UIWindow
         var diag = new SaveFileDialog
         {
             Title = LanguageManager.GetLangOrDefault("SaveRecordedScript", "Save recorded script"),
-            Filter = "TNBot Botbase File|*.rbs",
+            Filter = "FunSRO Bot script|*.rbs",
             InitialDirectory = ScriptManager.InitialDirectory,
         };
 

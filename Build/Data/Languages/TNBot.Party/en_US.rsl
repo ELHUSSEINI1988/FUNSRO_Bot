@@ -49,10 +49,7 @@ TNBot.Party.Main.TabControl.TabPage.Panel.groupBox7="Their commands will be list
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxLeaveIfMasterNot="Leave, if master not:"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxListenMasterCommands="Listen party master commands"
 TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxListenCommandsOnlyList="Listen commands in list"
-TNBot.Party.Main.TabControl.TabPage.GroupBox.labelCommandsInfo="Commands only using in the game chat window! 
-
-traceme: Send follow me request to players 
-sitdown: Send sitdown request to players"
+TNBot.Party.Main.TabControl.TabPage.GroupBox.labelCommandsInfo="Commands only using in the game chat window! \n\ntraceme: Send follow me request to players \nsitdown: Send sitdown request to players"
 TNBot.Party.Main.TabControl.TabPage.Panel.GroupBox.Panel.buttonCommandPlayerRemove="Remove"
 TNBot.Party.Main.TabControl.TabPage.Panel.GroupBox.Panel.buttonCommandPlayerAdd="Add"
 TNBot.Party.AutoFormParty.GroupBox.cb_AutoReform="Auto Reform"
@@ -100,3 +97,53 @@ CreateNewGroupDesc="Please enter the group name to the input."
 GroupDeleteWarn="The group keeping {0} members! Are you sure for delete the group?"
 GroupCharDeleteWarn="It will delete the character from the list. Are you sure about that?"
 EnterCharNameForCommandList="Please enter the character name that you want to add to the command list."
+
+TNBot.Party.Main.TabControl.TabPage.GroupBox.checkBoxFollowMaster="Always follow the party master"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.groupBox3="Auto party players"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.buttonConfirmJoinConfig="Confirm"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.checkBoxJoinByTitle="Auto join by title"
+
+TNBot.Party.Main.TabControl.TabPage.Panel.checkBoxJoinByName="Auto join by name"
+
+TNBot.Party.Columns.listParty.0="Name"
+
+TNBot.Party.Columns.listParty.1="Level"
+
+TNBot.Party.Columns.listParty.2="Guild"
+
+TNBot.Party.Columns.listParty.3="Masteries"
+
+TNBot.Party.Columns.listParty.4="Location"
+
+TNBot.Party.Columns.listCommandPlayers.0="Player name"
+
+TNBot.Party.Columns.listAutoParty.0="Player name"
+
+TNBot.Party.Columns.lvPartyMatching.1="Race"
+
+TNBot.Party.Columns.lvPartyMatching.2="Name"
+
+TNBot.Party.Columns.lvPartyMatching.3="Title"
+
+TNBot.Party.Columns.lvPartyMatching.4="Purpose"
+
+TNBot.Party.Columns.lvPartyMatching.5="Member"
+
+TNBot.Party.Columns.lvPartyMatching.6="Range"
+
+TNBot.Party.Columns.listViewPartyMembers.0="Name"
+
+TNBot.Party.Columns.listViewPartyMembers.1="Level"
+
+TNBot.Party.Columns.listViewGroups.0="Group Name"
+
+TNBot.Party.Columns.listViewGroups.1="Members"
+
+TNBot.Party.Columns.selectedMemberBuffs.0="Name"
+
+TNBot.Party.Columns.listPartyBuffSkills.0="Name"
+
+TNBot.Party.Columns.listPartyBuffSkills.1="Limit"

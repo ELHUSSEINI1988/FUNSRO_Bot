@@ -36,3 +36,23 @@ TNBot.Skills.Main.TabControl.TabPage.GroupBox.btnRemoveAttackSkill="r"
 TNBot.Skills.Main.TabControl.TabPage.GroupBox.btnRemoveBuffSkill="r"
 TNBot.Skills.Main.TabControl.TabPage.groupBoxAutomatedResurrection="Automated resurrection"
 TNBot.Skills.Main.TabControl.TabPage.groupBoxAdvancedBuff="Advanced buff configuration"
+
+TNBot.Skills.Main.TabControl.TabPage.GroupBox.lblResRadius="Resurrection radius "
+
+TNBot.Skills.Main.TabControl.TabPage.GroupBox.lblResDelaySec="sec"
+
+TNBot.Skills.Main.TabControl.TabPage.GroupBox.lblResDelay="Don't resurrect char again within  "
+
+TNBot.Skills.Main.TabControl.TabPage.GroupBox.btnConfigureOutsidePartyResurrection="Outside..."
+
+TNBot.Skills.Columns.listSkills.0="Name"
+
+TNBot.Skills.Columns.listActiveBuffs.0="Name"
+
+TNBot.Skills.Columns.listAttackingSkills.0="Name"
+
+TNBot.Skills.Columns.listAttackingSkills.1="Level"
+
+TNBot.Skills.Columns.listBuffs.0="Name"
+
+TNBot.Skills.Columns.listBuffs.1="Level"

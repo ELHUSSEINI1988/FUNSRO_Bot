@@ -26,6 +26,13 @@ public class CosControlBase : DoubleBufferedControl
 
     public MiniCosControl MiniCosControl { get; }
 
+    protected override void OnPaint(System.Windows.Forms.PaintEventArgs e)
+    {
+        // Opaque controls must paint their own background; otherwise old sibling pixels remain.
+        e.Graphics.Clear(SDUI.ColorScheme.BackColor);
+        base.OnPaint(e);
+    }
+
     public virtual void Initialize() { }
 
     public virtual void Reset()

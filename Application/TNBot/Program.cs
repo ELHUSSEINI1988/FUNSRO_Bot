@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -19,8 +19,8 @@ internal static class Program
         .GetCustomAttribute<AssemblyProductAttribute>()
         ?.Product;
 
-    public static string AssemblyVersion =
-        $"v{Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version}";
+    public static string AssemblyVersion = "v" + Assembly.GetExecutingAssembly()
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 
     public static string AssemblyDescription = Assembly
         .GetExecutingAssembly()
@@ -82,6 +82,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--local-maintenance") { Environment.ExitCode = LocalMaintenance.Run(args); return; }
         // The user directory must be known before the command line parser touches the profile manager:
         // loading a profile already reads files from it. On success it also creates the directory and
         // locks it for this process, so two bots cannot share the same configuration.
@@ -130,8 +131,7 @@ internal static class Program
 
         // Remove staging directories and old update backups left behind by earlier updates.
         // Offline validation must not delete shared updater staging used by another installation.
-        if (!Kernel.OfflineMode)
-            UpdateHousekeeping.Cleanup();
+        // Fork updates retain rollback snapshots and never clean another TNBot installation's shared TEMP files.
 
         using Main mainForm = new Main();
         using SplashScreen splashScreen = new(mainForm);
@@ -141,7 +141,7 @@ internal static class Program
         splashScreen.Dispose();
 
         if (InstanceManager.WasCreated)
-            Log.Notify("[Instance] Đã tạo thư mục cấu hình mới: " + InstanceManager.UserPath);
+            Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.Program.53ef202690", "[Instance] Created configuration directory: ") + InstanceManager.UserPath);
 
         Application.Run(mainForm);
     }

@@ -102,10 +102,13 @@ public partial class DonationReminderDialog : UIWindowBase
     {
         var currentLanguage = Kernel.Language;
 
-        if (!Translations.ContainsKey(currentLanguage))
-            currentLanguage = "English";
+        if (string.IsNullOrWhiteSpace(currentLanguage) || !Translations.ContainsKey(currentLanguage))
+            currentLanguage = "en_US";
 
-        var translations = Translations[currentLanguage];
+        var translations = new Dictionary<string, string>(Translations[currentLanguage]);
+        if (Kernel.Language == "en_US" || Kernel.Language == "ar_AR")
+            foreach (var key in new[] { "Title", "Message", "BuyMeCoffee", "GitHubSponsors", "Patreon", "FormTitle", "or" })
+                translations[key] = TNBot.Core.Components.LanguageManager.GetLangBySpecificKey("TNBot", "Donation." + key, Translations["en_US"][key]);
 
         Text = translations["FormTitle"];
         lblTitle.Text = translations["Title"];

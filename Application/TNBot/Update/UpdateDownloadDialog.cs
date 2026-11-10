@@ -30,7 +30,7 @@ public sealed class UpdateDownloadDialog : Form
         _service = service;
         _manifest = manifest;
 
-        Text = "TNBot update";
+        Text = "FunSRO Bot update";
         ClientSize = new Size(480, 150);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
@@ -49,7 +49,7 @@ public sealed class UpdateDownloadDialog : Form
             Width = 440,
             Height = 24,
             Font = new Font("Segoe UI", 11f, FontStyle.Bold),
-            Text = "Downloading TNBot " + manifest.Version + "…",
+            Text = "Downloading FunSRO Bot " + manifest.Version + "…",
         };
 
         _progress = new ProgressBar
@@ -135,7 +135,7 @@ public sealed class UpdateDownloadDialog : Form
             MessageBox.Show(
                 this,
                 ex.Message,
-                "TNBot update",
+                "FunSRO Bot update",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error
             );

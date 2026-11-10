@@ -23,6 +23,8 @@ public partial class CosController : DoubleBufferedControl
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint, true);
         InitializeComponent();
+        // Pet details need a name row and HP at y45; the old 32px fill area clipped both.
+        Height = LogicalToDeviceUnits(170);
 
         CheckForIllegalCrossThreadCalls = false;
         Visible = false;
@@ -194,7 +196,8 @@ public partial class CosController : DoubleBufferedControl
             {
                 AutoSize = false;
 
-                Height = topPanel.Height + control.Height + 20;
+                control.MinimumSize = new System.Drawing.Size(0, LogicalToDeviceUnits(90));
+                Height = topPanel.Height + LogicalToDeviceUnits(90) + Padding.Vertical + separator.Height + separator1.Height;
             }
         }
     }

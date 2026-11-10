@@ -10,6 +10,7 @@ public partial class ExitDialog : UIWindowBase
     public ExitDialog()
     {
         InitializeComponent();
+        Icon = ProductStyle.Icon();
     }
 
     private void checkDontAskAgain_CheckedChanged(object sender, EventArgs e)

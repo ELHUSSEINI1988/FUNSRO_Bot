@@ -24,7 +24,7 @@ public static class UpdateCoordinator
     /// </summary>
     public static async Task CheckOnStartupAsync(IWin32Window owner)
     {
-        if (_startupChecked)
+        if (_startupChecked || !ForkUpdatesEnabled)
             return;
 
         _startupChecked = true;
@@ -49,6 +49,7 @@ public static class UpdateCoordinator
         if (!ForkUpdatesEnabled)
         {
             Log.Notify("[FunSRO] Upstream automatic updates disabled for this local fork.");
+            if (!silent) MessageBox.Show(owner, LanguageManager.GetLangBySpecificKey("TNBot", "UpdatesDisabled", "Online updates are disabled until a trusted FunSRO feed and signing key are configured."), "FunSRO Bot", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -63,8 +64,8 @@ public static class UpdateCoordinator
                 {
                     MessageBox.Show(
                         owner,
-                        "TNBot " + service.CurrentVersion + " is up to date.",
-                        "TNBot update",
+                        "FunSRO Bot " + service.CurrentVersion + " is up to date.",
+                        "FunSRO Bot update",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information
                     );
@@ -120,7 +121,7 @@ public static class UpdateCoordinator
             if (silent)
                 Log.Warn("[Update] The update check failed: " + ex.Message);
             else
-                MessageBox.Show(owner, ex.Message, "TNBot update", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(owner, ex.Message, "FunSRO Bot update", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -138,8 +139,8 @@ public static class UpdateCoordinator
         catch (Exception ex)
         {
             MessageBox.Show(
-                "The update was installed but TNBot could not be restarted:\n\n" + ex.Message,
-                "TNBot update",
+                "The update was installed but FunSRO Bot could not be restarted:\n\n" + ex.Message,
+                "FunSRO Bot update",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning
             );

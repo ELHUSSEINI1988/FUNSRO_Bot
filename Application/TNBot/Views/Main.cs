@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -23,7 +23,7 @@ namespace TNBot.Views;
 public partial class Main : UIWindow
 {
     public static readonly Color LightThemeColor = Color.FromArgb(255, 255, 255);
-    public static readonly Color DarkThemeColor = Color.FromArgb(16, 16, 16);
+    public static readonly Color DarkThemeColor = Color.FromArgb(10, 28, 49);
 
     #region Members
 
@@ -38,6 +38,9 @@ public partial class Main : UIWindow
     private ToolStripStatusLabel _lblServerStatus;
     private ToolStripComboBox _comboConfiguration;
     private bool _syncingConfiguration;
+    private bool _trainingButtonShowsStop;
+    private long _trainingButtonStartAfter;
+    private (Bot Bot, bool Stop, System.Threading.CancellationTokenSource Run, long Revision)? _trainingButtonIntent;
 
     #endregion Members
 
@@ -69,6 +72,15 @@ public partial class Main : UIWindow
     public Main()
     {
         InitializeComponent();
+        btnStartStop.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left) CaptureTrainingButtonIntent(); };
+        btnStartStop.KeyDown += (_, e) => { if (e.KeyCode is Keys.Space or Keys.Enter) CaptureTrainingButtonIntent(); };
+        btnStartStop.MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) ClearTrainingButtonIntentAfterClick(); };
+        btnStartStop.KeyUp += (_, e) => { if (e.KeyCode is Keys.Space or Keys.Enter) ClearTrainingButtonIntentAfterClick(); };
+        ProductStyle.Apply(this);
+        entity1.MinimumSize = new Size(0, LogicalToDeviceUnits(104));
+        entity1.Height = LogicalToDeviceUnits(104);
+        cosController.AutoSize = false;
+        cosController.Height = LogicalToDeviceUnits(170);
         InitializeStatusBarExtensions();
         InitializeSidebarLayout();
         CheckForIllegalCrossThreadCalls = false;
@@ -77,7 +89,8 @@ public partial class Main : UIWindow
 
         Text = "FunSRO Bot";
         notifyIcon.Text = "FunSRO Bot";
-        notifyIcon.BalloonTipTitle = "TNBot";
+        RefreshTrayIdentity();
+        notifyIcon.Icon = Icon;
         Shown += Main_Shown;
     }
 
@@ -111,6 +124,12 @@ public partial class Main : UIWindow
 
             if (_comboConfiguration.SelectedItem is string configuration)
                 OnRequestCharacterConfigurationSwitch(configuration);
+        };
+        _comboConfiguration.ComboBox.FormattingEnabled = true;
+        _comboConfiguration.ComboBox.Format += (_, e) =>
+        {
+            if (e.ListItem is string value && value == PlayerConfig.DefaultConfiguration)
+                e.Value = LanguageManager.GetLangBySpecificKey("TNBot", "DefaultConfiguration", "Default");
         };
 
         stripStatus.Items.Insert(0, _lblServerStatus);
@@ -169,21 +188,21 @@ public partial class Main : UIWindow
 
         if (state == "Offline")
         {
-            _lblServerStatus.Text = $"{serverName}: ● Ngoại tuyến";
+            _lblServerStatus.Text = TNBot.Core.Components.LanguageManager.Text("Legacy.Main.06f0465caf", "{0}: ● Offline", serverName);
             _lblServerStatus.ForeColor = Color.LightCoral;
         }
         else if (!online)
         {
-            _lblServerStatus.Text = $"{serverName}: ● Đang bảo trì";
+            _lblServerStatus.Text = TNBot.Core.Components.LanguageManager.Text("Legacy.Main.3a5a257367", "{0}: ● Maintenance", serverName);
             _lblServerStatus.ForeColor = Color.Khaki;
         }
         else
         {
-            _lblServerStatus.Text = $"{serverName}: ● Trực tuyến  |  {currentCapacity:N0}/{maxCapacity:N0}";
+            _lblServerStatus.Text = TNBot.Core.Components.LanguageManager.Text("Legacy.Main.750520e5c0", "{0}: ● Online / {1:N0}/{2:N0}", serverName, currentCapacity, maxCapacity);
             _lblServerStatus.ForeColor = Color.PaleGreen;
         }
 
-        _lblServerStatus.ToolTipText = $"Cập nhật lúc {updatedAt:HH:mm:ss}";
+        _lblServerStatus.ToolTipText = TNBot.Core.Components.LanguageManager.Text("Legacy.Main.130d39ca02", "Updated at {0:HH:mm:ss}", updatedAt);
     }
 
     /// <summary>
@@ -199,7 +218,7 @@ public partial class Main : UIWindow
 
         if (Game.Player == null || string.IsNullOrWhiteSpace(configuration))
         {
-            Log.Warn("[Đổi cấu hình] Không thể đổi cấu hình vì nhân vật chưa sẵn sàng.");
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.Main.4ce74d912a", "[Configuration] Character not ready; cannot switch."));
             RefreshConfigurationSelector();
             return;
         }
@@ -210,7 +229,7 @@ public partial class Main : UIWindow
 
         if (!PlayerConfig.SelectConfiguration(configuration))
         {
-            Log.Warn($"[Đổi cấu hình] Không thể tải cấu hình [{configuration}]; bot vẫn dừng.");
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.Main.ee17740af8", "[Configuration] Cannot load [{0}]; Training remains stopped.", configuration));
             RefreshConfigurationSelector();
             return;
         }
@@ -222,23 +241,26 @@ public partial class Main : UIWindow
         var botName = PlayerConfig.Get("TNBot.BotName", "TNBot.Default");
         if (!string.Equals(Kernel.Bot?.Botbase?.Name, botName, StringComparison.Ordinal))
         {
-            Log.Warn($"[Đổi cấu hình] Không thể kích hoạt chế độ của cấu hình [{configuration}]; bot vẫn dừng.");
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.Main.8369fd95b1", "[Configuration] Cannot activate [{0}]; Training remains stopped.", configuration));
             return;
         }
 
         if (!wasRunning || !Game.Ready || Game.Player == null)
             return;
 
+        var bot = Kernel.Bot;
+        var owner = Kernel.Proxy?.Server;
+        var revision = bot.StopRevision;
         BeginInvoke(
             new Action(() =>
             {
                 if (Game.Ready && Game.Player != null && Kernel.Bot != null && !Kernel.Bot.Running)
                 {
-                    Kernel.Bot.Start();
+                    bot.StartIfUnchanged(owner, revision);
                     if (Kernel.Bot.Running)
-                        Log.Notify($"[Đổi cấu hình] Đã chuyển sang cấu hình [{configuration}] và tiếp tục hoạt động.");
+                        Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.Main.0665201bc6", "[Configuration] Switched to [{0}] and resumed.", configuration));
                     else
-                        Log.Warn($"[Đổi cấu hình] Đã tải cấu hình [{configuration}] nhưng bot không thể khởi động lại.");
+                        Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.Main.749bf695fa", "[Configuration] Loaded [{0}] but Training could not restart.", configuration));
                 }
             })
         );
@@ -338,6 +360,9 @@ public partial class Main : UIWindow
     /// </summary>
     private void InitializeSidebarLayout()
     {
+        // Designer left this anchored at y132, overlapping taller pet/target controls.
+        pSidebarCustom.Dock = DockStyle.Fill;
+        pSidebarCustom.BringToFront();
         pSidebarCustom.AutoScroll = true;
         pSidebarCustom.ClientSizeChanged += (_, _) => LayoutSidebarElements();
         pSidebarCustom.VisibleChanged += (_, _) => LayoutSidebarElements();
@@ -508,7 +533,8 @@ public partial class Main : UIWindow
         foreach (var plugin in ExtensionManager.Plugins)
             plugin.Initialize();
 
-        var extensions = ExtensionManager.Plugins;
+        var preferred = new[] { "TNBot.General", "TNBot.Skills", "TNBot.Statistics", "TNBot.Protection", "TNBot.Map", "TNBot.Inventory", "TNBot.Items", "TNBot.Party", "TNBot.Chat", "TNBot.Log" };
+        var extensions = ExtensionManager.Plugins.OrderBy(p => Array.IndexOf(preferred, p.Name) < 0 ? int.MaxValue : Array.IndexOf(preferred, p.Name)).ToArray();
 
         foreach (var extension in extensions.Where(extension => extension.DisplayAsTab))
         {
@@ -575,6 +601,10 @@ public partial class Main : UIWindow
 
     private async void Main_Shown(object sender, EventArgs e)
     {
+        LanguageManager.TranslateMenu(menuStrip, "TNBot");
+        RefreshTrayIdentity();
+        if (!Game.Ready) OnChangeStatusText("Not in game");
+        if (Kernel.Bot?.Running == true) OnStartBot(); else OnStopBot();
         _isWindowLoaded = true;
 
         // Popup donate đã bị tắt cho bản này. Vị trí xử lý: CheckAndShowDonationReminder()
@@ -759,7 +789,7 @@ public partial class Main : UIWindow
         BackColor = ColorScheme.BackColor;
         ApplyTheme();
 
-        menuCurrentProfile.Text = "Profile: " + ProfileManager.SelectedProfile;
+        menuCurrentProfile.Text = string.Format(LanguageManager.GetLangBySpecificKey("TNBot", "ProfileCaption", "Profile: {0}"), ProfileManager.SelectedProfile);
 
         AddUpdateMenuItem();
         if (Kernel.OfflineMode)
@@ -825,16 +855,41 @@ public partial class Main : UIWindow
         LanguageManager.Translate(this, Kernel.Language);
 
         dropdown.Checked = true;
+        LanguageManager.TranslateMenu(menuStrip, "TNBot");
+        RefreshTrayIdentity();
+        if (Kernel.Bot.Running) OnStartBot(); else OnStopBot();
+        RefreshConfigurationSelector();
+        menuCurrentProfile.Text = string.Format(LanguageManager.GetLangBySpecificKey("TNBot", "ProfileCaption", "Profile: {0}"), ProfileManager.SelectedProfile);
+        if (!Game.Ready)
+        {
+            topCharacter.Controls.Find("lblPlayerName", true).FirstOrDefault()!.Text = LanguageManager.GetLangOrDefault("LabelPlayerName", "Not in game");
+            lblIngameStatus.Text = LanguageManager.GetLangOrDefault("LabelPlayerName", "Not in game");
+        }
+        if (Game.SelectedEntity == null)
+            entity1.Controls.Find("lblEntityName", true).FirstOrDefault()!.Text = LanguageManager.GetLangOrDefault("LabelEntityName", "No entity selected");
 
         GlobalConfig.Set("TNBot.Language", Kernel.Language);
         GlobalConfig.Save();
     }
 
     /// <summary>
-    ///     Handles the Click event of the btnStartStop control.
+    ///     Executes the command shown when activation began.
     /// </summary>
     private void btnStartStop_Click(object sender, EventArgs e)
     {
+        CaptureTrainingButtonIntent();
+        var activation = _trainingButtonIntent;
+        _trainingButtonIntent = null;
+        if (activation is not { } intent || !ReferenceEquals(intent.Bot, Kernel.Bot))
+            return;
+        if (intent.Stop)
+        {
+            intent.Bot.ApplyTrainingButton(true, intent.Run, intent.Revision);
+            if (Game.Ready && !intent.Bot.Running) Log.StatusLang("Ready");
+            RefreshBotControls();
+            return;
+        }
+
         if (Kernel.Proxy == null)
             return;
 
@@ -853,19 +908,25 @@ public partial class Main : UIWindow
             return;
         }
 
-        if (!Kernel.Bot.Running)
-        {
-            Kernel.Bot.Start();
-
+        intent.Bot.ApplyTrainingButton(false, intent.Run, intent.Revision);
+        if (Kernel.Bot.Running)
             Log.StatusLang("Running");
-        }
-        else
-        {
-            Log.NotifyLang("StopingBot", Kernel.Bot.Botbase.Title);
+        RefreshBotControls();
+    }
 
-            Kernel.Bot.Stop();
-            Log.StatusLang("Ready");
-        }
+    private void CaptureTrainingButtonIntent()
+    {
+        if (_trainingButtonIntent != null || Kernel.Bot is not { } bot) return;
+        // A click already in flight, or immediately following an automatic
+        // Stop, may still refer to the previously presented Stop command.
+        var stop = _trainingButtonShowsStop || Environment.TickCount64 < _trainingButtonStartAfter;
+        _trainingButtonIntent = (bot, stop, bot.TokenSource, bot.StopRevision);
+    }
+
+    private void ClearTrainingButtonIntentAfterClick()
+    {
+        if (!IsHandleCreated || IsDisposed || Disposing) return;
+        BeginInvoke(new Action(() => _trainingButtonIntent = null));
     }
 
     /// <summary>
@@ -945,6 +1006,14 @@ public partial class Main : UIWindow
     /// </summary>
     /// <param name="sender">The source of the event.</param>
     /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
+    public void RefreshTrayIdentity()
+    {
+        notifyIcon.Text = "FunSRO Bot";
+        notifyIcon.BalloonTipTitle = "FunSRO Bot";
+        notifyIcon.BalloonTipText = LanguageManager.GetLangBySpecificKey("TNBot", "TrayRunning",
+            "FunSRO Bot is running in the system tray.");
+    }
+
     private void Main_Resize(object sender, EventArgs e)
     {
         if (WindowState != FormWindowState.Minimized)
@@ -954,6 +1023,7 @@ public partial class Main : UIWindow
             return;
 
         notifyIcon.Visible = true;
+        RefreshTrayIdentity();
         notifyIcon.ShowBalloonTip(1000);
 
         Hide();
@@ -1138,17 +1208,29 @@ public partial class Main : UIWindow
     /// <summary>
     ///     Called when [start bot].
     /// </summary>
-    private void OnStartBot()
-    {
-        btnStartStop.Text = LanguageManager.GetLangOrDefault("StopBot", "STOP BOT");
-    }
+    private void OnStartBot() => RefreshBotControls();
 
     /// <summary>
     ///     Called when [stop bot].
     /// </summary>
-    private void OnStopBot()
+    private void OnStopBot() => RefreshBotControls();
+
+    private void RefreshBotControls()
     {
-        btnStartStop.Text = LanguageManager.GetLangOrDefault("StartBot", "START BOT");
+        if (IsDisposed || Disposing) return;
+        if (InvokeRequired)
+        {
+            if (IsHandleCreated) BeginInvoke(new Action(RefreshBotControls));
+            return;
+        }
+        var running = Kernel.Bot?.Running == true;
+        if (_trainingButtonShowsStop && !running)
+            _trainingButtonStartAfter = Environment.TickCount64 + SystemInformation.DoubleClickTime;
+        _trainingButtonShowsStop = running;
+        btnStartStop.Text = running
+            ? LanguageManager.GetLangOrDefault("StopBot", "STOP BOT")
+            : LanguageManager.GetLangOrDefault("StartBot", "START BOT");
+        btnStartStop.BackColor = running ? Color.FromArgb(169, 52, 65) : Color.FromArgb(24, 133, 125);
     }
 
     /// <summary>
@@ -1217,7 +1299,7 @@ public partial class Main : UIWindow
         if (!Text.EndsWith(disconnectedText))
         {
             Text = $@"FunSRO Bot - {_playerName} - {disconnectedText}";
-            notifyIcon.Text = Text;
+            RefreshTrayIdentity();
         }
     }
 
@@ -1227,7 +1309,8 @@ public partial class Main : UIWindow
     /// <param name="text">The text.</param>
     private void OnChangeStatusText(string text)
     {
-        lblIngameStatus.Text = text;
+        string key = text switch { "Not in game" => "LabelPlayerName", "Ready" => "Ready", "Bot stopped" => "StatusStopped", "Attacking" => "StatusAttacking", "Buffing" => "StatusBuffing", _ => null };
+        lblIngameStatus.Text = key == null ? text : LanguageManager.GetLangBySpecificKey("TNBot", key, text);
     }
 
     /// <summary>
@@ -1280,8 +1363,7 @@ public partial class Main : UIWindow
         if (Game.Clientless)
             Text += " [Clientless]";
 
-        if (Kernel.Debug)
-            Text += $@" [JID = {Game.Player.JID}]";
+        // Account identifiers are internal; public window titles show only the character.
 
         ApplyPlayerConfig();
     }
