@@ -1,0 +1,117 @@
+[
+  {
+    "path": "01_Vector_Source/FunSRO_App_Icon.svg",
+    "sha256": "8507d37599984fdf5158fd26cdfd43e78541089ddba8cb3279022b4d618a7fb5",
+    "size": 2329
+  },
+  {
+    "path": "01_Vector_Source/FunSRO_Logo_Dark_Banner.svg",
+    "sha256": "e1c95bf63afee93ecd585138c5ae19b0408736ce38cf15293e145e21ac96618f",
+    "size": 2795
+  },
+  {
+    "path": "01_Vector_Source/FunSRO_Logo_Horizontal.svg",
+    "sha256": "ac311d8f22d428bee05482c63c8561f7f4e032924e70b4e4f272010fec24b672",
+    "size": 2792
+  },
+  {
+    "path": "01_Vector_Source/FunSRO_Logo_Light_Banner.svg",
+    "sha256": "64eebc81ac59d870bd28bc903ea8e48db7f40175e4baff862ebe896337a1f7cb",
+    "size": 2785
+  },
+  {
+    "path": "01_Vector_Source/FunSRO_Splash.svg",
+    "sha256": "2689f3c80f067c91d12e05bbbed4e324022b526af4e0b3686ec2bdd7ff7563cf",
+    "size": 3130
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Bot.ico",
+    "sha256": "7a4e2a1236ccecd4992461c3b593a7d4e0cb825dfe4a0e53cc5fb5a035391c38",
+    "size": 91011
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_1024.png",
+    "sha256": "eac02a410778889048c9caec5148b6b823b2975424cdcbd0a6d3669c6ff98de3",
+    "size": 207395
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_128.png",
+    "sha256": "0fc5de46602bead4260825bc185e77d7c21a2f6fd72b1866e33923fc628f243d",
+    "size": 20163
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_16.png",
+    "sha256": "39bca13484e79ead1d451268ff017960ee1071aa34c18ca584d22cfa667a9fb0",
+    "size": 898
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_24.png",
+    "sha256": "6d53ee713617a6edd844d5cc6f51a849593fea5ca0dd2b0ed86c2cc1885a96e2",
+    "size": 1688
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_256.png",
+    "sha256": "17aba5ed926755ffa2cf73622f6dc6448fe8c4a44c9e1fcb5c88a5f7a34ae805",
+    "size": 53161
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_32.png",
+    "sha256": "35842fa9d282835d501e80353f9e2215ca58a73883b7b6a68bf012244150a511",
+    "size": 2645
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_48.png",
+    "sha256": "1e7d4de2f15caefdb471e45107da5297caccc2b7db43a712d6c708a0c5ae2e9b",
+    "size": 4870
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_512.png",
+    "sha256": "cf4258f8f3369aa18d58f1758fa4d4455caab4e97461cd36b44890e1e5c3dfc4",
+    "size": 132556
+  },
+  {
+    "path": "02_App_Icons/FunSRO_Icon_64.png",
+    "sha256": "b35db66a0ed2228efad1afa10c93fe3a3c40166c7738806032b33b3d547093ac",
+    "size": 7468
+  },
+  {
+    "path": "03_Logos/FunSRO_Logo_Dark_Banner.png",
+    "sha256": "cd4933452ca60b3562b1de9d0bc14c4ef63e1c1481bd83244721498bed22e27c",
+    "size": 126852
+  },
+  {
+    "path": "03_Logos/FunSRO_Logo_Horizontal_740.png",
+    "sha256": "c254b5dd74a12706e9fa3990584877a2bb05475ab26a3e1d3c420b523bfd8f39",
+    "size": 41482
+  },
+  {
+    "path": "03_Logos/FunSRO_Logo_Horizontal_Transparent.png",
+    "sha256": "cfb4eee6f6d9a604f1daee618a60bddb3c9cb75e3127694554a0bb7f092ab4c3",
+    "size": 98915
+  },
+  {
+    "path": "03_Logos/FunSRO_Logo_Light_Banner.png",
+    "sha256": "b3cf2c781d0660000689377b2152991ef6b22f44332be49e2b448a185dedb48a",
+    "size": 83320
+  },
+  {
+    "path": "03_Logos/FunSRO_Logo_Square_512.png",
+    "sha256": "881b39a6ec6b699046014fd3ba8f5109a145295e9b565a529a5e3d93eaa69776",
+    "size": 87818
+  },
+  {
+    "path": "04_Splash_and_UI/FunSRO_Splash_1200x675.png",
+    "sha256": "684ab77f9c255d5786927ad8859b31061c39820406cd5e09a689fc256835da43",
+    "size": 151051
+  },
+  {
+    "path": "04_Splash_and_UI/FunSRO_Splash_1600x900.png",
+    "sha256": "581cec70549d4eaa66df49fa6f75b6120ae919b360d61d3bae36fd820ae8d418",
+    "size": 214070
+  },
+  {
+    "path": "05_Documentation/README_AR_EN.md",
+    "sha256": "9af5c328a17c393230220e65a5e6b53cf78e5a5bbba2ac0d195b346d9f2a3571",
+    "size": 2839
+  }
+]
