@@ -1,0 +1,88 @@
+{
+  "version": "2.11.1",
+  "completedDateKuwait": "2026-10-29",
+  "status": "PENDING_DPI_125_150_AND_USER_ACTIVATED_EXPBASE_LIVE_TRIAL",
+  "archive": "dist/FunSRO-2.11.1-Release.zip",
+  "archiveBytes": 9806719,
+  "sha256": "F14722F7EA82754506A0DD9F909F94F0BB8649AEE1B25FA36D8356CBD5D20E97",
+  "previousReleaseUnchanged": true,
+  "manifestFiles": 222,
+  "archivedFilesVerified": 223,
+  "englishArabicKeys": 1066,
+  "languageGroups": 19,
+  "runtimeViews": 17,
+  "checkboxObservations": 582,
+  "runtimeFindings": 1689,
+  "runtimeFailures": 0,
+  "tests": {
+    "engine": 69,
+    "stableRelease": 60,
+    "productUi": 33,
+    "instanceIsolation": 32,
+    "legacyLocalUpdate": 22
+  },
+  "physicalMonitorDpiTested": false,
+  "newLiveCombatTested": false,
+  "productionUpdateFeedConfigured": false,
+  "productionUpdateLauncherIntegrated": false,
+  "protectedCombatSources": [
+    {
+      "file": "Library/TNBot.Core/Components/CombatEvidence.cs",
+      "unchangedFromAccepted2110": true,
+      "sha256Normalized": "e25985f62f480f20fc596cdf73294fc12f801b41bae68f3f03725c3cae370ff3"
+    },
+    {
+      "file": "Botbases/TNBot.Training/Bundle/Target/TargetBundle.cs",
+      "unchangedFromAccepted2110": true,
+      "sha256Normalized": "0a95064bbc3e78b6608632c7ef2a5ee549c8b0b0f16ac7ed3449c7c0e7452afe"
+    },
+    {
+      "file": "Botbases/TNBot.Training/Bundle/Attack/AttackBundle.cs",
+      "unchangedFromAccepted2110": true,
+      "sha256Normalized": "63ecaffd59ea7d855926335c67d4eb20d645e4c0d480f5b435fdbadde9cfafdf"
+    },
+    {
+      "file": "Plugins/TNBot.Statistics/Stats/Calculators/Static/Kills.cs",
+      "unchangedFromAccepted2110": true,
+      "sha256Normalized": "c62adeedb3f456e8d1f9e681b48a4078017bf26aae71b4c6b5725c37d8efb97b"
+    },
+    {
+      "file": "Plugins/TNBot.Statistics/Stats/Calculators/Static/PlayerKillsCredited.cs",
+      "unchangedFromAccepted2110": true,
+      "sha256Normalized": "84729bf4d0690b784266383b7e6cf365f5b8a71ab1a4e42ae2ba2db201209229"
+    },
+    {
+      "file": "Plugins/TNBot.Statistics/Stats/Calculators/Live/KillsPerHour.cs",
+      "unchangedFromAccepted2110": true,
+      "sha256Normalized": "6ee3d3ad3abe366dff4522e73b8327bfdcc923a17b29c12e84bc1ff941d9ecd4"
+    }
+  ],
+  "packageScan": {
+    "compiledSourceMatches": 844,
+    "sourceFilesSynchronized": 991,
+    "manifestFiles": 222,
+    "textFilesScanned": 1130,
+    "privateDataFindings": 0,
+    "literalAssignmentCandidateFiles": [
+      "Data/Languages/TNBot.General/ar_AR.rsl",
+      "Data/Languages/TNBot.General/de_DE.rsl",
+      "Data/Languages/TNBot.General/en_US.rsl",
+      "Data/Languages/TNBot.General/es_ES.rsl",
+      "Data/Languages/TNBot.General/ru_RU.rsl",
+      "Data/Languages/TNBot.General/tr_TR.rsl",
+      "Data/Languages/TNBot.General/vn_VN.rsl"
+    ],
+    "literalCandidatesReviewed": "RSL localization keys for password captions, not credential assignments"
+  },
+  "sourceEncoding": {
+    "files": 13756,
+    "status": "PASS"
+  },
+  "shortcuts": [
+    "FunSRO Bot 2.11.1",
+    "FunSRO Bot 2.11.1 - Offline Preview"
+  ],
+  "shortcutPreviousVersionsPreserved": true,
+  "preAcceptancePackageSha256": "8AE6D47A790B7ECE951CEAB3B292E8EE4AF1DAA972A18C1B76941447CF267B2E",
+  "finalAcceptanceReport": "docs/FINAL_RELEASE_ACCEPTANCE_2.11.1.md"
+}

@@ -1,0 +1,84 @@
+{
+  "version": "2.11.1",
+  "dateKuwait": "2026-10-29",
+  "status": "PENDING_DPI_125_150_AND_USER_ACTIVATED_EXPBASE_LIVE_TRIAL",
+  "sha256": "F14722F7EA82754506A0DD9F909F94F0BB8649AEE1B25FA36D8356CBD5D20E97",
+  "archiveBytes": 9806719,
+  "filesVerified": 222,
+  "binaryFingerprints": 43,
+  "credentialsScan": {
+    "textFiles": 1130,
+    "findings": 0
+  },
+  "rollback": "2.11.0 original ZIP verified/extracted; no user data replaced; not launched",
+  "dpi100": {
+    "actualWindowsScale": 100,
+    "windowDpi": 96,
+    "views": [
+      "Statistics",
+      "Training",
+      "Map",
+      "Skills"
+    ],
+    "languages": [
+      "en_US",
+      "ar_AR"
+    ],
+    "screenshotsManifest": "artifacts/Acceptance211/screenshots-manifest.json",
+    "gdiExceptionObserved": false
+  },
+  "dpi125": "NOT_TESTED_SETTINGS_UI_UNAVAILABLE",
+  "dpi150": "NOT_TESTED_SETTINGS_UI_UNAVAILABLE",
+  "displaySettingChangedByAgent": false,
+  "originalDisplayRemains100": true,
+  "characterConfigTests": {
+    "syntheticCharacters": 3,
+    "status": "PASS",
+    "checks": 60,
+    "credentialsUsed": false
+  },
+  "affectedRegression": {
+    "view": "TNBot.General",
+    "languageSequence": [
+      "en_US",
+      "ar_AR",
+      "en_US"
+    ],
+    "checkboxObservations": 39,
+    "failures": 0,
+    "selectedAccountCharacterPreserved": true
+  },
+  "narrowCorrections": [
+    "3 English captions to prevent overlap/clipping",
+    "Refresh only two not-selected placeholder entries during language switching; suppress selection side effects"
+  ],
+  "onlineUpdatesEnabled": false,
+  "liveTrial": {
+    "status": "PREPARED_NOT_STARTED",
+    "requiredRelease": "2.11.1",
+    "requiredCharacter": "ExpBase",
+    "connectionType": "Rigid",
+    "agentMayLogIn": false,
+    "agentMayStartTraining": false,
+    "userAction": "Ready before Training; operator records baseline, then user presses START BOT",
+    "boundedExistingTrial": {
+      "mustConfirmEnabledBeforeStart": true,
+      "maximumSeconds": 45,
+      "maximumConfirmedKills": 3,
+      "noEvidenceEarlyStopSeconds": 15
+    },
+    "requiredEvidence": [
+      "Current PID and EXE SHA256",
+      "ExpBase identity and World Ready",
+      "Rigid type",
+      "Before/after actual Statistics values",
+      "Monster UniqueID",
+      "Server selection ack",
+      "Own skill action and positive damage/fatal attribution",
+      "No duplicate HP0 count",
+      "Stop and Ready retained"
+    ],
+    "fallback": "No repeated attempt or continuous hunt if evidence fails"
+  },
+  "historical2110CombatIsNotNew2111Evidence": true
+}

@@ -1,0 +1,35 @@
+# Actual movement / waypoint completion — 2026-11-03
+
+## Proven code path
+
+Planner -> WorldNavigationExecutor.Execute -> ScriptManager.RunScript(requireConfirmedWaypoints=true) -> MoveScriptCommand.ExecuteConfirmedMove -> Player.MoveTo(7021) -> Proxy packet handler -> EntityUpdateMovementResponse(B021) / EntitySourcePositionUpdate(3028) / EntityUpdatePositionResponse(B023) -> WaypointPositions -> WaypointProgress. Script queue advances only after Execute returns true. Strict entry refuses active mount/concurrent movement; session/player/proxy/cancellation checked. Proxy invokes handlers BEFORE callbacks, so matching acceptance is recorded before MoveTo returns; no reversed handler/callback order found.
+
+Player.Position is Movement.Source. SpawnedEntity.CheckMovement interpolates that field and StopMoving(Movement.Destination) assigns the planned destination when predicted RemainingTime expires. Prior default ExecuteConfirmedMove selected ObserveEngine because RequireServerWaypointEvidence defaultfalse. ObserveEngine returned ArrivedByEngine from locally predicted/stopped state, so queue could advance WITHOUT a post-command server source fix. This is a proven evidence/queue-completion defect under the current requirement, NOT complete proof of the previous physical collision's cause. Server destination acceptance does not assert physical arrival. Arrival sequence numbers are local receive order, NOT server timestamps/counters; genuinely delayed server-source origin cannot be reconstructed from these fields alone.
+
+## Minimal correction / diagnostic
+
+Strict ExecuteConfirmedMove now always uses packet-derived Observe; engine timer alone cannot complete a waypoint. Observe rejects future/stale samples and older sequences; Stop/region/freshness/distance checks retained. Legacy non-strict scripts and engine interpolation unchanged. No NavMesh/gate/Pet/Recovery/Sort/UI change. No new movement engine or planner. Existing ObserveEngine remains available but is no longer used to advance strict routes. No automatic replay/replan after unknown outcome; preserving safe stop is intentional.
+
+Existing WaypointPositions opt-in TraceMovement metadata: monotonic tick, session hash, local sequence, B021Source/B021DestinationAccepted/3028Source/B023StopPosition, region/XYZ, target/distance, last confirmed fix, engine-before-state, moving/mounted. At most64events/waypoint and120seconds; scoped disposal stops logging. No packet dumps, credentials or authentication capture. Enabled ONLY in independent test User, not original settings. Existing requested/completion/failure/Stop logs supply command and terminal reason.
+
+Files: Library/TNBot.Core/Components/WaypointProgress.cs; Components/Scripting/Commands/MoveScriptCommand.cs; Network/Handler/Agent/Entity/{EntityUpdateMovementResponse,EntityUpdatePositionResponse,EntitySourcePositionUpdate}.cs; tools/phase8/InstanceProbe/WalkProbe.cs.
+
+## Offline/build/package
+
+Focused WalkProbe51/51 against packaged Core: actual fix, delayed/missing position, divergent source, old/future/stale samples, region crossing, cancellation/session isolation, true B021/B023 decoders, ordered script/Stop lifecycle. Existing actual-stop NavMesh replan already PASS with3generated points, forward/reverse validation; geometry unchanged so not rerun. One initial packaged-test command supplied an incomplete optional UI argument list and failed probe setup; corrected no-argument invocation51/51. Not a product defect.
+
+Product build0errors/222inheritedwarnings; isolated release build0errors/222warnings. One independent Candidate: dist/FunSRO-Bot-v0.1.0-beta.3-ActualMovement-RC-20261103. Manifest228entries/0mismatches. CoreSHA256 BE5F051B8C22B77B80693A4946E42E842BFD02FA918D775BDFCB2DB735D19507. Corresponding source/license retained; public User empty. Existing Daily RC AttackTargetRace and rollback unchanged. This candidate is diagnostic/Beta, NOT adopted for daily navigation because servers that do not emit end-position fixes will safely stop.
+
+## One short LIVE attempt
+
+Old owned test bot17800 closed normally, its disconnected client20232 closed via native confirmation; verified both gone BEFORE one normal login on candidate bot19872/client23876. Same TheOnly, no second concurrent session. No active EXE/DLL overwritten. Original character settings preserved; independent clone artifacts/ActualMovement/LiveUser uses Baghdad_Movement_Validation: target22361/local1420,1400/Z-432.39645, no attack, no NPC transitions, budget0, Reversefalse. Requested radius2 is clamped by existing engine to5; no code/UI change to bypass it.
+
+Ready14:02:43. Actual UI source Baghdad(-8642.2,-743.5), same blocked-segment source; new trace gives actual native start22617/local1898.0366,244.533/Z-432.64352. One Start14:03:12. Native local planner automatically built3waypoints from actual source14:03:15. No manual walkscript/gates/Reverse/long journey. First generated target(-8650,-740),8.5719m.
+
+14:03:15 trace tick257036000 B021Source seq1=(-8642.2,-743.55,-432.64352); then B021DestinationAccepted seq2=(-8650,-740,-433). Handler order correct; source and destination are distinct. No later3028/B023/actual source near goal within scoped15seconds. At14:03:30 strict guard StuckOrMissingServerProgress, line1,15062ms; automatic Bot.Stop. No second waypoint/duplicate move/retry. Real UI after stop shows engine(-8650,-740), START BOT, connected; that UI is interpolated state, NOT independent server-arrival proof. Thus live reproduction proves the missing confirmation versus engine-completion distinction; it does not prove the full segment physically impassable. No complete segment traversal/Kark acceptance.
+
+Incidental inherited inventory-at-training subsystem DID attempt Experience/Trigger scroll use (Trigger buff added) and several rejected item uses. Disabling attack did not disable that subscriber. No Revival/Reverse/teleport request in test. Do not claim inventory perfectly unchanged or pure movement-only side effects. Original saved configuration was not edited; no second live attempt performed. Future movement-only test must explicitly isolate inventory-at-training in its private profile, not alter user defaults.
+
+## Remaining blocker
+
+Need a legitimate authoritative arrival observation on this protocol when B021 contains source+destination but no end fix follows. Do not fabricate a server fix, revert to predicted completion, invent a query opcode or blindly repeat MoveTo to solicit one. Automatic local replanning from actual source works as witnessed; autonomous resumption AFTER an unconfirmed move is deliberately blocked. Physical divergence cause in old trip remains not fully assigned. TheOnly left connected/Training stopped at engine(-8650,-740). No Stable claim. Evidence artifacts/ActualMovement/live-movement-evidence.log, hashes.json; build/tests artifacts/BaghdadPoint5/*movement*.log.

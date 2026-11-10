@@ -1,0 +1,19 @@
+# TheOnly full-route authorization — preflight blocked, original Training resumed — 2026-11-03
+
+User authorized one complete live route without Reverse, temporary Stop, start-position check, stop on obstruction/no repeated journey, restore settings and resume. Same daily corrected bot28760/client20336 retained; no restart/login/active DLL replacement.
+
+## Actual source / safety
+TheOnly was training in Abundance Ground, world displayed(-16406.1,-682.5), region22577 from coordinate mapping. Historical successful Kark source20827(-8390,-2111.5) is not this source. Native Stop completed02:19:53, Ready verified. No Current/Apply/area/reverse/fee setting was changed. Native UI source is rounded; Offline height812.7053 is native terrain-derived, NOT measured player Z or an atomic live snapshot. Therefore this remains conservative feasibility preflight, not a live-ready exact source proof.
+
+Original actual settings: Default area22577/local1399,1053,Z768,radius100; UseReverse=True,Automatic=True,NPCteleports=True,NpcTeleportFeeBudget=100000000. No Reverse request issued: only diagnostic Offline plans; enabled original daily Reverse option was never disabled because no live route was started.
+
+## Two diagnostic outcomes, distinguish them
+1. Existing world-route probe hardcoded NPC budget0: rejected chain with native metadata GATE_SD1/175 (region23088, STORE_SD_GATE1) → GATE_AR/248 (region22618),fee10000,restrictionfields1/0/0/0/0. This is NOT evidence the user's budget disallows it. Corrected the diagnostic-only existing NavigationLinkProbe.cs to accept optional budget argument and accept paid native gate references within it. Default0 remains for earlier free-gate tests. No runtime navigation or active package changes; probe MSBuild succeeded. No additional Candidate/version.
+2. With actual configured budget100000000, corrected probe still FAILS: First missing arrival connector after GATE_AR, source22618/world(-8532.5,-735.7) → training19025(-10362.5,-3448.5). It re-enters blocked19026→19025 approach(-9993,-3264.5)→candidate(-10175.5,-3432); portal search stopped after3expansions/20004ms. Native Kark→Mong plan from previoushistoricalsource still passes, but cannot be assumed to connect this new GATE_AR arrival. WorldNavigationPlanner final chain stage currently calls Walk on arrival→goal; the previous same-component local Kark bridge is not established from this arrival in the result. No code workaround or fabricated waypoints added. This failure does not prove no real player route exists.
+
+No live walk/NPC transaction/paid teleport/Return/Reverse was submitted, no partial route started, no failed live trip repeated. Server did not reject a route request because none was sent. The full live Kark route remains untested. Earlier successful full Offline plan is valid only for its historical approach, not universal positions.
+
+## Restoration / current state
+Native Start02:21:37 resumed original Default Training while corrected feasibility probe ran Offline; fresh UI afterward confirms STOP BOT/TheOnly and same responsive processes. User .rs hash inventory before/after identical:0changes. No settings restoration write necessary. Rollback, desktop shortcuts, CURRENT_DAILY_RC and daily binaries untouched. Normal original buffs/consumables may execute during resumed daily training; no claim of zero daily gameplay consumption, but no route fee/scroll submitted by this test.
+
+Evidence: artifacts/KarkMongLive20261103/actual-area-preflight.log (zero-budget diagnostic), actual-budget-preflight.log (corrected actual-budget FAILURE), ActualBudget/failed-approach.json, probe-build.log, settings-before.json,resumed-ui.txt. Remaining blocker: prove GATE_AR arrival→Kark approach using existing planner/native NVM, then compose with original Kark253→Mong254 and destination walk; recheck actual source/height before any later live attempt. No Stable/global-route completion claim.

@@ -1,0 +1,39 @@
+{
+  "runId": "decc3931fe5c4dcab7a9e75c2a0a342a",
+  "botPid": 10932,
+  "clientPid": 21556,
+  "character": "ExpBase",
+  "before": {
+    "targetsDefeated": 0,
+    "playerKillsCredited": 0,
+    "targetsPerHour": 0
+  },
+  "after": {
+    "targetsDefeated": 3,
+    "playerKillsCredited": 3,
+    "targetsPerHour": 180
+  },
+  "observedBy": "CUA WinForms accessibility; repeated after automatic Stop",
+  "targetCountMatches": true,
+  "creditCountMatches": true,
+  "autoStopReason": "ThreeConfirmedKills",
+  "durationMs": 19234,
+  "readyRetained": true,
+  "sameBotAndClientProcesses": true,
+  "userActivatedTraining": true,
+  "agentStartedTraining": false,
+  "resetPerformed": false,
+  "dpiPhysicalAcceptance": "NOT_RUN",
+  "negativeAmbiguousKillLiveCase": "NOT_OBSERVED; covered offline only",
+  "status": "BOUNDED_LIVE_FUNCTIONAL_ACCEPTANCE_PASS; PHYSICAL_DPI_PENDING",
+  "date": "2026-10-28",
+  "packageSha256": "F8F15B5F32B8B45674EA60C4D8CDE4B7A1FE18177377404577D264A1C4C19982",
+  "manifestFilesVerified": 213,
+  "credentialAuditTextFiles": 1106,
+  "genericCharacterSupport": "source verified; no other character live test",
+  "newFullyAcceptedReleaseCreated": false,
+  "priorReleaseRetained": true,
+  "continuousHuntAcceptance": false,
+  "priorDisconnectCause": "UNPROVEN",
+  "report": "FINAL_ACCEPTANCE_20261028.md"
+}

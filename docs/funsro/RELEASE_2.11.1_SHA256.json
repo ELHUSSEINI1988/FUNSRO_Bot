@@ -1,0 +1,247 @@
+{
+  "version": "2.11.1",
+  "newFeatures": false,
+  "packages": [
+    {
+      "version": "2.11.1",
+      "path": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_TNBot_Fork\\dist\\FunSRO-2.11.1-Release.zip",
+      "sha256": "F14722F7EA82754506A0DD9F909F94F0BB8649AEE1B25FA36D8356CBD5D20E97",
+      "bytes": 9806719,
+      "filesVerified": 222
+    },
+    {
+      "version": "2.11.0",
+      "path": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_TNBot_Fork\\dist\\FunSRO-2.11.0-Release.zip",
+      "sha256": "F8F15B5F32B8B45674EA60C4D8CDE4B7A1FE18177377404577D264A1C4C19982",
+      "bytes": 9717744,
+      "filesVerified": 213
+    }
+  ],
+  "executables": [
+    {
+      "path": "Client.Library.dll",
+      "sha256": "FCECD2F647510A5293388A5354E11B680E7C5DB79FF8A6526F54C2C55A8D2B81",
+      "bytes": 271360
+    },
+    {
+      "path": "CommandLine.dll",
+      "sha256": "8A55501CD1A1590A4BD93A17C6FDD2C01A0ED5BFF1AEA9036BDC78D98C9A3FAD",
+      "bytes": 225280
+    },
+    {
+      "path": "Data/Bots/SDUI.dll",
+      "sha256": "ED161BC8E57DDEA2D24B470FDACF0EEC6EDCF85ABFCD765B9BDA25290D4A80A3",
+      "bytes": 967680
+    },
+    {
+      "path": "Data/Bots/TNBot.Alchemy.dll",
+      "sha256": "16175DD230AFC08B6B2BD2BA32383C7CCC10C2C3A26E134300439BBF3C84407C",
+      "bytes": 91136
+    },
+    {
+      "path": "Data/Bots/TNBot.FileSystem.dll",
+      "sha256": "901E66468DB529468CE5C2087B523208A2447A9F3B03B6AC1F0BABD10D4E2726",
+      "bytes": 38400
+    },
+    {
+      "path": "Data/Bots/TNBot.Lure.dll",
+      "sha256": "1130D0B38168140E4ED5D2CCE8046D37550A26825B5FF4B5ADA9DC0B14D8E267",
+      "bytes": 42496
+    },
+    {
+      "path": "Data/Bots/TNBot.NavMeshApi.dll",
+      "sha256": "78561D8494F102B7077033E4FD88DE05A3B3AFFCE3681482DB8CC91B7B41893F",
+      "bytes": 84480
+    },
+    {
+      "path": "Data/Bots/TNBot.Trade.dll",
+      "sha256": "D0D12EC8F3B4D25DBF00D0B78CEE3DEDFA6613D44C485BCC201997AE7F8F73EC",
+      "bytes": 51712
+    },
+    {
+      "path": "Data/Bots/TNBot.Training.dll",
+      "sha256": "7E6998A7E2B6B57DB55594BE86674F5D74D599A9A5A3514CF3C27E136CF176BE",
+      "bytes": 143872
+    },
+    {
+      "path": "Data/Plugins/SDUI.dll",
+      "sha256": "ED161BC8E57DDEA2D24B470FDACF0EEC6EDCF85ABFCD765B9BDA25290D4A80A3",
+      "bytes": 967680
+    },
+    {
+      "path": "Data/Plugins/TNBot.Chat.dll",
+      "sha256": "A0AA993D149B2BB6166C2447A41B8A9C76AC5C4138C660CC6A83FC85C3B37392",
+      "bytes": 22528
+    },
+    {
+      "path": "Data/Plugins/TNBot.CommandCenter.dll",
+      "sha256": "CC74EFDBE32C1CD668EDC1A4A0C76D0DF8A5E1428E99867560093E66F4B118E9",
+      "bytes": 28672
+    },
+    {
+      "path": "Data/Plugins/TNBot.Core.dll",
+      "sha256": "B381D4455482F1B110BEC4C48971103200D35B9A7A4A76BC322BB8BFB4E8259F",
+      "bytes": 544768
+    },
+    {
+      "path": "Data/Plugins/TNBot.FileSystem.dll",
+      "sha256": "901E66468DB529468CE5C2087B523208A2447A9F3B03B6AC1F0BABD10D4E2726",
+      "bytes": 38400
+    },
+    {
+      "path": "Data/Plugins/TNBot.General.dll",
+      "sha256": "2C34B0AC5B5E5A0D54F6A2FB4BF30C7E8B161F5159CCCF01B894D3A321861263",
+      "bytes": 205824
+    },
+    {
+      "path": "Data/Plugins/TNBot.Inventory.dll",
+      "sha256": "C88C6A3D8009CD0C30398CA2E1FF5628840896F01CC485232BD854797953B01B",
+      "bytes": 49664
+    },
+    {
+      "path": "Data/Plugins/TNBot.Items.dll",
+      "sha256": "40E4F0257E504A110D8E32C26FD76B6484FF5416C35B6FFC49EE2A4CB414BFE4",
+      "bytes": 121344
+    },
+    {
+      "path": "Data/Plugins/TNBot.Log.dll",
+      "sha256": "65B3EE274806E40A22D919CF8129295F0D0EA3BD7BA10AF3DCF4E17735DAA309",
+      "bytes": 31744
+    },
+    {
+      "path": "Data/Plugins/TNBot.Map.dll",
+      "sha256": "CA2CDC6E6B8469F852B70116AEEFF32BCDB5E329AABFDA259BB1FCA8EB4DBCCA",
+      "bytes": 59904
+    },
+    {
+      "path": "Data/Plugins/TNBot.NavMeshApi.dll",
+      "sha256": "78561D8494F102B7077033E4FD88DE05A3B3AFFCE3681482DB8CC91B7B41893F",
+      "bytes": 84480
+    },
+    {
+      "path": "Data/Plugins/TNBot.Party.dll",
+      "sha256": "37572B1CC021948A259D71C360D70993130D2BD54898B0DADF40708DC47C84D7",
+      "bytes": 100352
+    },
+    {
+      "path": "Data/Plugins/TNBot.Protection.dll",
+      "sha256": "DDA4F327595EFDCCB2273FE6DCFAAE830907EC5654F8008B13760A04C5C47DE3",
+      "bytes": 65024
+    },
+    {
+      "path": "Data/Plugins/TNBot.Quest.dll",
+      "sha256": "DD2BF47DCF206C50BE43CFB161FCC2D829411124675CB3623ABDB2C8C44F70B9",
+      "bytes": 23552
+    },
+    {
+      "path": "Data/Plugins/TNBot.ServerInfo.dll",
+      "sha256": "03DE7C89262369B64EE84CC563DBA21E98EFE1DC87B8B294CD91E56E25ECA3DE",
+      "bytes": 9216
+    },
+    {
+      "path": "Data/Plugins/TNBot.Skills.dll",
+      "sha256": "CE70B15EE6ABA4285F62E2F7B435A6ABEA83BF0DCB1308AF69228B6F917B39D6",
+      "bytes": 75264
+    },
+    {
+      "path": "Data/Plugins/TNBot.Statistics.dll",
+      "sha256": "D2D5833D66B29701E855F254562889B27FAB6AE8A44AC18BC7BEBE3A2B6EF992",
+      "bytes": 37888
+    },
+    {
+      "path": "FunSRO Bot.exe",
+      "sha256": "CE1C6D5FB275775C0C5396B57E526D5DCD41726D31AACCC99C4D396CF883101F",
+      "bytes": 212480
+    },
+    {
+      "path": "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+      "sha256": "A0106A638FACAE621F870EDA720CB6C980C1D5D49C2F4351134E3FE043B9291B",
+      "bytes": 64288
+    },
+    {
+      "path": "Microsoft.Extensions.Logging.Abstractions.dll",
+      "sha256": "29E6BFAF5CE079AD4D70DC547D966038992A7428DF6E726084EB9010EC837715",
+      "bytes": 65184
+    },
+    {
+      "path": "Microsoft.IdentityModel.Abstractions.dll",
+      "sha256": "3D1D2E52656F98F1C033D0539CD0E68CB4342708CE6140DB550F4C6C592B412A",
+      "bytes": 19488
+    },
+    {
+      "path": "Microsoft.IdentityModel.JsonWebTokens.dll",
+      "sha256": "090646A61C7774110F7CF16DBBD5EE24CEDFFCEE09847DCC3926F1DB0B39402D",
+      "bytes": 171552
+    },
+    {
+      "path": "Microsoft.IdentityModel.Logging.dll",
+      "sha256": "C5ABD006554239926F815289B348E5A90E8E602D01B219310193A12ED7372564",
+      "bytes": 38472
+    },
+    {
+      "path": "Microsoft.IdentityModel.Tokens.dll",
+      "sha256": "F12ADEA0EC4AB4FE750D60442681FC5369C1C987C29D39EA2A41C9963083DB15",
+      "bytes": 386584
+    },
+    {
+      "path": "Newtonsoft.Json.dll",
+      "sha256": "A28C251DFE36D881E9E2462E171441B8B0EC156FE3F452602C9149B1B9EFE05B",
+      "bytes": 723368
+    },
+    {
+      "path": "SDUI.dll",
+      "sha256": "ED161BC8E57DDEA2D24B470FDACF0EEC6EDCF85ABFCD765B9BDA25290D4A80A3",
+      "bytes": 967680
+    },
+    {
+      "path": "System.IdentityModel.Tokens.Jwt.dll",
+      "sha256": "DCAF3A5C4767973940C371D5673DE11600C1C8C9B1FFA99C18F6C1E9F32CB59B",
+      "bytes": 90696
+    },
+    {
+      "path": "TNBot.Core.dll",
+      "sha256": "B381D4455482F1B110BEC4C48971103200D35B9A7A4A76BC322BB8BFB4E8259F",
+      "bytes": 544768
+    },
+    {
+      "path": "TNBot.dll",
+      "sha256": "E272B9D71E19088857A6D6C16FDF3A99836426F6E904778FDB925E7D2D65D4C7",
+      "bytes": 668672
+    },
+    {
+      "path": "TNBot.exe",
+      "sha256": "CE1C6D5FB275775C0C5396B57E526D5DCD41726D31AACCC99C4D396CF883101F",
+      "bytes": 212480
+    },
+    {
+      "path": "TNBot.FileSystem.dll",
+      "sha256": "901E66468DB529468CE5C2087B523208A2447A9F3B03B6AC1F0BABD10D4E2726",
+      "bytes": 38400
+    },
+    {
+      "path": "TNBot.NavMeshApi.dll",
+      "sha256": "78561D8494F102B7077033E4FD88DE05A3B3AFFCE3681482DB8CC91B7B41893F",
+      "bytes": 84480
+    },
+    {
+      "path": "TNBot.Updater.dll",
+      "sha256": "8BF0826886DD8FD400B1A9FC38C4FC2C14EE4EB06118A07CA590E34E1278DBAF",
+      "bytes": 7680
+    },
+    {
+      "path": "TNBot.Updater.exe",
+      "sha256": "1E43AF3851762F1426D22C24E0FC3F87AD27FE1BE8DEA48799270A68316904C5",
+      "bytes": 121344
+    }
+  ],
+  "rollback": {
+    "extracted": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_TNBot_Fork\\artifacts\\Acceptance211\\Rollback2110\\FunSRO-2.11.0-Release",
+    "allManifestFilesVerified": true,
+    "userDataOverwritten": false,
+    "clientLaunched": false
+  },
+  "preAcceptance2111": {
+    "path": "dist/FunSRO-2.11.1-Release-before-acceptance.zip",
+    "sha256": "8AE6D47A790B7ECE951CEAB3B292E8EE4AF1DAA972A18C1B76941447CF267B2E"
+  }
+}

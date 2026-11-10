@@ -1,0 +1,16 @@
+# Minimap freeze / stuck distinction — 2026-11-04
+
+No production logic changed. Added only bounded offline `minimap-freeze` mode to existing NavigationLinkProbe; existing isolated MSBuild probe build passed.6/6 assertions passed: natural interpolation, timer expiry freezing/snapping at destination without server arrival, explicit local Stop freezing before destination, source correction rebasing without necessarily stopping, supplied stopped position freezing model, and lack of any physical-obstacle input to local interpolation. The final case is a synthetic absence-of-feedback demonstration, NOT a real obstacle collision test. Evidence artifacts/MinimapFreeze/minimap-freeze.json; build log artifacts/HudAutoObservation/minimap-freeze-build.log.
+
+Why coordinates freeze:
+- SpawnedEntity.CheckMovement exits when Movement.Moving=false; destination mode expires RemainingTime then StopMoving(Destination) and freezes at predicted destination.
+- CalculateMovingConditional also stops near destination or with invalid/zero speed/time. A stalled rendering timer or Game.Ready=false can freeze UI/update independently of physical movement.
+- SetSource reassigns source and recalculates movement when active; a correction does not automatically mean stop.
+- StopMoving(position), including existing received stop-position handling, clears Moving/HasDestination and fixes Source at supplied position. It carries position, not proof the stop was caused by collision rather than another action/user request.
+- CheckMovement itself contains NO NavMesh/raycast/client-obstacle feedback. Thus silently blocked client can differ while the bot estimate keeps moving; observation that minimap sometimes freezes does not make all physical blockages observable.
+
+Exact reason for USER's particular freeze cannot be uniquely proved without a time-correlated record of active command, movement flags/remaining time, stop/correction provenance and fresh position at that incident. Existing retained traces/summaries do not identify that particular event as a server stop due to obstruction. No new live reproduction performed or old long journey repeated.
+
+Existing actionable path, no new system: WaypointProgress.ClassifyFailure distinguishes unavailable/stale position evidence from observed nonprogress; WaypointPositions.CanRecover requires current session, script active, stationary actor, fresh<=3s B023StopPosition and no newer movement acceptance. LoopBundle recovery checks this source and native collision before existing planner/detour publication. With qualified fresh position plus confirmed blocked segment, current recovery may attempt bounded alternative; static Estimated Source or Moving=false alone cannot authorize it. User Stop cancels rather than authorizes recovery. No need to add Minimap polling/coordinate reader: it exposes the same state.
+
+Live stuck detection/detour acceptance NOT proved by these tests. No short live attempt justified because no new independent obstacle/position mechanism was established. No OCR/hooks/NavMesh/gate/engine modifications; no Daily/settings/inventory/shortcut/Rollback changes, no Candidate. Conclusion: useful existing state transitions, not a sufficient standalone physical-stuck detector.

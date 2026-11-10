@@ -1,0 +1,28 @@
+# Baghdad waypoint5 / NavMesh evidence — 2026-11-03
+
+## Native data integration
+
+No separate on-disk NavMesh extraction is required or demonstrated for this runtime. ReferenceManager.Load calls NavMeshManager.Initialize(Game.DataPk2). PackFileSystem.OpenRead reads original Data.pk2 entries into MemoryStream; NavMeshManager loads MapInfo.mfo/Object.ifo and lazily loads nv_XXXX.nvm into _terrainCache/_regionCache, with object geometry in _objectCache. The PK2 reader can supply bytes for extraction, but existing direct reading works, so no additional extraction/cache layer was added.
+
+Actual owned client E:/SRO/ISRO_R_PROJECT/03_Client/Data.pk2,3100770304bytes. Existing diagnostic reports3967 MapInfo active regions,5812 NVM file entries,3307 Object.ifo entries; these counts do NOT mean5812 regions were all loaded/tested. Four relevant NVMs successfully opened, SHA256 hashed and loaded against packaged DLLs:22618=nv_585A.nvm,22617=nv_5859.nvm,22362=nv_575A.nvm,22361=nv_5759.nvm. MapInfo.mfo and Object.ifo also opened/hashed. Evidence artifacts/BaghdadPoint5/Segment45/native-files.json; count log actual-stop-to5.log. No thousands-of-regions load/scan, source client writes, extraction, or missing geometry demonstrated. Additional unrelated PK2 entries exist; none is proven necessary for this failure.
+
+AutoRoutePathfinder.TryResolve -> Position.TryGetNavMeshTransform -> NavMeshManager.ResolveCellAndHeight. HasLineOfSight uses native Move Raycast plus intersected2m blocked tile checks; Validate checks every segment and height. Graph planning also uses native Move raycasts; route is not graph-only. Existing NavLink provides reference connectivity, not authority to bypass NVM collision. Existing live WorldNavigationExecutor/ScriptManager/ExecuteConfirmedMove calls Player.MoveTo. Packet0x7021 field layout and0xB021 handling match local OasisBot-main Player.MoveTo; cancellation/progress checks are FunSRO additions. No new movement engine.
+
+## Four targeted Offline cases against same packaged Core/NavMesh/Training
+
+1. Ideal point4(-8680,-750,Z-432.38147) ->point5(-8690,-820,Z-432.39645): direct Move ray CLEAR,10subsegments CLEAR, planner path validated both directions. Source QC32 /target QC60, unblocked tiles, no instance. Thus point5 itself is NOT proven blocked. Region22617/local1520,180 ->22361/local1420,1400.
+2. Ideal point3(-8640,-740) ->point4: CLEAR,10subsegments CLEAR, path validates both directions. Exact sector-boundary point; nominal geometry accepted.
+3. Actual UI stopXY(-8642.2,-743.5) ->point4: native ray BLOCKED at INS5122 Bagh_City_Rgate01 / GE16 / QC38 in22617. Existing local planner finds/validates a route, no engine modification.
+4. Same actual-stopXY ->point5: also BLOCKED at same native object. Existing TryBuildLocal produces3generated points, validates forward/reverse. These are diagnostic outputs ONLY, not installed/manual fixed waypoints or a live instruction.
+
+Actual stop height was NOT logged live. Diagnostic supplied0, ResolveCellAndHeight gives-432.6435, matching native terrain; do not call it independent live Z. Actual stop region22617/local approximately1898,245 inferred by native World conversion, not a captured server-position packet. Initial arrival22618(-8532.811,-735.77563) was confirmed in runtime log. Nominal points3/4/5 and actual UI stop are different evidence sources.
+
+## What is / is not proved
+
+Preflight succeeded because the IDEAL planned polyline is collision-clear according to native data. It does not prove real execution followed that line. Live engine reported point4 reached but final UI source was near point3, with a collision on the direct continuation. This proves discrepancy between planned/engine-reported progression and observed position, and proves relevant obstacle data ARE PRESENT and detected from actual-stopXY. It does NOT prove whether server position correction, interpolation/arrival timing, acceptance parsing or another execution condition caused it. Do not assume NavMesh missing, point5 blocked or terrain bad.
+
+MoveScriptCommand checks mounted=false before the strict move; reaching StuckOrMissingEngineProgress occurs after MoveTo/B021 callback and matching destination observation, so not a missing movement acknowledgement or mounted-entry failure in that code path. Logs preserve requested coordinates/nominal completion/timeout, NOT the complete B021/3028/source-update sequence, packet fields, server correction timing, actual startXYZ/moving/speed at each line. B021 acceptance is not physical arrival. No raw packet log was available to reconstruct this retrospectively. Need bounded movement-only metadata (UID/session, server source/destination flags+XYZ, engine state and sequence/time) around the corrected local attempt before assigning a runtime root cause. No authentication payload/memory dump needed.
+
+## Changes / safety / outcome
+
+Only existing tools/phase8/InstanceProbe/NavigationLinkProbe.cs extended: optional target arguments for existing point22 mode and native-file hashes/count evidence. No runtime source edit, speculative fix, Candidate, settings change, DLL replacement, Reverse, login, movement, long test or live retry. MSBuild probe successful; four focused geometry cases completed as above. Full route/regressions not repeated. Live processes17800/20232 responding; previous Training stopped log remains unchanged. Daily RC/rollback preserved. Existing planner can produce a collision-validated local path from observed XY, but physical traversal and cause correction remain UNPROVEN; no live segment submitted, no continuation to Kark authorized by this evidence alone.

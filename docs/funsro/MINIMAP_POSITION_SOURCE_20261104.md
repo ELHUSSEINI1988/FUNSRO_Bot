@@ -1,0 +1,15 @@
+# Existing Minimap position source — 2026-11-04
+
+Conclusion: NO independent position source. Read-only source trace; no runtime modification/build/live test/Candidate.
+
+Exact data flow:
+- Plugins/TNBot.Map/Views/SidebarMiniMap.cs:103 EnsureMapGrid reads Game.Player.Movement.Source (Region); DrawMap reads the same source for map offsets. DrawPlayer:297 draws a triangle at Width/2,Height/2 and takes only Movement.Angle; marker is always centred, not independently measured. DrawHeader:319-321 prints Game.Player.Position.ToString(). ToScreen subtracts Movement.Source.
+- Library/TNBot.Core/Objects/Spawn/SpawnedEntity.cs:81 defines Position => Movement.Source. Therefore header and map centre are the SAME state; no additional client position property.
+- Plugins/TNBot.Map/Views/Main.cs:731-745 DrawObjects uses Movement.Source for player image offsets and point. Debug Region:760, paint text:835 and ToMapX/Y:772/777 use that same source/Position alias.
+- Kernel.cs:161 calls Game.Player.Update(elapsed); inherited SpawnedEntity.Update:306 calls CheckMovement. CheckMovement:258 onward increments Source.XOffset/YOffset from velocities and elapsed time. When RemainingTime expires it calls StopMoving(Destination); StopMoving(Position):203 writes Movement.Source=pos. Consequently UI can advance without independent evidence of physical movement. Smooth visual movement is NOT independent arrival proof.
+- Existing EntityUpdateMovementResponse.Invoke assigns packet Source via SetSource when present, and destination via Move; EntityUpdatePositionResponse.Invoke uses StopMoving(position). These are existing server inputs/corrections into the same model, not new minimap telemetry. No packet/protocol reinvestigation or tests performed.
+- MovementBundle.cs:63/64 reads Game.Player.Position for distance/collision. Existing MoveScriptCommand compatibility observer:266 uses player.Position; strict/recovery uses separately retained WaypointPositions records. Sidebar does not provide a fresher duplicate of those records. Minimap timer750ms invalidates/repaints only; it does not query the client or server. Map texture/Region/NavMesh queries provide geometry and labels, not live position evidence.
+
+Classification: server-seeded/corrected LOCAL ESTIMATED POSITION between packets. At a packet update it may match received source, but UI does not expose independent per-read provenance/freshness and must not be labelled continuously ServerConfirmed. No client memory/IPC/capture/other observation source in these rendering paths. Party/nearby entity positions are not an alternative self-position authority.
+
+Reuse decision: already shared with MovementBundle. Reading Minimap data again adds no evidence; cannot confirm Waypoint arrival or safely convert estimated state into AdaptiveLocalRecovery confirmed start. Minimum justified production change: NONE. Keep existing separation between estimated state and retained server observations. Daily, character settings, inventory, shortcuts and Rollback untouched; no live session/login/movement or unrelated tests needed.

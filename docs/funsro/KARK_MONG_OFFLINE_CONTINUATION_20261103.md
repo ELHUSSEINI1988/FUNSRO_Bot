@@ -1,0 +1,19 @@
+# Kark→Mong continuation — 2026-11-03
+
+Daily RC and TheOnly left entirely untouched: no UI input, Start/Stop, login, account/profile writes, active DLL replacement or shortcut changes in this continuation. Existing 310+ working-tree changes retained. No Candidate/build made without a new runtime fix. No long stability, Recovery, Pet or previously successful local-segment test repeated.
+
+## New evidence
+Last live navigation stopped at point22; the old full-plan PASS predated the blocked-tile admission fix. The complete route had not been established with the corrected current planner. Therefore ran ONE existing navigation-link/world-route Offline probe with the adopted AttackTargetRace Daily RC DLL and original exact recorded initial source from artifacts/KarkMongCorrected/NativeInitialPosition.rs: region20827, world(-8390,-2111.5),Z=-608.4097. This is a HISTORICAL observed source, not today's TheOnly position (Abundance Ground). Goal region19025/world(-10362.5,-3448.5).
+
+Result: WORLD_ROUTE_OFFLINE_PASS, exit0, 33030ms including validation. Complete geometry: 75 walking waypoints to Kark region22101/world(-9525,-1122); native NPC STORE_KARK_TO_MONG_GATE directed253→254, arriving Mong region20815/world(-10718.8,-2060.6),Z229; 22 walking waypoints to Phantom Desert training goal. Both walking legs passed existing AutoRoutePathfinder.Validate on actual client NVM/raycast plus blocked-tile checks. Native teleport reference exists, NPC record exists and fee=0 under enabled Offline test budget. ReverseUsed=false. No server teleport interaction or fee was actually submitted.
+
+The new full path does NOT include old unsafe point(-8360,-1280) nor the previously stuck direct step to(-8390,-1230). Existing planner instead routes west through native region21850 then21851, including(-8520,-1350),(-8460,-1290),(-8450,-1290),(-8440,-1250),(-8400,-1180), before the existing border crossing. These are generated validated geometry, not fabricated/manual waypoint overrides and not a new permanent walkscript. Route is finite; shortest-route optimality not claimed.
+
+Existing Oasis NavigationManager source SHA256 still39CA5C40B6B2985191B448395D847C295EFD0832FAB356CC0A18F81D491B6CB7, matching retained Dependencies/Navigation/OasisBot-PROVENANCE.md. NavLinkGraph already adopts semantic/anchor/directed teleport behavior, with native validation of walking connectors. No new pathfinding engine, wrapper, download, collision exception or source borrowing added. Original source does not establish obstacle-free geometry by graph adjacency alone; existing local NVM validation retained. The Kark→Mong gate resolves the disconnected Baghdad approach without pretending the blocked19026 approach became walkable.
+
+Evidence: artifacts/KarkMongContinuation20261103/full-route.log, full-route-geometry.json and summary.json. The probe initializes Kernel.OfflineMode and reads client archives; only isolated OfflineUser/output files written. Tested Training SHA256 F596B6A030E7591BCB2F7DA0A461468346B84DE49EFB9210F83307614AF76AD8.
+
+## Acceptance boundary
+Full planned geometry from saved Kark approach to training destination now passes with corrected blocked-tile guard. This does NOT prove physical arrival, NPC dialog/server teleport or completion of full live route. Previous short-point22 LIVE remains unproven; no success inferred from Offline. Live proof would require a separately available authorized character at a freshly verified compatible source, a fresh plan from its real source/height, then bounded travel/NPC interaction and Stop without Reverse. Current TheOnly daily session may not be disturbed under this task. No new account login justified merely to repeat planning.
+
+Runtime files modified: NONE. Documentation/evidence only; no new Candidate or version. Current Daily RC, settings, source fixes and rollback all retained. Global navigation remains not universally accepted/Stable.

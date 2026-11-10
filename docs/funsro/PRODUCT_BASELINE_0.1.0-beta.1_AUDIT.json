@@ -1,0 +1,48 @@
+{
+  "productVersion": "0.1.0-beta.1",
+  "engineCompatibilityVersion": "2.11.1",
+  "buildVersion": "2.11.1.0",
+  "configurationSchema": 1,
+  "manifestFiles": 225,
+  "sourceFiles": 1156,
+  "compiledSourceMatches": 847,
+  "textFilesScanned": 1140,
+  "sensitiveFindings": 0,
+  "userEmpty": true,
+  "networkUpdatesEnabled": false,
+  "status": "PRODUCT_BASELINE_BETA_OFFLINE_VALIDATED_NOT_STABLE",
+  "archive": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_TNBot_Fork\\dist\\FunSRO-Bot-v0.1.0-beta.1.zip",
+  "sha256": "0A1944D20302286E4EA66F89E14B46D4FD0E716791D67247CD30D12A82DB7959",
+  "archiveBytes": 9826117,
+  "archivedManifestVerified": true,
+  "previousReleasesPreserved": true,
+  "tests": {
+    "productBaseline": 21,
+    "stableLocalUpdateRegression": 60,
+    "inventorySort": 15,
+    "productUi": 33
+  },
+  "localHost": {
+    "apply": "PASS",
+    "status": "PASS",
+    "syntheticNextBeta": "PASS",
+    "rollback": "PASS",
+    "settingsTwoCharacters": "PASS",
+    "verifiedOfflineLaunch": "PASS"
+  },
+  "notification": {
+    "runtimeEnArNotifyIcon": "PASS",
+    "minimizeAndBalloonCallExercised": true,
+    "windowsNotificationPixelsObserved": false,
+    "reason": "Windows notification shell surface not exposed by CUA; no blind desktop input"
+  },
+  "aboutNativeScreenshot": "artifacts/product-baseline-about-native.png",
+  "signatureAuthority": "EPHEMERAL_TEST_KEYS_ONLY; production publisher key not provisioned",
+  "onlineUpdatesEnabled": false,
+  "knownLimitations": [
+    "Real Inventory Sort merge unproven (approved trial had operations0)",
+    "Windows notification visual appearance unproven",
+    "No new physical DPI125/150 acceptance or live combat",
+    "No automatic real user-data migration; only synthetic snapshots tested"
+  ]
+}

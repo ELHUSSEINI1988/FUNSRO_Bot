@@ -1,0 +1,11 @@
+# Portal start-envelope investigation — 2026-11-04
+
+Result: Preflight rejection is justified by native blocked geometry; no production fix or live MoveTo authorized.
+
+- Inspected only existing22617 NVM/INS10241 Bagh_City_Portal01 from existing Data.pk2 loader, existing object raycast and current stationary initial position(-8748.359,-720.23834,-431.04367). No extraction/new navigation engine or gate investigation.
+- Native GE1 has Blocked|Global, no neighbour/link and no event flag. This is not an artificial outline rejection or harmless railing/event. Source centre is extremely close to its projected edge (~0.001m at stored float precision; not a measured physical clearance). Ground/native edge height difference alone does not establish permission to cross.
+- Existing native Raycast rejects4/9 sampled start-envelope-to-centre rays at fixed2m halfwidth (1.5m uncertainty+.5m clearance). This independently falsifies safety of the whole envelope; samples are rejection witnesses, not a claimed proof of entire-area acceptance.
+- Existing A* generates a nominal4m centre exit to(-8752.331,-720.71326,-431.1049). Centre ray passes, but4/9 allowed margin-start rays to that same exit fail on native portal GE0/GE1. Thus centre-safe is NOT full-envelope-safe. No hardcoded waypoint used in the probe or live runtime.
+-3/3 focused native-data assertions PASS: GE1 truly blocked, unchanged protected envelope rejected, nominal existing-A* path exists. Probe Release build passed. These are correct rejection tests, not successful live navigation. No unrelated suites repeated.
+- Full uncertainty region already intersects a forbidden edge at t=0; changing the target cannot satisfy the current rule requiring full start envelope clear. Cannot certify this exit without a different verified start or genuinely improved independent position bound. Did not shrink1.5m, remove body allowance, clip uncertain locations, ignore blocked edges, add an egress exception or send the nominal route.
+- No new MoveTo invocation, reload/login, client click, teleport, item use, Candidate or product code change. Active isolated session/Daily/settings/shortcuts/Rollback untouched. Exact evidence artifacts/PortalEnvelope/portal-envelope.json and artifacts/HudAutoObservation/portal-inspect.log. Only local NavigationLinkProbe test mode added.
