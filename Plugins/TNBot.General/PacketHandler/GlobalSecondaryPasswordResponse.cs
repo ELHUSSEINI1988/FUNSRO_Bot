@@ -1,5 +1,7 @@
 ﻿using TNBot.Core;
 using TNBot.Core.Network;
+using TNBot.Core.Components;
+using TNBot.General.Components;
 
 namespace TNBot.General.PacketHandler;
 
@@ -23,6 +25,7 @@ public class GlobalSecondaryPasswordResponse : IPacketHandler
         }
 
         var errorCode = packet.ReadByte();
+        LoginRecovery.Fail(LoginFailure.InvalidCredentials);
         switch (errorCode)
         {
             case 1:

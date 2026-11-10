@@ -32,6 +32,15 @@ public partial class Main : DoubleBufferedControl
     public Main()
     {
         InitializeComponent();
+        var filters = new System.Windows.Forms.FlowLayoutPanel { Name = "skillFilters", Dock = DockStyle.Fill, WrapContents = true, Padding = new Padding(4) };
+        foreach (var filter in new[] { checkShowAttacks, checkShowBuffs, checkHideLowerLevelSkills })
+        {
+            filter.Margin = new Padding(2, 0, 6, 0);
+            filters.Controls.Add(filter);
+        }
+        panelPlayerSkills.Height = 68;
+        panelPlayerSkills.Controls.Add(filters);
+        filters.BringToFront();
         InitializeOutsidePartyResurrectionButton();
         InitializeTownBuffOption();
         SubscribeEvents();

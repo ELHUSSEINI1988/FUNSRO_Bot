@@ -6,7 +6,7 @@ internal sealed class Tablets : IStatisticCalculator
     public string Name => "Tablets";
 
     /// <inheritdoc />
-    public string Label => StatisticsLocalization.Get("Calculators.Tablets.Label", "Tấm lót nhận được");
+    public string Label => StatisticsLocalization.Get("Calculators.Tablets.Label", "Alchemy tablets looted");
 
     /// <inheritdoc />
     public StatisticsGroup Group => StatisticsGroup.Loot;

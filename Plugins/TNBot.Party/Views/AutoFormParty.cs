@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using TNBot.Core;
 using TNBot.Core.Objects;
@@ -50,7 +50,7 @@ public partial class AutoFormParty : UIWindowBase
         max_level.Value = Bundle.Container.PartyMatching.Config.LevelTo;
 
         if (!Game.Party.Settings.ExperienceAutoShare && !Game.Party.Settings.ItemAutoShare)
-            tb_Title.Text = "Auto LTP - TNBot";
+            tb_Title.Text = "Auto LTP - FunSRO Bot";
         else
             tb_Title.Text = Bundle.Container.PartyMatching.Config.Title;
     }
@@ -84,7 +84,7 @@ public partial class AutoFormParty : UIWindowBase
 
         if (!Game.Party.Settings.ExperienceAutoShare && !Game.Party.Settings.ItemAutoShare)
         {
-            tb_Title.Text = "Auto LTP - TNBot";
+            tb_Title.Text = "Auto LTP - FunSRO Bot";
         }
         else
         {

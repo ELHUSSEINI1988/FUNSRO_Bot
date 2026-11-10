@@ -510,6 +510,12 @@ public partial class Main : DoubleBufferedControl
             return;
         }
 
+        if (inventoryItem.Record.IsPet)
+        {
+            var snapshot = inventoryItem.CaptureServerState();
+            Log.Notify($"[PetUse.Preflight] slot={inventoryItem.Slot}; item={inventoryItem.ItemId}; model={inventoryItem.Cos.Id}; level={inventoryItem.Cos.Level}; state={snapshot.State}; revision={snapshot.Revision}; ready={Game.Ready}; inAction={Game.Player.InAction}; sorting={Game.Player.Inventory.IsSorting}; pendingItemUse={TNBot.Core.Components.ItemUseEvidence.HasPending(Kernel.Proxy?.Server)}; fellowActive={Game.Player.Fellow != null}; hasFellowHP={Game.Player.Inventory.GetItem(p => p.Record.IsFellowHpPotion) != null}; training={Kernel.Bot.Running}");
+        }
+
         var canUse = (inventoryItem.Record.CanUse & ObjectUseType.Yes) != 0;
         if (canUse)
         {
@@ -644,7 +650,9 @@ public partial class Main : DoubleBufferedControl
 
     private void btnSort_Click(object sender, EventArgs e)
     {
-        Task.Run(() => Game.Player?.Inventory?.Sort());
+        if (Components.SmartInventorySorter.IsRunning) return;
+        var inventory = Game.Player?.Inventory;
+        Task.Run(() => inventory?.Sort());
     }
 
     private void checkAutoSort_CheckedChanged(object sender, EventArgs e)

@@ -32,10 +32,11 @@ internal class AgentLoginRequestHook : IPacketHook
     {
         if (!GlobalConfig.Get<bool>("TNBot.General.EnableAutomatedLogin"))
             return packet;
+        if (!LoginRecovery.Current(LoginRecovery.Generation)) return packet;
 
         var username = GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername");
 
-        var selectedAccount = Accounts.SavedAccounts.Find(p => p.Username == username);
+        var selectedAccount = Accounts.SavedAccounts?.Find(p => p.Username == username);
         if (selectedAccount == null)
             return packet;
 

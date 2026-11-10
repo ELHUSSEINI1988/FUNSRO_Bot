@@ -6,7 +6,7 @@ internal sealed class Accessories : IStatisticCalculator
     public string Name => "Accessories";
 
     /// <inheritdoc />
-    public string Label => StatisticsLocalization.Get("Calculators.Accessories.Label", "Trang sức nhận được");
+    public string Label => StatisticsLocalization.Get("Calculators.Accessories.Label", "Accessories looted");
 
     /// <inheritdoc />
     public StatisticsGroup Group => StatisticsGroup.Loot;

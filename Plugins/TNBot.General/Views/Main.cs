@@ -22,6 +22,8 @@ namespace TNBot.General.Views;
 internal partial class Main : DoubleBufferedControl
 {
     private bool _clientVisible;
+    private bool _refreshingLocalization;
+    private int _rebindingSelections;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Main" /> class.
@@ -32,9 +34,30 @@ internal partial class Main : DoubleBufferedControl
 
         InitializeComponent();
         SubscribeEvents();
+        LoginRecovery.Configure(() => StartClientProcess(true));
+        InitializeRecoveryButton();
 
         //btnStartClient.SetUseAsync(true);
         //btnStartClientless.SetUseAsync(true);
+    }
+
+    /// <summary>Refresh presentation-only placeholder items without changing account selection.</summary>
+    public void RefreshLocalization()
+    {
+        if (_recoveryButton != null) _recoveryButton.Text = RecoveryText("Title");
+        _refreshingLocalization = true;
+        try
+        {
+            foreach (var selector in new System.Windows.Forms.ComboBox[] { comboAccounts, comboCharacter })
+            {
+                if (selector.Items.Count == 0 || selector.Items[0] is not string) continue;
+                var selected = selector.SelectedIndex;
+                selector.Items[0] = LanguageManager.GetLangBySpecificKey("TNBot.General", "NotSelected", "Not Selected");
+                selector.SelectedIndex = selected;
+                selector.Refresh();
+            }
+        }
+        finally { _refreshingLocalization = false; }
     }
 
     /// <summary>
@@ -57,6 +80,7 @@ internal partial class Main : DoubleBufferedControl
 
     private void OnProfileChanged()
     {
+        LoginRecovery.Stop();
         Accounts.Load();
         LoadAccounts();
     }
@@ -66,6 +90,8 @@ internal partial class Main : DoubleBufferedControl
     /// </summary>
     private void OnGatewayServerDisconnected()
     {
+        if (!LoginRecovery.PreparingClient && !Game.Ready && !Kernel.Proxy.IsConnectedToAgentserver)
+            LoginRecovery.Fail(LoginFailure.NetworkFailure);
         AutoLogin.Pending = false;
         View.PendingWindow?.Hide();
         View.PendingWindow?.StopClientlessQueueTask();
@@ -77,7 +103,7 @@ internal partial class Main : DoubleBufferedControl
             btnStartClient.Enabled = true;
             btnStartClientless.Enabled = true;
             btnStartClientless.Text = LanguageManager.GetLang("Start") + " Clientless";
-            Log.StatusLang("Ready");
+            LoginRecovery.Publish(true);
             Kernel.Proxy.Shutdown();
         }
     }
@@ -130,23 +156,27 @@ internal partial class Main : DoubleBufferedControl
         if (!File.Exists(GlobalConfig.Get<string>("TNBot.SilkroadDirectory") + "\\media.pk2"))
             txtSilkroadPath.BackColor = Color.Red;
 
-        if (!string.IsNullOrEmpty(Kernel.LaunchMode))
+        if (!Kernel.OfflineMode && !string.IsNullOrEmpty(Kernel.LaunchMode))
         {
+            var plannedGeneration = LoginRecovery.Begin();
+            var launchCancellation = LoginRecovery.Token;
             Task.Run(async () =>
             {
-                await Task.Delay(5000);
+                try { await Task.Delay(5000, launchCancellation); }
+                catch (OperationCanceledException) { return; }
+                if (!LoginRecovery.Current(plannedGeneration) || Game.Ready || IsDisposed) return;
                 if (Kernel.LaunchMode == "client")
                 {
                     BeginInvoke(new Action(() =>
                     {
-                        btnStartClient_Click(btnStartClient, EventArgs.Empty);
+                        if (LoginRecovery.Current(plannedGeneration) && !Game.Ready) btnStartClient_Click(btnStartClient, EventArgs.Empty);
                     }));
                 }
                 else if (Kernel.LaunchMode == "clientless")
                 {
                     BeginInvoke(new Action(() =>
                     {
-                        btnStartClientless_Click(btnStartClientless, EventArgs.Empty);
+                        if (LoginRecovery.Current(plannedGeneration) && !Game.Ready) btnStartClientless_Click(btnStartClientless, EventArgs.Empty);
                     }));
                 }
             });
@@ -166,11 +196,14 @@ internal partial class Main : DoubleBufferedControl
     /// </summary>
     private void LoadAccounts()
     {
+        _rebindingSelections++;
+        try
+        {
+        var autoLoginUserName = GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername");
         comboAccounts.Items.Clear();
         comboAccounts.Items.Add(LanguageManager.GetLang("NotSelected"));
 
-        var autoLoginUserName = GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername");
-        foreach (var account in Accounts.SavedAccounts)
+        foreach (var account in Accounts.SavedAccounts ?? new System.Collections.Generic.List<Account>())
         {
             var index = comboAccounts.Items.Add(account);
             if (account.Username == autoLoginUserName)
@@ -179,6 +212,9 @@ internal partial class Main : DoubleBufferedControl
 
         if (comboAccounts.SelectedIndex == -1)
             comboAccounts.SelectedIndex = 0;
+        LoadCharacters();
+        }
+        finally { _rebindingSelections--; }
     }
 
     /// <summary>
@@ -186,6 +222,9 @@ internal partial class Main : DoubleBufferedControl
     /// </summary>
     private void LoadCharacters()
     {
+        _rebindingSelections++;
+        try
+        {
         comboCharacter.Items.Clear();
         comboCharacter.Items.Add(LanguageManager.GetLang("NotSelected"));
 
@@ -205,25 +244,40 @@ internal partial class Main : DoubleBufferedControl
 
         if (comboCharacter.SelectedIndex == -1 || string.IsNullOrWhiteSpace(selectedAccount.SelectedCharacter))
             comboCharacter.SelectedIndex = 0;
+        }
+        finally { _rebindingSelections--; }
     }
 
     /// <summary>
     /// Starts the client process.
     /// </summary>
-    private async Task StartClientProcess()
+    private async Task<bool> StartClientProcess(bool recovery = false)
     {
+        if (Kernel.OfflineMode || Game.Ready || ClientManager.IsRunning || ClientManager.StartInProgress) return false;
+        var generation = recovery ? LoginRecovery.Generation : LoginRecovery.Begin();
+        if (!LoginRecovery.Current(generation)) return false;
         btnStartClient.Enabled = false;
-        Game.Start();
-
-        await Task.Run(async () =>
+        LoginRecovery.PreparingClient = true;
+        try
         {
-            var startedResult = await ClientManager.Start();
+            Game.Start();
+            var startedResult = await Task.Run(() => LoginRecovery.Current(generation) ? ClientManager.Start() : Task.FromResult(false));
+            if (!LoginRecovery.Current(generation)) return false;
             if (!startedResult)
             {
                 OnExitClient();
                 Log.WarnLang("ClientStartingError");
+                LoginRecovery.Fail(LoginFailure.ClientStartupFailure);
             }
-        });
+            return startedResult;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("[Login] Client initialization failed: " + ex.GetType().Name);
+            LoginRecovery.Fail(LoginFailure.ClientStartupFailure);
+            btnStartClient.Enabled = true; return false;
+        }
+        finally { LoginRecovery.PreparingClient = false; }
     }
 
     /// <summary>
@@ -245,7 +299,8 @@ internal partial class Main : DoubleBufferedControl
     /// </summary>
     private void OnExitClient()
     {
-        Log.StatusLang("Ready");
+        if (!LoginRecovery.PreparingClient && (!Game.Ready || !GlobalConfig.Get<bool>("TNBot.General.StayConnected"))) LoginRecovery.Fail(LoginFailure.ClientCrash);
+        LoginRecovery.Publish(true);
         _clientVisible = false;
         btnStartClient.Text = LanguageManager.GetLang("Start") + " Client";
 
@@ -281,6 +336,12 @@ internal partial class Main : DoubleBufferedControl
     /// </summary>
     private async void OnEnterGame()
     {
+        var generation = LoginRecovery.Generation;
+        var token = LoginRecovery.Token;
+        var expectedCharacter = Accounts.Joined?.SelectedCharacter;
+        var bot = Kernel.Bot;
+        var server = Kernel.Proxy?.Server;
+        var stopRevision = bot?.StopRevision ?? 0;
         if (!Game.Clientless)
         {
             btnClientHideShow.Enabled = true;
@@ -291,17 +352,28 @@ internal partial class Main : DoubleBufferedControl
         }
 
         //Wait for the game to be ready!
-        while (!Game.Ready)
-            await Task.Delay(100);
+        var deadline = Environment.TickCount64 + LoginRecovery.Policy.Options.Validated().TimeoutSeconds * 1000L;
+        try
+        {
+            while (!Game.Ready && LoginRecovery.Current(generation) && Environment.TickCount64 < deadline)
+                await Task.Delay(100, token);
+        }
+        catch (OperationCanceledException) { return; }
+        if (!LoginRecovery.Current(generation) || !Game.Ready || Game.Player == null) return;
+        if (!string.IsNullOrEmpty(expectedCharacter) && Game.Player.Name != expectedCharacter)
+        { LoginRecovery.Fail(LoginFailure.CharacterSelectionFailed); return; }
 
         var startBot = GlobalConfig.Get<bool>("TNBot.General.StartBot");
         var useReturnScroll = GlobalConfig.Get<bool>("TNBot.General.UseReturnScroll");
 
-        if (useReturnScroll)
+        if (useReturnScroll && LoginRecovery.AutoResumeAllowed && bot?.MayResume(server, stopRevision) == true)
+        {
+            Log.Notify("[Return] reason=ConfiguredLoginReturn.");
             Game.Player.UseReturnScroll();
+        }
 
-        if (startBot)
-            Kernel.Bot.Start();
+        if (startBot && LoginRecovery.AutoResumeAllowed)
+            bot?.StartIfUnchanged(server, stopRevision);
     }
 
     /// <summary>
@@ -325,41 +397,12 @@ internal partial class Main : DoubleBufferedControl
     /// <summary>
     ///     Called when [agent server disconnected].
     /// </summary>
-    private async void OnAgentServerDisconnected()
+    private void OnAgentServerDisconnected()
     {
+        var resume = LoginRecovery.AutoResumeAllowed;
         Kernel.Bot.Stop();
-
-        var userAuthenticated = await HandleRegionalAuth();
-
-        // Skiped: Cuz managing from ClientlessManager
-        if (Game.Clientless && userAuthenticated)
-            return;
-
-        // If user disconnected with manual from clientless, we dont need open the client automatically again.
-        //if (!Kernel.Proxy.ClientConnected)
-        //return;
-
-        ClientManager.Kill();
-
-        if (GlobalConfig.Get<bool>("TNBot.General.EnableAutomatedLogin"))
-        {
-            btnStartClient.Enabled = false;
-            btnStartClientless.Enabled = false;
-
-            int delay = 10000;
-            if (GlobalConfig.Get("TNBot.General.EnableWaitAfterDC", false))
-                delay = GlobalConfig.Get<int>("TNBot.General.WaitAfterDC") * 60 * 1000;
-
-            Log.Warn($"Attempting relogin in {delay / 1000} seconds...");
-            Thread.Sleep(delay);
-
-            if (userAuthenticated)
-            {
-                await StartClientProcess().ConfigureAwait(false);
-            }
-            return;
-        }
-
+        LoginRecovery.AutoResumeAllowed = resume;
+        if (!LoginRecovery.PreparingClient) LoginRecovery.Fail(LoginFailure.NetworkFailure);
         btnGoClientless.Enabled = false;
         btnStartClient.Enabled = true;
         btnStartClientless.Enabled = true;
@@ -459,6 +502,7 @@ internal partial class Main : DoubleBufferedControl
     /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
     private void comboAccounts_SelectedIndexChanged(object sender, EventArgs e)
     {
+        if (_refreshingLocalization || _rebindingSelections != 0 || comboAccounts.SelectedIndex < 0) return;
         var selectedAccount = comboAccounts.SelectedIndex == 0 ? string.Empty : comboAccounts.SelectedItem.ToString();
 
         GlobalConfig.Set("TNBot.General.AutoLoginAccountUsername", selectedAccount);
@@ -493,6 +537,7 @@ internal partial class Main : DoubleBufferedControl
     /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
     private void comboCharacter_SelectedIndexChanged(object sender, EventArgs e)
     {
+        if (_refreshingLocalization || _rebindingSelections != 0 || comboCharacter.SelectedIndex < 0) return;
         if (comboAccounts.SelectedIndex == 0)
             return;
 
@@ -569,6 +614,7 @@ internal partial class Main : DoubleBufferedControl
 
                 if (userAuthenticated)
                 {
+                    LoginRecovery.Begin();
                     Game.Start();
                 }
             }
@@ -587,6 +633,7 @@ internal partial class Main : DoubleBufferedControl
                     return;
 
                 Game.Clientless = false;
+                LoginRecovery.Stop();
 
                 btnStartClient.Enabled = true;
                 btnStartClientless.Enabled = true;

@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using TNBot.Core;
+using TNBot.Core.Components;
 using TNBot.Core.Network;
 using TNBot.General.Components;
 using View = TNBot.General.Views.View;
@@ -37,6 +38,7 @@ internal class GatewayLoginResponse : IPacketHandler
         {
             Log.NotifyLang("AuthGetewaySuccess");
             AutoLogin.Pending = false;
+            LoginRecovery.Advance(LoginStage.ConnectingAgent);
             View.PendingWindow?.Hide();
             View.PendingWindow?.StopClientlessQueueTask();
 
@@ -53,7 +55,7 @@ internal class GatewayLoginResponse : IPacketHandler
                 p.Username == GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername")
             );
 
-            if (Game.ClientType == GameClientType.Global && selectedAccount.Channel == 0x02)
+            if (Game.ClientType == GameClientType.Global && selectedAccount?.Channel == 0x02)
             {
                 packet.ReadUInt(); //Token
                 packet.ReadString(); //IP
@@ -66,6 +68,15 @@ internal class GatewayLoginResponse : IPacketHandler
         }
 
         var code = packet.ReadByte();
+
+        if (code != 26) LoginRecovery.Fail(code switch
+        {
+            1 => LoginFailure.InvalidCredentials,
+            2 => LoginFailure.Banned,
+            4 => LoginFailure.Maintenance,
+            5 => LoginFailure.GatewayUnavailable,
+            _ => LoginFailure.AuthenticationRejected,
+        });
 
         switch (code)
         {
@@ -83,15 +94,12 @@ internal class GatewayLoginResponse : IPacketHandler
 
             case 4:
                 Log.WarnLang("ServerCheck");
-                AutoLogin.Handle();
                 break;
 
             case 28: // isro block
             case 29: // ksro block
             case 5:
                 Log.WarnLang("ServerFull");
-                Task.Delay(1000).ContinueWith((e) => AutoLogin.Handle());
-
                 break;
 
             case 15:
@@ -100,17 +108,22 @@ internal class GatewayLoginResponse : IPacketHandler
 
             case 26: // queue
 
+                LoginRecovery.Advance(LoginStage.Queued);
+
                 var count = packet.ReadUShort();
                 var timestamp = packet.ReadInt();
+                var queueGeneration = LoginRecovery.Generation;
 
                 Task.Run(() =>
                 {
+                    if (!LoginRecovery.Current(queueGeneration) || LoginRecovery.Policy.Stage != LoginStage.Queued) return;
                     var main = Application.OpenForms
                             .OfType<Form>()
                             .FirstOrDefault();
 
                     main?.BeginInvoke(() =>
                     {
+                        if (!LoginRecovery.Current(queueGeneration) || LoginRecovery.Policy.Stage != LoginStage.Queued) return;
                         View.PendingWindow.Start(count, timestamp);
                         if (!GlobalConfig.Get<bool>("TNBot.General.AutoHidePendingWindow"))
                             View.PendingWindow.ShowAtTop(View.Instance);

@@ -75,7 +75,7 @@ public partial class Main : DoubleBufferedControl
     /// </summary>
     private static string TranslateNotify(string message)
     {
-        if (!string.Equals(Kernel.Language, "vn_VN", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(message))
+        if (string.IsNullOrWhiteSpace(message))
             return message;
 
         foreach (var entry in NotifyTranslations)
@@ -88,7 +88,9 @@ public partial class Main : DoubleBufferedControl
             for (var i = 1; i < match.Groups.Count; i++)
                 arguments[i - 1] = match.Groups[i].Value;
 
-            return string.Format(LanguageManager.GetLangBySpecificKey("TNBot.Log", entry.Key, entry.Fallback), arguments);
+            var fallback = Kernel.Language == "vn_VN" ? entry.Fallback : message;
+            var template = LanguageManager.GetLangBySpecificKey("TNBot.Log", entry.Key, fallback);
+            return template == message ? message : string.Format(template, arguments);
         }
 
         return message;

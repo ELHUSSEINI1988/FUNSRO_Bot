@@ -83,12 +83,12 @@ internal static class FatigueActionHandler
 
     private static void StartReturnAndStop()
     {
-        Log.Notify("[Hết giờ train] Đã sang Giờ Đen; dừng bot và chuẩn bị về thành.");
+        Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.9681f8b64e", "[Fatigue] Black time reached; stopping Training and preparing return."));
         Kernel.Bot.Stop();
 
         if (AbstractTownHandler.PlayerInTownScriptRegion())
         {
-            Log.Notify("[Hết giờ train] Nhân vật đang ở thành; bot đã dừng.");
+            Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.cb82a8d81c", "[Fatigue] Character in town; Training stopped."));
             return;
         }
 
@@ -105,7 +105,7 @@ internal static class FatigueActionHandler
     {
         if (AbstractTownHandler.PlayerInTownScriptRegion())
         {
-            Log.Notify("[Hết giờ train] Đã về thành; bot đang dừng.");
+            Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.7fb0c4ab10", "[Fatigue] Returned to town; Training stopped."));
             ClearPendingReturn();
             return;
         }
@@ -117,7 +117,7 @@ internal static class FatigueActionHandler
             if (tickCount - _returnAcceptedTick < ReturnTeleportTimeout)
                 return;
 
-            Log.Warn("[Hết giờ train] Quá thời gian chờ về thành; bot vẫn dừng tại chỗ.");
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.50de3fa60a", "[Fatigue] Return timed out; Training remains stopped in place."));
             ClearPendingReturn();
             return;
         }
@@ -131,19 +131,19 @@ internal static class FatigueActionHandler
         {
             _returnAccepted = true;
             _returnAcceptedTick = tickCount;
-            Log.Notify("[Hết giờ train] Đã dùng phù về thành; đang chờ dịch chuyển hoàn tất.");
+            Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.19441d34c4", "[Fatigue] Return scroll used; waiting for teleport."));
             return;
         }
 
         if (_returnAttempts >= MaxReturnAttempts)
         {
-            Log.Warn("[Hết giờ train] Không thể dùng phù về thành sau 3 lần thử; bot vẫn dừng tại chỗ.");
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.682cc1d687", "[Fatigue] Return scroll failed after 3 attempts; Training stopped."));
             ClearPendingReturn();
             return;
         }
 
         _nextReturnAttemptTick = tickCount + ReturnRetryInterval;
-        Log.Warn($"[Hết giờ train] Chưa thể dùng phù về thành; sẽ thử lại ({_returnAttempts}/{MaxReturnAttempts}).");
+        Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.76b8f7949e", "[Fatigue] Return unavailable; retry pending ({0}/{1}).", _returnAttempts, MaxReturnAttempts));
     }
 
     private static void StartConfigurationSwitch()
@@ -158,17 +158,17 @@ internal static class FatigueActionHandler
 
         if (string.IsNullOrWhiteSpace(resolved))
         {
-            Log.Warn("[Hết giờ train] Cấu hình chuyển đổi không còn tồn tại; bot đã dừng.");
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.6e2336f8e2", "[Fatigue] Configuration missing; Training stopped."));
             return;
         }
 
         if (resolved.Equals(PlayerConfig.SelectedConfiguration, StringComparison.OrdinalIgnoreCase))
         {
-            Log.Warn("[Hết giờ train] Cấu hình đích đang được sử dụng; bot đã dừng để tránh tiếp tục train.");
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.4a86cae1cd", "[Fatigue] Destination configuration in use; Training stopped."));
             return;
         }
 
-        Log.Notify($"[Hết giờ train] Đang chuyển sang cấu hình [{resolved}]...");
+        Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.21be610d3c", "[Fatigue] Switching configuration to [{0}]...", resolved));
         EventManager.FireEvent("OnRequestCharacterConfigurationSwitch", resolved);
     }
 
@@ -180,9 +180,9 @@ internal static class FatigueActionHandler
                 return;
 
             if (AbstractTownHandler.PlayerInTownScriptRegion())
-                Log.Notify("[Hết giờ train] Đã về thành; bot đang dừng.");
+                Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.7fb0c4ab10", "[Fatigue] Returned to town; Training stopped."));
             else
-                Log.Warn("[Hết giờ train] Dịch chuyển đã hoàn tất nhưng chưa xác nhận được vị trí thành; bot vẫn dừng.");
+                Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.FatigueActionHandler.f55180bf31", "[Fatigue] Teleport finished; town position unconfirmed, Training stopped."));
 
             ClearPendingReturn();
         }

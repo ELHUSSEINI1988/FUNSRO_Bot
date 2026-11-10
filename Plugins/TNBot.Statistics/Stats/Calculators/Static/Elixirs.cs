@@ -6,7 +6,7 @@ internal sealed class Elixirs : IStatisticCalculator
     public string Name => "Elixirs";
 
     /// <inheritdoc />
-    public string Label => StatisticsLocalization.Get("Calculators.Elixirs.Label", "Luyện kim dược nhận được");
+    public string Label => StatisticsLocalization.Get("Calculators.Elixirs.Label", "Elixirs looted");
 
     /// <inheritdoc />
     public StatisticsGroup Group => StatisticsGroup.Loot;

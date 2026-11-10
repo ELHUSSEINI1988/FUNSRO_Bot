@@ -25,7 +25,7 @@ namespace TNBot.Items.Views;
 [ToolboxItem(false)]
 public class VipMallView : UserControl
 {
-    private const string AllTabs = "Tất cả";
+    private const string AllTabs = "Tất cả"; // Stable internal filter value; Format controls its displayed language.
     private const int RefreshInterval = 700;
 
     private readonly List<ProductRow> _rows = new();
@@ -69,10 +69,8 @@ public class VipMallView : UserControl
             new Label
             {
                 Dock = DockStyle.Fill,
-                Text =
-                    "Danh sách lấy từ Item Mall (F10) của client đang dùng. "
-                    + "Bấm vào ô vuông hoặc tên món để chọn món cần tự mua, đặt số gói cho mỗi đợt (1-10). "
-                    + "Bot chỉ mua khi món đó đã hết trong túi và bot đang chạy.",
+                Name = "labelMallDescription",
+                Text = TNBot.Core.Components.LanguageManager.Text("Mall.Description", "Products come from the current client's Item Mall (F10). Select items and packages per batch (1\u201310). Purchase only when depleted and Training is running."),
             },
             0,
             0
@@ -90,7 +88,7 @@ public class VipMallView : UserControl
         filterPanel.Controls.Add(
             new Label
             {
-                Text = "Tab:",
+                Text = TNBot.Core.Components.LanguageManager.Text("Mall.TabCaption", "Tab:"),
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(0, 6, 4, 0),
@@ -104,13 +102,15 @@ public class VipMallView : UserControl
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, 2, 12, 0),
         };
+        _tabFilter.FormattingEnabled = true;
+        _tabFilter.Format += (_, e) => { if (e.ListItem as string == AllTabs) e.Value = TNBot.Core.Components.LanguageManager.Text("Mall.All", "All"); };
         _tabFilter.SelectedIndexChanged += (_, _) => RebuildRows();
         filterPanel.Controls.Add(_tabFilter);
 
         filterPanel.Controls.Add(
             new Label
             {
-                Text = "Tìm:",
+                Text = TNBot.Core.Components.LanguageManager.Text("Mall.Search", "Search:"),
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(0, 6, 4, 0),
@@ -165,22 +165,23 @@ public class VipMallView : UserControl
         _armButton = new Button
         {
             AutoSize = true,
-            Text = "Bật tự mua",
+            Text = TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.86abfccfcd", "Enable auto purchase"),
             Enabled = false,
         };
         _armButton.Click += OnArmClick;
 
-        var stopButton = new Button { AutoSize = true, Text = "Dừng" };
+        var stopButton = new Button { AutoSize = true, Text = TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.f1a0b4c800", "Stop") };
         stopButton.Click += OnStopClick;
 
-        var reloadButton = new Button { AutoSize = true, Text = "Tải lại F10" };
+        var reloadButton = new Button { AutoSize = true, Text = TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.51a5bf4ff0", "Reload F10") };
         reloadButton.Click += (_, _) => ReloadProducts();
 
         _statusLabel = new Label
         {
             AutoSize = true,
             MaximumSize = new Size(620, 0),
-            Text = VipRepairMall.Status,
+            Name = "labelMallStatus",
+            Text = TNBot.Core.Components.LanguageManager.TranslateRenderedText(VipRepairMall.Status),
         };
 
         footer.Controls.Add(_armButton);
@@ -342,13 +343,13 @@ public class VipMallView : UserControl
             _rowsPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 26f));
             _rows.Clear();
 
-            AddHeader("Chọn", 0);
+            AddHeader(TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.26b507287e", "Select"), 0);
             AddHeader(string.Empty, 1);
-            AddHeader("Tên vật phẩm", 2);
-            AddHeader("Tab", 3);
-            AddHeader("Số gói", 4);
-            AddHeader("Đang có", 5);
-            AddHeader("Vé x2HH", 6);
+            AddHeader(TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.a62825ae69", "Item name"), 2);
+            AddHeader(TNBot.Core.Components.LanguageManager.Text("Mall.Tab", "Tab"), 3);
+            AddHeader(TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.e031e170d9", "Packages"), 4);
+            AddHeader(TNBot.Core.Components.LanguageManager.Text("Mall.Owned", "Owned"), 5);
+            AddHeader(TNBot.Core.Components.LanguageManager.Text("Mall.Premium", "x2HH ticket"), 6);
 
             foreach (var product in GetFilteredProducts())
             {
@@ -418,7 +419,7 @@ public class VipMallView : UserControl
                 _toolTip.SetToolTip(row.TabLabel, description);
                 _toolTip.SetToolTip(
                     row.Premium,
-                    "Đánh dấu món này là vé Thượng hạng (x2HH) của server; chỉ chọn 1 món."
+                    TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.3dff4a537f", "Mark as the server's premium ticket (x2HH); select one only.")
                 );
 
                 // The whole row is a hit target: a user that clicks the name or the icon toggles the
@@ -485,14 +486,14 @@ public class VipMallView : UserControl
     private static string DescribeProduct(VipRepairMall.Product product)
     {
         var text = product.Available
-            ? $"{product.Name}: {product.BundleSize} vật phẩm mỗi gói."
+            ? TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.70797456ca", "{0}: {1} items per package.", product.Name, product.BundleSize)
             : product.Error ?? string.Empty;
 
         text += Environment.NewLine + "Tab: " + product.TabName;
-        text += Environment.NewLine + "Mã: " + product.PackageCode;
+        text += Environment.NewLine + TNBot.Core.Components.LanguageManager.Text("Mall.Code", "Code: ") + product.PackageCode;
 
         if (VipRepairMall.IsPremium(product))
-            text += Environment.NewLine + "Đang là vé Thượng hạng (x2HH): dùng trước, mỗi đợt chỉ mua 1 gói.";
+            text += Environment.NewLine + TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.8bc6d77503", "Premium ticket (x2HH): use first; buy one package per batch.");
 
         return text;
     }
@@ -532,7 +533,7 @@ public class VipMallView : UserControl
             return;
         }
 
-        VipRepairMall.Stop("Đã cập nhật lựa chọn Item Mall; tự mua sẽ bật lại khi bot chạy.");
+        VipRepairMall.Stop(TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.e47f0bb148", "Item Mall selection updated; auto purchase resumes with Training."));
 
         if (Kernel.Bot.Running)
             VipRepairMall.RestoreSelections();
@@ -549,7 +550,7 @@ public class VipMallView : UserControl
 
         if (Game.Ready)
         {
-            VipRepairMall.Stop("Đã đổi vé Thượng hạng; tự mua sẽ bật lại khi bot chạy.");
+            VipRepairMall.Stop(TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.45eb34e1f7", "Premium ticket changed; auto purchase resumes with Training."));
 
             if (Kernel.Bot.Running)
                 VipRepairMall.RestoreSelections();
@@ -570,7 +571,7 @@ public class VipMallView : UserControl
         {
             MessageBox.Show(
                 this,
-                "Hãy chọn ít nhất một món cần tự mua.",
+                TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.ba06baa5d2", "Select at least one item for auto purchase."),
                 "Item Mall",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
@@ -591,8 +592,8 @@ public class VipMallView : UserControl
 
         var answer = MessageBox.Show(
             this,
-            $"Bật tự mua các món sau?{Environment.NewLine}{Environment.NewLine}{summary}"
-                + $"{Environment.NewLine}{Environment.NewLine}Bot sẽ mua khi món đã hết trong túi và bot đang chạy.",
+            TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.d86fa58c33", "Enable auto purchase for these items?{0}{1}{2}", Environment.NewLine, Environment.NewLine, summary)
+                + TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.c7912f7856", "{0}{1}Purchase only when depleted and Training is running.", Environment.NewLine, Environment.NewLine),
             "Item Mall",
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Question
@@ -610,7 +611,7 @@ public class VipMallView : UserControl
         {
             MessageBox.Show(
                 this,
-                $"Không bật được tự mua.{Environment.NewLine}{Environment.NewLine}{VipRepairMall.Status}",
+                TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.56b8c4af04", "Cannot enable auto purchase.{0}{1}{2}", Environment.NewLine, Environment.NewLine, VipRepairMall.Status),
                 "Item Mall",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning
@@ -622,7 +623,7 @@ public class VipMallView : UserControl
 
     private void OnStopClick(object sender, EventArgs e)
     {
-        VipRepairMall.Stop("Đã dừng tự mua theo yêu cầu.");
+        VipRepairMall.Stop(TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.2d012ee312", "Auto purchase stopped by request."));
         UpdateState();
     }
 
@@ -653,15 +654,14 @@ public class VipMallView : UserControl
                 );
 
             _countLabel.Text =
-                $"{_rows.Count}/{VipRepairMall.Products.Count} món"
-                + $" · {_tabFilter.Items.Count - 1} tab";
+                TNBot.Core.Components.LanguageManager.Text("Mall.CountWithTabs", "{0}/{1} items · {2} tabs", _rows.Count, VipRepairMall.Products.Count, _tabFilter.Items.Count - 1);
 
             // A client whose reference data could not be resolved would otherwise show an empty
             // list without telling the player why nothing can be selected.
             _statusLabel.Text =
                 Game.Ready && _rows.Count == 0 && VipRepairMall.Products.Count == 0
-                    ? "Không đọc được dữ liệu Item Mall của client này; xem log [ItemMall] để biết lý do."
-                    : VipRepairMall.Status;
+                    ? TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.ce91a8560e", "Cannot read Item Mall data; see [ItemMall] log.")
+                    : TNBot.Core.Components.LanguageManager.TranslateRenderedText(VipRepairMall.Status);
 
             _syncing = true;
 
@@ -702,16 +702,16 @@ public class VipMallView : UserControl
     private static string GetStateText(VipRepairMall.Product product, bool buyable)
     {
         if (!product.Available)
-            return "Không dùng được";
+            return TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.a276ce6360", "Unavailable");
 
         if (!Game.Ready)
             return "—";
 
         if (!buyable)
-            return "Không phù hợp";
+            return TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.418786bb12", "Incompatible");
 
         if (VipRepairMall.IsPremium(product) && VipRepairMall.HasPremiumBuff())
-            return "Đang bật";
+            return TNBot.Core.Components.LanguageManager.Text("Legacy.VipMallView.b4bd82ce7c", "Enabled");
 
         return VipRepairMall.Count(product).ToString("N0");
     }

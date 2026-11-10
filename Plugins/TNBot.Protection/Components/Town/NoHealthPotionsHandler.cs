@@ -42,6 +42,7 @@ public class NoHealthPotionsHandler : AbstractTownHandler
 
     private static void CheckForHpPotions()
     {
+        if (!Game.Ready || Game.Player == null) return;
         if (!PlayerConfig.Get<bool>("TNBot.Protection.checkNoHPPotions"))
             return;
 
@@ -52,10 +53,8 @@ public class NoHealthPotionsHandler : AbstractTownHandler
             return;
 
         var typeIdFilter = new TypeIdFilter(3, 3, 1, 1);
-        if (
-            Game.Player.Inventory.GetSumAmount(typeIdFilter)
-            > PlayerConfig.Get<int>("TNBot.Protection.numHPPotionsLeft")
-        )
+        if (!TownReturnConditions.LowPotions(Game.Ready, Kernel.Bot.Running, true, true, false,
+            Game.Player.Inventory.GetSumAmount(typeIdFilter), PlayerConfig.Get<int>("TNBot.Protection.numHPPotionsLeft")))
             return;
 
 #if !LITE

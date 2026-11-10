@@ -1,4 +1,4 @@
-﻿using TNBot.Core;
+using TNBot.Core;
 using TNBot.Core.Event;
 using TNBot.Core.Objects;
 
@@ -27,6 +27,8 @@ public class UniversalPillHandler
     /// </summary>
     private static void OnPlayerBadEffect()
     {
+        if (PlayerConfig.Get("FunSRO.Training.BoundedTrial", false) && !Kernel.Bot.Running)
+            return;
         var useUniversalPill = PlayerConfig.Get<bool>("TNBot.Protection.checkUseUniversalPills", true);
         if (!useUniversalPill)
             return;

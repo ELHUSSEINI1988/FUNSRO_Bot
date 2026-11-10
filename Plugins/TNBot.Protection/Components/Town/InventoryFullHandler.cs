@@ -1,5 +1,6 @@
 ﻿using TNBot.Core;
 using TNBot.Core.Event;
+using TNBot.Core.Components;
 
 namespace TNBot.Protection.Components.Town;
 
@@ -25,7 +26,7 @@ public class InventoryFullHandler : AbstractTownHandler
     /// </summary>
     private static void OnUpdateInventory()
     {
-        if (!Kernel.Bot.Running)
+        if (!Game.Ready || Game.Player == null || !Kernel.Bot.Running)
             return;
 
         if (!PlayerConfig.Get<bool>("TNBot.Protection.checkInventory"))
@@ -34,7 +35,7 @@ public class InventoryFullHandler : AbstractTownHandler
         if (!Game.Player.Inventory.Full)
             return;
 
-        if (PlayerInTownScriptRegion())
+        if (!TownReturnConditions.InventoryFull(Game.Ready, Kernel.Bot.Running, true, Game.Player.Inventory.Full, PlayerInTownScriptRegion()))
             return;
 
         Log.NotifyLang("ReturnToTownInventoryFull");

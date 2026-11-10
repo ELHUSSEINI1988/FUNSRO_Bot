@@ -6,7 +6,7 @@ internal sealed class Armors : IStatisticCalculator
     public string Name => "Armors";
 
     /// <inheritdoc />
-    public string Label => StatisticsLocalization.Get("Calculators.Armors.Label", "Giáp nhận được");
+    public string Label => StatisticsLocalization.Get("Calculators.Armors.Label", "Armor looted");
 
     /// <inheritdoc />
     public StatisticsGroup Group => StatisticsGroup.Loot;

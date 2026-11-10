@@ -17,7 +17,7 @@ internal partial class EmoticonActionElement : DoubleBufferedControl
         SelectedActionName = selectedActionName;
         Emoticon = item;
         picIcon.Image = item.GetIconImage();
-        lblName.Text = item.Label;
+        lblName.Text = LanguageManager.Text("Emote." + item.Name, item.Label);
 
         PopulateActions();
     }

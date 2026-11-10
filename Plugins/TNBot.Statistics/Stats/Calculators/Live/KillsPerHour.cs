@@ -66,6 +66,7 @@ internal class KillsPerHour : IStatisticCalculator, IStatisticResumable
         _lastTickValue = 0;
         _killCount = 0;
         _values = new int[60];
+        _currentTickIndex = -1;
     }
 
     /// <inheritdoc />
@@ -80,7 +81,7 @@ internal class KillsPerHour : IStatisticCalculator, IStatisticResumable
     {
         _values = new int[60];
 
-        EventManager.SubscribeEvent("OnKillEnemy", OnKillEnemy);
+        EventManager.SubscribeEvent("OnTargetDefeated", new System.Action<uint>(_ => OnKillEnemy()));
     }
 
     private void OnKillEnemy()
@@ -88,6 +89,6 @@ internal class KillsPerHour : IStatisticCalculator, IStatisticResumable
         if (!CalculatorRegistry.IsCollecting)
             return;
 
-        _killCount++;
+        System.Threading.Interlocked.Increment(ref _killCount);
     }
 }

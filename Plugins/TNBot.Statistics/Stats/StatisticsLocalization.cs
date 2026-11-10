@@ -6,8 +6,6 @@ internal static class StatisticsLocalization
 {
     public static string Get(string key, string fallback)
     {
-        var localized = LanguageManager.GetLang(key);
-
-        return string.IsNullOrWhiteSpace(localized) ? fallback : localized;
+        return LanguageManager.GetLangBySpecificKey("TNBot.Statistics", key, fallback);
     }
 }

@@ -23,6 +23,8 @@ namespace TNBot.Map.Views;
 [ToolboxItem(false)]
 public partial class Main : DoubleBufferedControl
 {
+    private readonly List<ListViewItem> _mapRows = new();
+    private bool _rowRefreshQueued;
     /// <summary>
     ///     The grid size
     /// </summary>
@@ -83,15 +85,24 @@ public partial class Main : DoubleBufferedControl
     private System.Windows.Forms.Button _zoomResetButton;
     private MapZoomWheelFilter _zoomWheelFilter;
 
-    /// <summary>
-    ///     <inheritdoc />
-    /// </summary>
-    private BufferedGraphics bufferedGraphics;
+    private bool _mapRenderWarning;
+    private bool _hasMapData;
 
-    /// <summary>
-    ///     <inheritdoc />
-    /// </summary>
-    private readonly BufferedGraphicsContext bufferedGraphicsContext;
+    private void ClearMapImages()
+    {
+        foreach (var image in _cachedImages.Values) image.Dispose();
+        _cachedImages.Clear();
+        _currentSectorGraphic?.Dispose();
+        _currentSectorGraphic = null;
+        _hasMapData = false;
+    }
+
+    private void ReportMapError(Exception error)
+    {
+        if (_mapRenderWarning) return;
+        _mapRenderWarning = true;
+        Log.Warn("[FunSRO Map] " + error.GetType().Name + ": " + error.Message);
+    }
 
     private readonly NavMeshRenderer _navMeshRenderer;
 
@@ -122,12 +133,20 @@ public partial class Main : DoubleBufferedControl
         _cachedImages ??= new();
 
         InitializeMapZoomControls();
+        comboViewType.FormattingEnabled = true;
+        comboViewType.Format += (_, e) => { if (e.ListItem is string text) e.Value = LanguageManager.GetLangBySpecificKey("TNBot.Map", "ViewType." + text, text); };
 
         EventManager.SubscribeEvent("OnEnterGame", OnEnterGame);
 
-        bufferedGraphicsContext = BufferedGraphicsManager.Current;
-        bufferedGraphicsContext.MaximumBuffer = new Size(mapCanvas.Width + 1, mapCanvas.Height + 1);
-        bufferedGraphics = bufferedGraphicsContext.Allocate(mapCanvas.CreateGraphics(), mapCanvas.ClientRectangle);
+        mapCanvas.Resize += (_, _) => mapCanvas.Invalidate();
+        mapCanvas.HandleCreated += (_, _) => mapCanvas.Invalidate();
+        mapCanvas.DpiChangedAfterParent += (_, _) => mapCanvas.Invalidate();
+        Disposed += (_, _) =>
+        {
+            ClearMapImages();
+            if (_mapEntityImages != null) foreach (var image in _mapEntityImages) image?.Dispose();
+            _mapEntityImages = null;
+        };
 
         // All
         comboViewType.SelectedIndex = 6;
@@ -260,7 +279,10 @@ public partial class Main : DoubleBufferedControl
 
     private void OnEnterGame()
     {
-        _cachedImages.Clear();
+        if (IsDisposed) return;
+        if (InvokeRequired) { BeginInvoke((System.Action)OnEnterGame); return; }
+        ClearMapImages();
+        _mapRenderWarning = false;
 
         _zoom = Math.Clamp(PlayerConfig.Get("TNBot.Map.Zoom", 1f), MinZoom, MaxZoom);
         UpdateZoomLabel();
@@ -303,7 +325,7 @@ public partial class Main : DoubleBufferedControl
         item.SubItems.Add(type);
         item.SubItems.Add(level.ToString());
         item.SubItems.Add(position.ToString());
-        lvMonster.Items.Add(item);
+        _mapRows.Add(item);
     }
 
     /// <summary>
@@ -320,18 +342,18 @@ public partial class Main : DoubleBufferedControl
             var x = GetMapX(position);
             var y = GetMapY(position);
 
+            if (_mapEntityImages == null || entityIndex >= _mapEntityImages.Length) return;
             using var img = (Image)_mapEntityImages[entityIndex].Clone();
 
             if (entityIndex == 0)
-                gfx.DrawImage(
-                    RotateImage(img, Geometry.RadianToDegree(Game.Player.Movement.Angle)),
-                    x - img.Width / 2,
-                    y - img.Height / 2
-                );
+            {
+                using var rotated = RotateImage(img, Geometry.RadianToDegree(Game.Player.Movement.Angle));
+                gfx.DrawImage(rotated, x - img.Width / 2, y - img.Height / 2);
+            }
             else
                 gfx.DrawImage(img, x - img.Width / 2, y - img.Height / 2);
         }
-        catch { }
+        catch (Exception error) { ReportMapError(error); }
     }
 
     private void DrawRectangleAt(Graphics gfx, Position position, Brush brush, Size size, string label = "")
@@ -350,7 +372,7 @@ public partial class Main : DoubleBufferedControl
 
             gfx.FillRectangle(brush, new RectangleF(new PointF(x, y), size));
         }
-        catch { }
+        catch (Exception error) { ReportMapError(error); }
     }
 
     private void DrawLineAt(Graphics gfx, Position source, Position destination, Pen color)
@@ -385,9 +407,10 @@ public partial class Main : DoubleBufferedControl
             var point = new PointF(x - diameterF / 2, y - diameterF / 2);
 
             gfx.FillEllipse(brush, new RectangleF(point, new SizeF(diameterF, diameterF)));
-            gfx.DrawEllipse(new Pen(color), new RectangleF(point, new SizeF(diameterF, diameterF)));
+            using var pen = new Pen(color);
+            gfx.DrawEllipse(pen, new RectangleF(point, new SizeF(diameterF, diameterF)));
         }
-        catch { }
+        catch (Exception error) { ReportMapError(error); }
     }
 
     /// <summary>
@@ -395,11 +418,8 @@ public partial class Main : DoubleBufferedControl
     /// </summary>
     private void PopulateMapAndGrid(Graphics graphics)
     {
-        int topIndex = lvMonster.TopItem?.Index ?? 0;
-        int selectedIndex = lvMonster.SelectedIndices.Count > 0 ? lvMonster.SelectedIndices[0] : -1;
-
-        lvMonster.BeginUpdate();
-        lvMonster.Items.Clear();
+        // Paint must not detach native rows while accessibility/mouse hit testing is reentrant.
+        _mapRows.Clear();
 
         try
         {
@@ -521,11 +541,33 @@ public partial class Main : DoubleBufferedControl
             Log.Debug($"[Map] Render error: {ex.Message}");
         }
 
-        lvMonster.EndUpdate();
+        QueueMonsterRows();
+    }
 
+    private void QueueMonsterRows()
+    {
+        if (_rowRefreshQueued || !IsHandleCreated || IsDisposed) return;
+        _rowRefreshQueued = true;
+        BeginInvoke(new System.Action(() =>
+        {
+            _rowRefreshQueued = false;
+            if (IsDisposed || lvMonster.IsDisposed) return;
+            var rows = _mapRows.ToArray();
+            int top = lvMonster.TopItem?.Index ?? 0;
+            int selected = lvMonster.SelectedIndices.Count > 0 ? lvMonster.SelectedIndices[0] : -1;
+            lvMonster.BeginUpdate();
+            try { lvMonster.Items.Clear(); lvMonster.Items.AddRange(rows); }
+            finally { lvMonster.EndUpdate(); }
+            RestoreMonsterListView(top, selected);
+        }));
+    }
+
+    private void RestoreMonsterListView(int topIndex, int selectedIndex)
+    {
         if (lvMonster.Items.Count > 0)
         {
-            if (topIndex < lvMonster.Items.Count)
+            // A detached/cleared native TopItem can report Index == -1 while spawns change.
+            if (topIndex >= 0 && topIndex < lvMonster.Items.Count)
                 lvMonster.TopItem = lvMonster.Items[topIndex];
 
             if (selectedIndex >= 0 && selectedIndex < lvMonster.Items.Count)
@@ -535,12 +577,17 @@ public partial class Main : DoubleBufferedControl
 
     private Image LoadSectorImage(string sectorImgName)
     {
+        if (Game.MediaPk2 == null) return new Bitmap(SectorSize, SectorSize);
         if (_cachedImages.ContainsKey(sectorImgName))
+        {
+            _hasMapData = true;
             return (Image)_cachedImages[sectorImgName].Clone();
+        }
 
         if (Game.MediaPk2.FileExists(sectorImgName) && Game.MediaPk2.TryGetFile(sectorImgName, out var file))
         {
             var img = file.ToImage();
+            _hasMapData = true;
             _cachedImages.Add(sectorImgName, img);
 
             return (Image)img.Clone();
@@ -554,25 +601,7 @@ public partial class Main : DoubleBufferedControl
     /// </summary>
     private void RedrawMap()
     {
-        var size = mapCanvas.ClientSize;
-
-        if (
-            bufferedGraphicsContext.MaximumBuffer.Width < size.Width
-            || bufferedGraphicsContext.MaximumBuffer.Height < size.Height
-        )
-        {
-            bufferedGraphicsContext.MaximumBuffer = new Size(size.Width + 1, size.Height + 1);
-        }
-
-        if (
-            bufferedGraphics == null
-            || bufferedGraphics.Graphics.VisibleClipBounds.Width != size.Width
-            || bufferedGraphics.Graphics.VisibleClipBounds.Height != size.Height
-        )
-        {
-            bufferedGraphics?.Dispose();
-            bufferedGraphics = bufferedGraphicsContext.Allocate(mapCanvas.CreateGraphics(), mapCanvas.ClientRectangle);
-        }
+        if (Game.Player?.Movement == null || Game.MediaPk2 == null || IsDisposed) return;
 
         // Set layer path & sectors
         var p = Game.Player.Movement.Source;
@@ -586,20 +615,19 @@ public partial class Main : DoubleBufferedControl
             tempY = p.GetSectorFromOffset(p.YOffset);
         }
 
-        if (tempX == _currentXSec && tempY == _currentYSec)
+        if (_hasMapData && _currentSectorGraphic != null && tempX == _currentXSec && tempY == _currentYSec)
             return;
 
         _currentXSec = tempX;
         _currentYSec = tempY;
 
-        if (_cachedImages.Count >= 25)
-            _cachedImages.Clear();
+        if (_cachedImages.Count >= 25) ClearMapImages();
 
         try
         {
-            _currentSectorGraphic = new Bitmap(SectorSize * 3, SectorSize * 3, PixelFormat.Format32bppArgb);
-
-            using var gfx = Graphics.FromImage(_currentSectorGraphic);
+            _hasMapData = false;
+            using var nextSector = new Bitmap(SectorSize * 3, SectorSize * 3, PixelFormat.Format32bppArgb);
+            using var gfx = Graphics.FromImage(nextSector);
             gfx.InterpolationMode = InterpolationMode.Bicubic;
 
             var floorName = string.Empty;
@@ -646,10 +674,15 @@ public partial class Main : DoubleBufferedControl
                     }
                 }
             }
+            _currentSectorGraphic?.Dispose();
+            _currentSectorGraphic = (Image)nextSector.Clone();
         }
         catch (Exception e)
         {
-            Log.Warn($"Error in minimap: {e.Message}");
+            _hasMapData = false;
+            _currentSectorGraphic?.Dispose();
+            _currentSectorGraphic = null;
+            ReportMapError(e);
         }
     }
 
@@ -730,23 +763,7 @@ public partial class Main : DoubleBufferedControl
                 _navMeshRenderer?.Update(playerTransform);
         }
 
-        bufferedGraphics.Graphics.Clear(Color.Black);
         RedrawMap();
-        DrawObjects(bufferedGraphics.Graphics);
-
-        using var font = new Font(Font, FontStyle.Bold);
-
-        var text = Game.Player.Position.ToString();
-        var measuredText = bufferedGraphics.Graphics.MeasureString(text, font);
-
-        var x = mapCanvas.Width - measuredText.Width;
-
-        bufferedGraphics.Graphics.DrawString(_regionName, font, Brushes.Black, 12, 7);
-        bufferedGraphics.Graphics.DrawString(_regionName, font, Brushes.White, 10, 5);
-
-        bufferedGraphics.Graphics.DrawString(text, font, Brushes.Black, x - 8, 21 - measuredText.Height / 2);
-        bufferedGraphics.Graphics.DrawString(text, font, Brushes.White, x - 10, 20 - measuredText.Height / 2);
-
         mapCanvas.Invalidate();
     }
 
@@ -801,7 +818,25 @@ public partial class Main : DoubleBufferedControl
 
     private void tabMinimap_Paint(object sender, PaintEventArgs e)
     {
-        bufferedGraphics.Render();
+        var graphics = e.Graphics; // Owned by this paint cycle; never cache or dispose it.
+        graphics.Clear(Color.Black);
+        if (Kernel.OfflineMode || !Game.Ready || Game.Player?.Movement == null || Game.MediaPk2 == null || !_hasMapData || _currentSectorGraphic == null)
+        {
+            var text = LanguageManager.GetLangBySpecificKey("TNBot.Map", "MapUnavailable", "Map unavailable — no active character or map data.");
+            TextRenderer.DrawText(graphics, text, Font, mapCanvas.ClientRectangle, Color.Silver,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+            return;
+        }
+        try
+        {
+            DrawObjects(graphics);
+            using var font = new Font(Font, FontStyle.Bold);
+            graphics.DrawString(_regionName ?? string.Empty, font, Brushes.White, 10, 5);
+            var text = Game.Player.Position.ToString();
+            var width = graphics.MeasureString(text, font).Width;
+            graphics.DrawString(text, font, Brushes.White, Math.Max(0, mapCanvas.Width - width - 10), 20);
+        }
+        catch (Exception error) { ReportMapError(error); }
     }
 
     /// <summary>

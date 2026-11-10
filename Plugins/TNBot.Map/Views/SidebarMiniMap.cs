@@ -79,7 +79,7 @@ internal sealed class SidebarMiniMap : DoubleBufferedControl
 
         if (!Game.Ready || Game.Player == null)
         {
-            DrawCenteredMessage(e.Graphics, "Chưa kết nối nhân vật");
+            DrawCenteredMessage(e.Graphics, LanguageManager.GetLangBySpecificKey("TNBot.Map", "NotConnected", "Character is not connected"));
             return;
         }
 

@@ -54,6 +54,7 @@ internal class CommandsBundle
     {
         try
         {
+            Log.Notify("[Return] reason=PartyCommand.");
             Game.Player.UseReturnScroll();
         }
         catch (Exception e)

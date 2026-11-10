@@ -88,7 +88,7 @@ public static class Serverlist
     /// <returns></returns>
     public static Server GetServerByName(string name)
     {
-        return Servers.FirstOrDefault(s => s.Name.ToLower() == name.ToLower());
+        return string.IsNullOrWhiteSpace(name) ? null : Servers?.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

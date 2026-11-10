@@ -1,5 +1,6 @@
 ﻿using TNBot.Core.Network;
 using TNBot.General.Components;
+using TNBot.Core.Components;
 
 namespace TNBot.General.PacketHandler;
 
@@ -27,6 +28,7 @@ internal class CaptchaDataResponse : IPacketHandler
     /// <param name="packet">The packet.</param>
     public void Invoke(Packet packet)
     {
-        AutoLogin.SendStaticCaptcha();
+        LoginRecovery.Fail(LoginFailure.VerificationRequired);
+        // The challenge remains in the official client for the user; no retry or automatic solver.
     }
 }

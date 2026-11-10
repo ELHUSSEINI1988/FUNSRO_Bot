@@ -20,68 +20,62 @@ internal static class AutoLogin
     /// <summary>
     ///     Is the auto login pending <c>true</c> otherwise; <c>false</c>
     /// </summary>
-    public static bool Pending;
+    public static volatile bool Pending;
 
     public static CancellationTokenSource? Cts { get; private set; }
 
     /// <summary>
     ///     Is the auto login handling <c>true</c> otherwise; <c>false</c>
     /// </summary>
-    private static bool _busy;
+    private static int _busy;
+
+    internal static void CancelPending()
+    {
+        try { Cts?.Cancel(); } catch (ObjectDisposedException) { }
+        Pending = false;
+    }
 
     /// <summary>
     ///     Does the automatic login.
     /// </summary>
     public static async void Handle()
     {
-        if (Pending)
-            return;
-
-        if (_busy)
-            return;
-
-        Log.StatusLang("WaitingUser");
-
-        _busy = true;
-
         if (!GlobalConfig.Get<bool>("TNBot.General.EnableAutomatedLogin"))
         {
-            _busy = false;
+            Log.StatusLang("WaitingUser");
             return;
         }
-
+        if (Kernel.OfflineMode || Game.Ready || Pending || Interlocked.CompareExchange(ref _busy, 1, 0) != 0) return;
+        var generation = LoginRecovery.Generation;
+        var proxy = Kernel.Proxy;
+        var connection = proxy?.Server;
+        CancellationTokenSource delaySource = null;
+        try
+        {
+        if (!LoginRecovery.Current(generation)) return;
         var selectedAccount = Accounts.SavedAccounts?.Find(p =>
             p.Username == GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername")
         );
         if (selectedAccount == null)
         {
-            _busy = false;
             Log.WarnLang("NoHaveAccountForAutoLogin");
-            await Task.Delay(5000);
-            ClientlessManager.RequestServerList();
+            LoginRecovery.Fail(LoginFailure.InvalidCredentials);
             return;
         }
 
         var server = Serverlist.GetServerByName(selectedAccount.Servername);
-        if (server == null && Serverlist.Servers != null)
+        if (server == null)
         {
             Log.NotifyLang("ServerNotFound", selectedAccount.Servername);
-
-            server = Serverlist.Servers.First();
-
-            Log.NotifyLang("SelectedFirstServer", server.Name);
+            LoginRecovery.Fail(LoginFailure.GatewayUnavailable);
+            return;
         }
 
         // is server check [Lazy :)]
         if (!server.Status)
         {
-            _busy = false;
-
             Log.NotifyLang("ServerCheck");
-
-            await Task.Delay(5000);
-            ClientlessManager.RequestServerList();
-
+            LoginRecovery.Fail(LoginFailure.Maintenance);
             return;
         }
 
@@ -89,27 +83,24 @@ internal static class AutoLogin
         //It is possible to cancel in case of manual login to the server
         if (GlobalConfig.Get("TNBot.General.EnableLoginDelay", false))
         {
-            var delay = GlobalConfig.Get("TNBot.General.LoginDelay", 10) * 1000;
-            Cts = new CancellationTokenSource();
-
-            try
-            {
-                await Task.Delay(delay, Cts.Token);
-            }
-            catch (TaskCanceledException)
-            {
-                _busy = false;
-                Log.Debug("Manual login has been detected. AutoLogin is cancelled this time!");
-                return;
-            }
-            finally
-            {
-                Cts.Dispose();
-                Cts = null;
-            }
+            var delay = Math.Clamp(GlobalConfig.Get("TNBot.General.LoginDelay", 10), 0, 600) * 1000;
+            if (!LoginRecovery.Policy.DelayAuthentication(generation, delay, Environment.TickCount64)) return;
+            LoginRecovery.Publish();
+            delaySource = CancellationTokenSource.CreateLinkedTokenSource(LoginRecovery.Token);
+            Cts = delaySource;
+            await Task.Delay(delay, delaySource.Token);
         }
-
-        SendLoginRequest(selectedAccount, server);
+        if (!LoginRecovery.Current(generation) || Game.Ready || !GlobalConfig.Get<bool>("TNBot.General.EnableAutomatedLogin")) return;
+        SendLoginRequest(selectedAccount, server, generation, proxy, connection);
+        }
+        catch (OperationCanceledException) { Log.Debug("[Login] Pending authentication cancelled; no automatic resend."); }
+        catch (Exception ex) { Log.Warn("[Login] Initialization failed: " + ex.GetType().Name); if (LoginRecovery.Current(generation)) LoginRecovery.Fail(LoginFailure.InitializationTimeout); }
+        finally
+        {
+            if (ReferenceEquals(Cts, delaySource)) Cts = null;
+            delaySource?.Dispose();
+            Interlocked.Exchange(ref _busy, 0);
+        }
     }
 
     /// <summary>
@@ -117,6 +108,7 @@ internal static class AutoLogin
     /// </summary>
     internal static void SendSecondaryPassword()
     {
+        if (!LoginRecovery.Current(LoginRecovery.Generation) || !LoginRecovery.Policy.AuthenticationSubmitted) return;
         if (Accounts.Joined == null)
             return;
 
@@ -150,11 +142,12 @@ internal static class AutoLogin
     /// </summary>
     /// <param name="account">The account.</param>
     /// <param name="server">The server.</param>
-    private static void SendLoginRequest(Account account, Server server)
+    private static void SendLoginRequest(Account account, Server server, long generation, Proxy proxy, TNBot.Core.Network.Server connection)
     {
+        if (!LoginRecovery.Current(generation) || !LoginRecovery.Policy.TrySubmitAuthentication(generation, Environment.TickCount64)) return;
         if (Kernel.OfflineMode || !Kernel.TryBeginLoginAttempt())
         {
-            _busy = false;
+            LoginRecovery.Fail(LoginFailure.SingleAttemptLimit);
             Log.Warn("[FunSRO] Automated login blocked by offline/single-attempt policy.");
             return;
         }
@@ -199,12 +192,11 @@ internal static class AutoLogin
         if (opcode == 0x610A)
             loginPacket.WriteByte(account.Channel);
 
-        PacketManager.SendPacket(loginPacket, PacketDestination.Server);
-
         Accounts.Joined = account;
         Serverlist.Joining = server;
-
-        _busy = false;
+        LoginRecovery.Publish();
+        if (LoginRecovery.Current(generation) && !Game.Ready && !PacketManager.SendIfCurrent(loginPacket, proxy, connection))
+            LoginRecovery.Fail(LoginFailure.NetworkFailure);
     }
 
     /// <summary>
@@ -240,7 +232,7 @@ internal static class AutoLogin
         var captcha = GlobalConfig.Get<string>("TNBot.General.StaticCaptcha");
         captcha ??= string.Empty;
 
-        Log.NotifyLang("EnteringCaptcha", captcha);
+        Log.Notify("[Login] Verification response submitted; content omitted.");
 
         var packet = new Packet(0x6323);
         packet.WriteString(captcha);
@@ -262,6 +254,8 @@ internal static class AutoLogin
         }
         if (!GlobalConfig.Get<bool>("TNBot.General.EnableAutomatedLogin"))
             return;
+
+        if (!LoginRecovery.ClaimCharacter()) return;
 
         var packet = new Packet(0x7001);
         packet.WriteString(character);

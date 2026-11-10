@@ -1,4 +1,4 @@
-﻿using System.Windows.Forms;
+using System.Windows.Forms;
 using TNBot.Core;
 using TNBot.Core.Components;
 using TNBot.Core.Plugins;
@@ -48,6 +48,7 @@ public class Bootstrap : IPlugin
     public void Translate()
     {
         LanguageManager.Translate(View, Kernel.Language);
+        ((Views.Main)View).RefreshLocalization();
     }
 
     /// <inheritdoc />

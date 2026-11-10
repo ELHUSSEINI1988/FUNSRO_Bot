@@ -1,5 +1,7 @@
 ﻿using TNBot.Core;
 using TNBot.Core.Network;
+using TNBot.Core.Components;
+using TNBot.General.Components;
 
 namespace TNBot.General.PacketHandler;
 
@@ -33,6 +35,7 @@ internal class AgentLoginResponse : IPacketHandler
 
         if (flag == 0x01)
         {
+            LoginRecovery.Advance(LoginStage.WaitingForCharacter);
             if (!Game.Clientless)
                 return;
 
@@ -44,6 +47,7 @@ internal class AgentLoginResponse : IPacketHandler
         }
 
         var code = packet.ReadByte();
+        LoginRecovery.Fail(LoginFailure.AuthenticationRejected);
 
         switch (code)
         {

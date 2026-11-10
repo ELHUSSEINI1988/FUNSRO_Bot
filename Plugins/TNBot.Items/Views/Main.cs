@@ -56,7 +56,7 @@ public partial class Main : DoubleBufferedControl
     {
         _vipMallView = new VipMallView { Dock = DockStyle.Fill };
 
-        var tab = new TabPage("Item Mall");
+        var tab = new TabPage("Item Mall") { Name = "tabItemMall" };
         tab.Controls.Add(_vipMallView);
 
         tabMain.TabPages.Add(tab);
@@ -70,6 +70,7 @@ public partial class Main : DoubleBufferedControl
     {
         EventManager.SubscribeEvent("OnLoadGameData", OnLoadGameData);
         EventManager.SubscribeEvent("OnEnterGame", LoadSettings);
+        EventManager.SubscribeEvent("OnLoadCharacter", LoadSettings);
     }
 
     /// <summary>
@@ -249,6 +250,7 @@ public partial class Main : DoubleBufferedControl
     {
         listShoppingList.BeginUpdate();
         listShoppingList.Items.Clear();
+        ShoppingManager.ShoppingList.Clear();
 
         foreach (ListViewGroup group in listShoppingList.Groups)
         {
@@ -969,3 +971,4 @@ public partial class Main : DoubleBufferedControl
     }
     #endregion Pickup
 }
+

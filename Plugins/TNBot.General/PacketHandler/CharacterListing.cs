@@ -38,9 +38,12 @@ internal class CharacterListing : IPacketHandler
             return;
 
         if (result != 1)
+        {
+            LoginRecovery.Fail(LoginFailure.CharacterSelectionFailed);
             return;
+        }
 
-        Log.StatusLang("WaitingUserForSelectCharacter");
+        LoginRecovery.Advance(LoginStage.WaitingForCharacter);
 
         var charCount = packet.ReadByte();
 
@@ -116,6 +119,7 @@ internal class CharacterListing : IPacketHandler
         if (selectedAccount == null)
             return;
 
+        lobbyCharacters = lobbyCharacters.Where(p => !string.IsNullOrWhiteSpace(p.name)).ToArray();
         selectedAccount.Characters = lobbyCharacters.Select(p => p.name).ToList();
 
         EventManager.FireEvent("OnCharacterListReceived");
@@ -132,9 +136,10 @@ internal class CharacterListing : IPacketHandler
             || !lobbyCharacters.Any(p => p.name == selectedAccount.SelectedCharacter)
         )
         {
-            if (charCount == 0)
+            if (lobbyCharacters.Length == 0 || !GlobalConfig.Get<bool>("TNBot.General.CharacterAutoSelect"))
             {
-                Log.Warn("There are no characters on this account!");
+                Log.Warn("[Login] Selected character unavailable; explicit character selection required.");
+                LoginRecovery.Fail(LoginFailure.CharacterSelectionFailed);
                 return;
             }
 
@@ -149,6 +154,7 @@ internal class CharacterListing : IPacketHandler
             else
             {
                 Log.StatusLang("SelectYourCharacterManually");
+                LoginRecovery.Fail(LoginFailure.CharacterSelectionFailed);
                 return;
             }
         }

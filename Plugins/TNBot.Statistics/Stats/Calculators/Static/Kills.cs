@@ -41,7 +41,7 @@ internal class Kills : IStatisticCalculator
     /// <inheritdoc />
     public void Initialize()
     {
-        EventManager.SubscribeEvent("OnKillEnemy", OnKillEnemy);
+        EventManager.SubscribeEvent("OnTargetDefeated", new System.Action<uint>(_ => OnKillEnemy()));
     }
 
     private void OnKillEnemy()
@@ -49,6 +49,6 @@ internal class Kills : IStatisticCalculator
         if (!CalculatorRegistry.IsCollecting)
             return;
 
-        _lastTickValue++;
+        System.Threading.Interlocked.Increment(ref _lastTickValue);
     }
 }

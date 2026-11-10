@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using TNBot.Core;
 using TNBot.Core.Event;
@@ -9,6 +9,9 @@ internal class UseItemAtTrainplaceSubscriber
 {
     private static readonly List<string> _blacklistedItems = new();
     private static long _lastTick;
+    private static int _busy;
+    private static object _itemUseOwner;
+    private static long _nextItemUseTick;
 
     public static void SubscribeEvents()
     {
@@ -17,11 +20,22 @@ internal class UseItemAtTrainplaceSubscriber
 
     private static void OnTick()
     {
-        //Retry blacklisted items after 5 minutes
-        if (TimeSpan.FromMilliseconds(Kernel.TickCount - _lastTick).Minutes >= 5)
-            _blacklistedItems.Clear();
+        if (System.Threading.Interlocked.CompareExchange(ref _busy, 1, 0) != 0) return;
+        try { UseConfiguredItems(); }
+        finally { System.Threading.Volatile.Write(ref _busy, 0); }
+    }
 
-        _lastTick = Kernel.TickCount;
+    private static void UseConfiguredItems()
+    {
+        if (!Game.Ready || Game.Player == null || Kernel.Bot?.Running != true) return;
+        var player = Game.Player; var server = Kernel.Proxy?.Server;
+        if (!ReferenceEquals(_itemUseOwner, server))
+        { _itemUseOwner = server; _nextItemUseTick = 0; }
+        if (Environment.TickCount64 < _nextItemUseTick) return;
+        var cancellation = Kernel.Bot.TokenSource?.Token ?? default;
+        //Retry blacklisted items after 5 minutes
+        if (Environment.TickCount64 - _lastTick >= 300000)
+        { _blacklistedItems.Clear(); _lastTick = Environment.TickCount64; }
 
         if (!Kernel.Bot.Running || Kernel.Bot.Botbase.Area.Position.Region == 0)
             return;
@@ -34,6 +48,9 @@ internal class UseItemAtTrainplaceSubscriber
 
         foreach (var item in itemsToUse)
         {
+            if (!Game.Ready || Kernel.Bot?.Running != true || !ReferenceEquals(player, Game.Player)
+                || !ReferenceEquals(server, Kernel.Proxy?.Server) || player.InAction
+                || TNBot.Core.Components.ItemUseEvidence.HasPending(server)) return;
             if (_blacklistedItems.Contains(item))
                 continue;
 
@@ -41,13 +58,28 @@ internal class UseItemAtTrainplaceSubscriber
             if (invItem == null)
                 continue;
 
+            var nativeSkill = invItem.GetRefSkill();
+            var lastResponse = TNBot.Core.Components.ItemUseEvidence.LastResponseTick(server);
+            if (nativeSkill != null && Environment.TickCount64 - lastResponse < Math.Max(0, nativeSkill.Action_ReuseDelay)) return;
             if (invItem.ItemSkillInUse)
                 continue;
 
             Log.Notify($"Use [{invItem.Record.GetRealName()}] at training place");
 
-            if (invItem.Use())
-                continue;
+            if (invItem.Use(cancellation))
+            {
+                // An item ACK is not permission to cast the next scroll in the same tick.
+                // Respect the native skill reuse interval; do not guess a fixed sleep.
+                var skill = invItem.GetRefSkill();
+                var interval = skill == null ? 0L : Math.Max((long)skill.Action_ReuseDelay,
+                    (long)skill.Action_PreparingTime + skill.Action_CastingTime + skill.Action_ActionDuration);
+                _nextItemUseTick = Environment.TickCount64 + Math.Max(0L, interval);
+                Log.Debug($"[TrainingItems] Accepted slot={invItem.Slot}; nativeReuseMs={interval}; next item deferred to a later tick.");
+                return;
+            }
+
+            // A competing/native unknown use is deferred, not falsely blacklisted or retried.
+            if (TNBot.Core.Components.ItemUseEvidence.HasPending(server)) return;
 
             //e.g. overlapping with another buff
             _blacklistedItems.Add(invItem.Record.CodeName);
@@ -55,6 +87,7 @@ internal class UseItemAtTrainplaceSubscriber
             Log.Warn(
                 $"Can not use item [{invItem.Record.GetRealName()}] at training place. Blacklisting it for 5 minutes before next try."
             );
+            return; // One terminal rejection per tick; do not burst through all configured scrolls.
         }
     }
 }

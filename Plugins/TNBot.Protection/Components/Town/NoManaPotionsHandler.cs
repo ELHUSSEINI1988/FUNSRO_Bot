@@ -42,6 +42,7 @@ public class NoManaPotionsHandler : AbstractTownHandler
 
     private static void CheckForMpPotions()
     {
+        if (!Game.Ready || Game.Player == null) return;
         if (!PlayerConfig.Get<bool>("TNBot.Protection.checkNoMPPotions"))
             return;
 
@@ -52,10 +53,8 @@ public class NoManaPotionsHandler : AbstractTownHandler
             return;
 
         var typeIdFilter = new TypeIdFilter(3, 3, 1, 2);
-        if (
-            Game.Player.Inventory.GetSumAmount(typeIdFilter)
-            > PlayerConfig.Get<int>("TNBot.Protection.numMPPotionsLeft")
-        )
+        if (!TownReturnConditions.LowPotions(Game.Ready, Kernel.Bot.Running, true, true, false,
+            Game.Player.Inventory.GetSumAmount(typeIdFilter), PlayerConfig.Get<int>("TNBot.Protection.numMPPotionsLeft")))
             return;
 
 #if !LITE

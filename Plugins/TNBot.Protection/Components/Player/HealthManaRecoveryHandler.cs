@@ -64,6 +64,9 @@ public class HealthManaRecoveryHandler
     /// </summary>
     private static void OnTick()
     {
+        // Bounded trials authorize gameplay only while the user-started bot is running.
+        if (PlayerConfig.Get("FunSRO.Training.BoundedTrial", false) && !Kernel.Bot.Running)
+            return;
         OnUpdateHP();
         OnUpdateMP();
     }

@@ -1,5 +1,7 @@
 using System;
 using System.ComponentModel;
+using System.Drawing;
+using TNBot.Core.Components;
 using System.Linq;
 using System.Timers;
 using System.Windows.Forms;
@@ -25,6 +27,48 @@ public partial class Main : DoubleBufferedControl
     public Main()
     {
         InitializeComponent();
+        lvStatistics.SizeChanged += (_, _) => ResizeColumns();
+    }
+
+    // Refresh dynamic text without replacing controls, changing checks or resetting counters.
+    public void RefreshLocalization()
+    {
+        foreach (var calculator in CalculatorRegistry.Calculators)
+        {
+            var check = panelLiveFilters.Controls[calculator.Name] ?? panelStaticFilters.Controls[calculator.Name];
+            if (check == null) continue;
+            check.Text = calculator.Label;
+            check.AccessibleName = calculator.Label;
+            check.RightToLeft = RightToLeft; // SDUI keeps geometry stable; text follows selected language.
+        }
+        panelLiveFilters.Text = LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "Tracking.Rates", "Rates");
+        panelStaticFilters.Text = LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "Tracking.Totals", "Tracking");
+        splitContainer1.Panel1.AutoScroll = true;
+        int line = Math.Max(30, (int)Math.Ceiling(Font.Height * 1.8));
+        foreach (var check in panelLiveFilters.Controls.OfType<CheckBox>().Concat(panelStaticFilters.Controls.OfType<CheckBox>()))
+            check.Height = line;
+        panelLiveFilters.Height = panelLiveFilters.Controls.Count * line + 36;
+        panelStaticFilters.Height = panelStaticFilters.Controls.Count * line + 36;
+        foreach (ListViewItem item in lvStatistics.Items)
+            if (item.Tag is IStatisticCalculator calculator) item.Text = calculator.Label;
+        if (lvStatistics.Columns.Count == 2)
+        {
+            lvStatistics.Columns[0].Text = LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "Columns.Name", "Name");
+            lvStatistics.Columns[1].Text = LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "Columns.Value", "Value");
+            ResizeColumns();
+        }
+        foreach (ListViewGroup group in lvStatistics.Groups)
+            group.Header = LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "Groups." + group.Name, group.Name);
+        resetToolStripMenuItem.Text = LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "Reset", "Reset");
+    }
+
+    private void ResizeColumns()
+    {
+        if (lvStatistics.Columns.Count < 2) return;
+        int longest = CalculatorRegistry.Calculators?.Max(c => TextRenderer.MeasureText(c.Label, lvStatistics.Font).Width) ?? 200;
+        int nameWidth = Math.Max(longest + 24, Math.Max(230, lvStatistics.ClientSize.Width - 145));
+        if (lvStatistics.Columns[0].Width != nameWidth) lvStatistics.Columns[0].Width = nameWidth;
+        if (lvStatistics.Columns[1].Width != 125) lvStatistics.Columns[1].Width = 125;
     }
 
     /// <summary>
@@ -67,6 +111,9 @@ public partial class Main : DoubleBufferedControl
                 var checkBox = new CheckBox
                 {
                     Dock = DockStyle.Top,
+                    AutoSize = false,
+                    Height = 30,
+                    TextAlign = ContentAlignment.MiddleLeft,
                     Text = calculator.Label,
                     Name = calculator.Name,
                 };
@@ -188,7 +235,7 @@ public partial class Main : DoubleBufferedControl
     {
         if (Kernel.Bot.Running)
         {
-            Game.ShowNotification("[Thống kê] Dừng bot trước khi reset.");
+            Game.ShowNotification(LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "StopBeforeReset", "Stop Training before resetting statistics."));
             return;
         }
 
@@ -201,7 +248,7 @@ public partial class Main : DoubleBufferedControl
     {
         if (Kernel.Bot.Running)
         {
-            Game.ShowNotification("[Thống kê] Dừng bot trước khi reset.");
+            Game.ShowNotification(LanguageManager.GetLangBySpecificKey("TNBot.Statistics", "StopBeforeReset", "Stop Training before resetting statistics."));
             return;
         }
 
@@ -231,5 +278,6 @@ public partial class Main : DoubleBufferedControl
         UpdateStatistics();
         btnReset.Enabled = !Kernel.Bot.Running;
         _initialReset = false;
+        RefreshLocalization();
     }
 }

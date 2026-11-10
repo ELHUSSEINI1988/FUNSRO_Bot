@@ -27,10 +27,10 @@ internal static class DropItemTracker
         => Interlocked.Exchange(ref Counters[(int)category], 0L);
 
     private static void OnPickupItem(InventoryItem item)
-        => Track(item, "nhân vật/pet nhặt");
+        => Track(item, TNBot.Core.Components.LanguageManager.Text("Drop.Source", "character/pet pickup"));
 
     private static void OnPartyPickItem(InventoryItem item)
-        => Track(item, "party chia");
+        => Track(item, TNBot.Core.Components.LanguageManager.Text("Drop.Party", "party distribution"));
 
     private static void Track(InventoryItem item, string source)
     {
@@ -39,9 +39,9 @@ internal static class DropItemTracker
 
         Interlocked.Increment(ref Counters[(int)category]);
 
-        var playerName = Game.Player?.Name ?? "Không rõ";
+        var playerName = Game.Player?.Name ?? TNBot.Core.Components.LanguageManager.Text("Drop.Unknown", "Unknown");
         var realName = item.Record.GetRealName(true);
-        Log.Debug($"[Thống kê drop] {playerName} nhận [{realName}] | Loại: {GetCategoryName(category)} | Nguồn: {source}.");
+        Log.Debug(string.Format(TNBot.Core.Components.LanguageManager.Text("Drop.Log", "[Loot] {0} received [{1}]; category: {2}; source: {3}."), playerName, realName, GetCategoryName(category), source));
     }
 
     private static bool TryGetCategory(InventoryItem item, out DropItemCategory category)
@@ -86,12 +86,12 @@ internal static class DropItemTracker
     private static string GetCategoryName(DropItemCategory category)
         => category switch
         {
-            DropItemCategory.Tablet => "Tấm lót",
-            DropItemCategory.Elixir => "Luyện kim dược",
-            DropItemCategory.Weapon => "Vũ khí",
-            DropItemCategory.Shield => "Khiên",
-            DropItemCategory.Armor => "Giáp",
-            DropItemCategory.Accessory => "Trang sức",
-            _ => "Khác",
+            DropItemCategory.Tablet => TNBot.Core.Components.LanguageManager.Text("Drop.Tablet", "Alchemy tablet"),
+            DropItemCategory.Elixir => TNBot.Core.Components.LanguageManager.Text("Drop.Elixir", "Enhancement elixir"),
+            DropItemCategory.Weapon => TNBot.Core.Components.LanguageManager.Text("Drop.Weapon", "Weapon"),
+            DropItemCategory.Shield => TNBot.Core.Components.LanguageManager.Text("Drop.Shield", "Shield"),
+            DropItemCategory.Armor => TNBot.Core.Components.LanguageManager.Text("Drop.Armor", "Armor"),
+            DropItemCategory.Accessory => TNBot.Core.Components.LanguageManager.Text("Drop.Accessory", "Accessory"),
+            _ => TNBot.Core.Components.LanguageManager.Text("Drop.Other", "Other"),
         };
 }

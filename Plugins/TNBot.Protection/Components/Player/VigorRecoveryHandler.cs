@@ -1,4 +1,4 @@
-﻿using TNBot.Core;
+using TNBot.Core;
 using TNBot.Core.Event;
 using TNBot.Core.Objects;
 
@@ -28,6 +28,8 @@ internal class VigorRecoveryHandler
     /// <exception cref="System.NotImplementedException"></exception>
     private static void OnUpdateHPMP()
     {
+        if (PlayerConfig.Get("FunSRO.Training.BoundedTrial", false) && !Kernel.Bot.Running)
+            return;
         if ((Game.Player.BadEffect & BadEffect.Zombie) == BadEffect.Zombie)
             return;
 

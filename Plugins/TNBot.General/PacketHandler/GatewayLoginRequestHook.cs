@@ -12,6 +12,9 @@ namespace TNBot.General.PacketHandler
         public Packet ReplacePacket(Packet packet)
         {
             AutoLogin.Cts?.Cancel();
+            if (LoginRecovery.Current(LoginRecovery.Generation))
+                LoginRecovery.Policy.TrySubmitAuthentication(LoginRecovery.Generation, System.Environment.TickCount64);
+            LoginRecovery.Publish();
             return packet;
         }
     }
