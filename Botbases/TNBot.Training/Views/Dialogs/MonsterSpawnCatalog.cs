@@ -60,7 +60,7 @@ internal static class MonsterSpawnCatalog
         }
         catch (Exception ex)
         {
-            Log.Warn("[Tự tìm đường] Không đọc được danh mục spawn: " + ex.Message);
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnCatalog.83e05326b8", "[Routing] Cannot read spawn catalog: ") + ex.Message);
         }
 
         return entries.OrderBy(entry => entry.DisplayName).ThenBy(entry => entry.Camp).ToList();

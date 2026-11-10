@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -24,6 +24,9 @@ public partial class Main : DoubleBufferedControl
 
     private bool _settingsLoaded;
     private CheckBox checkAutoRoute;
+    private CheckBox checkAllowNpcTeleports;
+    private System.Windows.Forms.NumericUpDown npcTeleportBudget;
+    private ToolStripLabel _npcTeleportBudgetCaption;
     private CheckBox checkSkipTownNpcs;
     private ComboBox comboReverseDestination;
     private SDUI.Controls.Button _buttonSelectAreaByMonster;
@@ -37,6 +40,16 @@ public partial class Main : DoubleBufferedControl
     {
         InitializeComponent();
         InitializeReturnOptions();
+        if (GlobalConfig.Get("FunSRO.Diagnostics.EnableExpBaseTrial", false))
+        {
+        var trialButton = new SDUI.Controls.Button
+        {
+            Name = "prepareExpBaseTrial", Text = "Prepare ExpBase: 45s / 3 kills",
+            Location = new System.Drawing.Point(210, 20), Size = new System.Drawing.Size(245, 28),
+        };
+        trialButton.Click += (_, _) => Log.Notify("[FunSRO.Trial] " + TrainingTrialGuard.Prepare());
+        groupBoxAdvanced.Controls.Add(trialButton);
+        }
         SubscribeEvents();
 
         lvAvoidance.Items[0].Tag = MonsterRarity.General;
@@ -51,15 +64,59 @@ public partial class Main : DoubleBufferedControl
         lvAvoidance.Items[9].Tag = MonsterRarity.Event;
     }
 
+    private int Dpi(int logicalPixels) => LogicalToDeviceUnits(logicalPixels);
+    private System.Drawing.Point DpiPoint(int x, int y) => new(Dpi(x), Dpi(y));
+    private System.Drawing.Size DpiSize(int width, int height) => new(Dpi(width), Dpi(height));
+
+    protected override void OnDpiChangedAfterParent(EventArgs e)
+    {
+        base.OnDpiChangedAfterParent(e);
+        RefreshLocalization();
+    }
+
+    public void RefreshLocalization()
+    {
+        if (comboReverseDestination == null || _buttonSelectAreaByMonster == null) return;
+        // InitializeComponent scales designer controls; runtime additions must use the same DPI.
+        groupBoxWalkback.Size = DpiSize(478, 178);
+        groupBoxBerserk.Location = DpiPoint(262, 202);
+        groupBoxAdvanced.Location = DpiPoint(262, 358);
+        var options = groupBoxWalkback.Controls["returnOptions"];
+        if (options != null)
+        {
+            options.Location = DpiPoint(18, 78);
+            options.Size = DpiSize(442, 64);
+        }
+        comboReverseDestination.Location = DpiPoint(18, 148);
+        comboReverseDestination.Width = Dpi(220);
+        var fields = new Control[] { txtXCoord, txtYCoord, txtRegion, txtRadius };
+        var captions = new System.Windows.Forms.Label[] { label1, label2, label8, label3 };
+        int left = Math.Max(Dpi(73), captions.Max(c => c.GetPreferredSize(System.Drawing.Size.Empty).Width) + Dpi(18));
+        for (int i = 0; i < fields.Length; i++)
+        {
+            fields[i].Left = left;
+            captions[i].Left = Math.Max(Dpi(4), left - captions[i].Width - Dpi(6));
+        }
+        label4.Top = Math.Max(Dpi(22), txtWalkscript.Top - label4.Height - Dpi(4));
+        label7.Left = numBerzerkMonsterAmount.Right + Dpi(6);
+        btnGetCurrent.Width = Dpi(83);
+        buttonSelectTrainingArea.Left = btnGetCurrent.Right + Dpi(5);
+        _buttonSelectAreaByMonster.Width = Dpi(24);
+        _buttonSelectAreaByMonster.Left = buttonSelectTrainingArea.Right + Dpi(5);
+        checkAllowNpcTeleports.Text=LanguageManager.GetLangBySpecificKey("TNBot.Training","Navigation.AllowNpcTeleports","Allow NPC teleport");
+        _npcTeleportBudgetCaption.Text=LanguageManager.GetLangBySpecificKey("TNBot.Training","Navigation.FeeLimit","Fee limit (gold)");
+        comboReverseDestination.Refresh();
+    }
+
     /// <summary>
     ///     Adds the auto-route / skip-town / reverse-destination controls to the walkback group.
     ///     They are created in code so the designer file stays untouched.
     /// </summary>
     private void InitializeReturnOptions()
     {
-        groupBoxWalkback.Size = new System.Drawing.Size(478, 156);
-        groupBoxBerserk.Location = new System.Drawing.Point(262, 180);
-        groupBoxAdvanced.Location = new System.Drawing.Point(262, 336);
+        groupBoxWalkback.Size = DpiSize(478, 178);
+        groupBoxBerserk.Location = DpiPoint(262, 202);
+        groupBoxAdvanced.Location = DpiPoint(262, 358);
 
         checkAutoRoute = new CheckBox
         {
@@ -67,7 +124,7 @@ public partial class Main : DoubleBufferedControl
             Text = "Auto route (NavMesh)",
             AutoSize = true,
             Depth = 0,
-            Location = new System.Drawing.Point(18, 112),
+            Location = DpiPoint(18, 112),
         };
         checkAutoRoute.CheckedChanged += settings_CheckedChanged;
 
@@ -77,7 +134,7 @@ public partial class Main : DoubleBufferedControl
             Text = "Skip town NPCs",
             AutoSize = true,
             Depth = 0,
-            Location = new System.Drawing.Point(258, 112),
+            Location = DpiPoint(258, 112),
         };
         checkSkipTownNpcs.CheckedChanged += settings_CheckedChanged;
 
@@ -85,8 +142,14 @@ public partial class Main : DoubleBufferedControl
         {
             Name = "comboReverseDestination",
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Location = new System.Drawing.Point(18, 132),
-            Size = new System.Drawing.Size(220, 24),
+            Location = DpiPoint(18, 148),
+            Size = DpiSize(220, 24),
+        };
+        comboReverseDestination.FormattingEnabled = true;
+        comboReverseDestination.Format += (_, e) =>
+        {
+            if (e.ListItem as string == "Last death position") e.Value = LanguageManager.GetLangBySpecificKey("TNBot.Training", "ReturnDestination.Death", "Last death position");
+            if (e.ListItem as string == "Last recall position") e.Value = LanguageManager.GetLangBySpecificKey("TNBot.Training", "ReturnDestination.Recall", "Last recall position");
         };
         comboReverseDestination.Items.AddRange(
             new object[] { "Last death position", "Last recall position" }
@@ -99,16 +162,48 @@ public partial class Main : DoubleBufferedControl
             PlayerConfig.Set("TNBot.Training.comboReverseDestination", comboReverseDestination.SelectedIndex);
         };
 
+        checkBoxUseReverse.CheckedChanged += (_, _) =>
+        {
+            comboReverseDestination.Enabled = checkBoxUseReverse.Checked;
+        };
+        // Preserve the original serialized key. Reverse and NavMesh fallback are independent choices.
+        checkBoxUseReverse.Visible = true;
+
         groupBoxWalkback.Controls.Add(checkAutoRoute);
         groupBoxWalkback.Controls.Add(checkSkipTownNpcs);
         groupBoxWalkback.Controls.Add(comboReverseDestination);
+        var returnOptions = new System.Windows.Forms.FlowLayoutPanel
+        {
+            Name = "returnOptions", Location = DpiPoint(18, 78),
+            Size = DpiSize(442, 64), WrapContents = true,
+            Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right,
+        };
+        foreach (var option in new[] { checkUseMount, checkCastBuffs, checkUseSpeedDrug, checkBoxUseReverse, checkAutoRoute, checkSkipTownNpcs })
+        {
+            option.AutoSize = true;
+            option.Margin = new Padding(Dpi(3), Dpi(1), Dpi(9), Dpi(1));
+            returnOptions.Controls.Add(option);
+        }
+        checkAllowNpcTeleports=new CheckBox{Name="checkAllowNpcTeleports",Text="Allow NPC teleport",AutoSize=true};
+        checkAllowNpcTeleports.CheckedChanged+=settings_CheckedChanged;
+        npcTeleportBudget=new System.Windows.Forms.NumericUpDown{Name="npcTeleportFeeBudget",Minimum=0,Maximum=100000000,Increment=1000,Width=Dpi(90),ThousandsSeparator=true};
+        npcTeleportBudget.ValueChanged+=(_,_)=>{if(_settingsLoaded)PlayerConfig.Set("TNBot.Training.NpcTeleportFeeBudget",(int)npcTeleportBudget.Value);};
+        // Keep the original walkback layout; advanced native-gate settings are
+        // available from the existing Automatic route option's context menu.
+        var navigationMenu=new System.Windows.Forms.ContextMenuStrip(components);
+        navigationMenu.Items.Add(new ToolStripControlHost(checkAllowNpcTeleports));
+        _npcTeleportBudgetCaption=new ToolStripLabel("Fee limit (gold)");
+        navigationMenu.Items.Add(_npcTeleportBudgetCaption);
+        navigationMenu.Items.Add(new ToolStripControlHost(npcTeleportBudget));
+        checkAutoRoute.ContextMenuStrip=navigationMenu;
+        groupBoxWalkback.Controls.Add(returnOptions);
 
         _buttonSelectAreaByMonster = new SDUI.Controls.Button
         {
             Name = "buttonSelectAreaByMonster",
             Text = "M",
-            Location = new System.Drawing.Point(207, 139),
-            Size = new System.Drawing.Size(24, 24),
+            Location = DpiPoint(207, 139),
+            Size = DpiSize(24, 24),
         };
         _buttonSelectAreaByMonster.Click += buttonSelectAreaByMonster_Click;
         groupBoxArea.Controls.Add(_buttonSelectAreaByMonster);
@@ -162,8 +257,12 @@ public partial class Main : DoubleBufferedControl
         foreach (var num in groupBoxBerserk.Controls.OfType<NumUpDown>())
             num.Value = PlayerConfig.Get(key + num.Name, num.Value);
 
-        foreach (var checkbox in groupBoxWalkback.Controls.OfType<CheckBox>())
-            checkbox.Checked = PlayerConfig.Get(key + checkbox.Name, checkbox.Checked);
+        foreach (var checkbox in ReturnCheckboxes())
+            checkbox.Checked = PlayerConfig.Get(key + checkbox.Name,
+                checkbox == checkUseMount || checkbox == checkCastBuffs || checkbox == checkUseSpeedDrug);
+
+        npcTeleportBudget.Value=Math.Clamp(PlayerConfig.Get("TNBot.Training.NpcTeleportFeeBudget",0),0,100000000);
+        comboReverseDestination.Enabled = checkBoxUseReverse.Checked;
 
         radioCenter.Checked = PlayerConfig.Get(key + radioCenter.Name, false);
         radioWalkAround.Checked = PlayerConfig.Get(key + radioWalkAround.Name, true);
@@ -193,7 +292,7 @@ public partial class Main : DoubleBufferedControl
         foreach (var num in groupBoxBerserk.Controls.OfType<NumUpDown>())
             PlayerConfig.Set(key + num.Name, num.Value);
 
-        foreach (var checkbox in groupBoxWalkback.Controls.OfType<CheckBox>())
+        foreach (var checkbox in ReturnCheckboxes())
             PlayerConfig.Set(key + checkbox.Name, checkbox.Checked);
 
         PlayerConfig.Set(key + radioCenter.Name, radioCenter.Checked);
@@ -210,6 +309,9 @@ public partial class Main : DoubleBufferedControl
         if (_settingsLoaded)
             ApplySettings();
     }
+
+    private IEnumerable<CheckBox> ReturnCheckboxes() =>
+        groupBoxWalkback.Controls["returnOptions"].Controls.OfType<CheckBox>().Concat(new[]{checkAllowNpcTeleports});
 
     /// <summary>
     ///     Handles the ValueChanged event of the numSettings control.
@@ -248,12 +350,8 @@ public partial class Main : DoubleBufferedControl
         if (IsDisposed || Disposing)
             return;
 
-        var area = Kernel.Bot.Botbase.Area;
-
-        txtXCoord.Text = area.Position.X.ToString("0.0");
-        txtYCoord.Text = area.Position.Y.ToString("0.0");
-        txtRadius.Text = area.Radius.ToString();
-        txtRegion.Text = area.Position.Region.Id.ToString();
+        var area = ConfiguredArea();
+        DisplayArea(area);
 
         EventManager.FireEvent("AppendScriptCommand", area.GetScriptLine());
     }
@@ -347,6 +445,7 @@ public partial class Main : DoubleBufferedControl
     /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
     private void txtRadius_TextChanged(object sender, EventArgs e)
     {
+        if (!_settingsLoaded) return;
         if (!int.TryParse(txtRadius.Text, out var result))
             return;
 
@@ -498,15 +597,37 @@ public partial class Main : DoubleBufferedControl
         if (IsDisposed || Disposing)
             return;
 
-        var area = Kernel.Bot.Botbase.Area;
-        //Training Area
-        txtXCoord.Text = area.Position.X.ToString("0.0");
-        txtYCoord.Text = area.Position.Y.ToString("0.0");
-        txtRadius.Text = area.Radius.ToString();
-        txtRegion.Text = area.Position.Region.Id.ToString();
-        //Walkback
-        txtWalkscript.Text = PlayerConfig.Get<string>("TNBot.Walkback.File");
-        btnRemove.Visible = !string.IsNullOrEmpty(txtWalkscript.Text);
+        _settingsLoaded = false;
+        try
+        {
+            DisplayArea(ConfiguredArea());
+            txtWalkscript.Text = PlayerConfig.Get<string>("TNBot.Walkback.File");
+            btnRemove.Visible = !string.IsNullOrEmpty(txtWalkscript.Text);
+            LoadSettings();
+        }
+        finally { _settingsLoaded = true; }
+    }
+
+    private static Area ConfiguredArea() => new()
+    {
+        Position = new Position(PlayerConfig.Get<ushort>("TNBot.Area.Region"),
+            PlayerConfig.Get<float>("TNBot.Area.X"), PlayerConfig.Get<float>("TNBot.Area.Y"),
+            PlayerConfig.Get<float>("TNBot.Area.Z")),
+        Radius = Math.Clamp(PlayerConfig.Get("TNBot.Area.Radius", 50), 5, 100),
+    };
+
+    private void DisplayArea(Area area)
+    {
+        var loaded = _settingsLoaded;
+        _settingsLoaded = false;
+        try
+        {
+            txtXCoord.Text = area.Position.X.ToString("0.0");
+            txtYCoord.Text = area.Position.Y.ToString("0.0");
+            txtRadius.Text = area.Radius.ToString();
+            txtRegion.Text = area.Position.Region.Id.ToString();
+        }
+        finally { _settingsLoaded = loaded; }
     }
 
     private void buttonSelectTrainingArea_Click(object sender, EventArgs e)

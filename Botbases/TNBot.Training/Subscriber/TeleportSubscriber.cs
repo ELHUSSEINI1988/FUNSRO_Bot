@@ -34,9 +34,7 @@ internal class TeleportSubscriber
     /// </summary>
     private static void OnTeleportComplete()
     {
-        if (!Kernel.Bot.Running)
-            return;
-
+        // Resolve a submitted Reverse even after Stop, without restarting Training.
         Bundles.Loop.OnTeleportComplete();
     }
 

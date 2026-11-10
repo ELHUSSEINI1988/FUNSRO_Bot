@@ -125,7 +125,7 @@ internal class LoopConditionValidator
                 rule.Rarity.ToString()
             );
 
-            return $"[Lure] Tạm dừng kéo quái: {rarityName} = {count}, ngưỡng ≥ {rule.Count} trong 15m quanh tâm.";
+            return TNBot.Core.Components.LanguageManager.Text("Legacy.LoopConditionValidator.305dc08860", "[Lure] Paused: {0} = {1}, threshold ≥ {2} within 15m of center.", rarityName, count, rule.Count);
         }
 
         if (!_monsterPaused)
@@ -135,7 +135,7 @@ internal class LoopConditionValidator
             _belowThresholdSince = Environment.TickCount64;
 
         if (Environment.TickCount64 - _belowThresholdSince.Value < ResumeStabilityDelayMs)
-            return "[Lure] Số quái đã giảm; chờ ổn định 2 giây trước khi lure tiếp.";
+            return TNBot.Core.Components.LanguageManager.Text("Legacy.LoopConditionValidator.6fc6d43e5f", "[Lure] Monster count fell; waiting 2 seconds before resuming.");
 
         Reset();
         return null;

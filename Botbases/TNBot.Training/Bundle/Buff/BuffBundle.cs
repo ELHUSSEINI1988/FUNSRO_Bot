@@ -24,6 +24,9 @@ internal class BuffBundle : IBundle
             return;
         if ((Game.Player.Untouchable || Game.Player.Berzerking) && _buffBetweenAttacks)
             return;
+        var player = Game.Player;
+        var owner = Kernel.Proxy?.Server;
+        var run = Kernel.Bot?.TokenSource;
 
         try
         {
@@ -68,7 +71,7 @@ internal class BuffBundle : IBundle
                 if (!_townBuffNoticeLogged)
                 {
                     _townBuffNoticeLogged = true;
-                    Log.Notify("[Thành] Chỉ dùng buff tăng tốc di chuyển; bỏ qua buff khác trong thành.");
+                    Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.BuffBundle.f634ea7261", "[Town] Movement-speed buffs only; skipping other buffs."));
                 }
             }
             else
@@ -88,6 +91,9 @@ internal class BuffBundle : IBundle
 
             foreach (var buff in buffs)
             {
+                if (!Game.Ready || !ReferenceEquals(player, Game.Player) || !ReferenceEquals(owner, Kernel.Proxy?.Server)
+                    || run?.IsCancellationRequested == true || !ReferenceEquals(run, Kernel.Bot?.TokenSource))
+                    break;
                 if (Game.Player.State.LifeState != LifeState.Alive || Game.Player.HasActiveVehicle)
                     break;
 

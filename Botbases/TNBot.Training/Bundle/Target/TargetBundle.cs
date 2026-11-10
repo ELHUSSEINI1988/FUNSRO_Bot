@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using TNBot.Core;
 using TNBot.Core.Components;
@@ -15,7 +15,9 @@ internal class TargetBundle : IBundle
 
     #region Fields
 
-    private Dictionary<uint, int> _blacklist;
+    private sealed record DeferredTarget(int Tick, SpawnedEntity Actor, Position Location);
+    private Dictionary<uint, DeferredTarget> _blacklist;
+    private int _pendingObstacleTarget;
 
     #endregion Fields
 
@@ -28,30 +30,38 @@ internal class TargetBundle : IBundle
 
     #endregion Constructor
 
-    #region Events
-
-    private void OnTargetBehindObstacle()
-    {
-        if (Game.SelectedEntity == null)
-            return;
-
-        var selectedEntityUniqueId = Game.SelectedEntity.UniqueId;
-        Game.SelectedEntity?.TryDeselect();
-        Game.SelectedEntity = null;
-
-        Bundles.Movement.LastEntityWasBehindObstacle = true;
-
-        if (_blacklist?.TryAdd(selectedEntityUniqueId, Kernel.TickCount) == true)
-            Log.Debug($"Add mob [{selectedEntityUniqueId} to blacklist for {BLACKLIST_TIMEOUT}ms");
-    }
-
-    #endregion Events
-
     #region Methods
 
     private void SubscribeEvents()
     {
-        EventManager.SubscribeEvent("OnTargetBehindObstacle", OnTargetBehindObstacle);
+        // Consume only the target attributed by the native request fence.
+        EventManager.SubscribeEvent("OnTrainingTargetRejected", new System.Action<uint>(target =>
+        {
+            if (Kernel.Bot?.Running == true)
+                System.Threading.Interlocked.Exchange(ref _pendingObstacleTarget, unchecked((int)target));
+        }));
+    }
+
+    internal static bool KeepDeferred(int age, bool sameActor, bool positionBound, double displacement)
+        => age < (positionBound ? 10000 : BLACKLIST_TIMEOUT) && (!positionBound || sameActor && displacement < 3);
+
+    private bool IsDeferred(SpawnedEntity target)
+        => _blacklist?.TryGetValue(target.UniqueId, out var entry) == true
+            && KeepDeferred(Kernel.TickCount - entry.Tick, ReferenceEquals(entry.Actor, target),
+                entry.Actor != null, entry.Location.DistanceTo(target.Position));
+
+    internal void SkipStalledTarget(uint target, string reason = null, SpawnedEntity blocked = null)
+    {
+        if (Kernel.Bot?.Running != true || target == 0 || target == Game.Player?.UniqueId) return;
+        if (_blacklist != null)
+        {
+            if (_blacklist.Count >= 128 && !_blacklist.ContainsKey(target))
+                _blacklist.Remove(_blacklist.MinBy(pair => pair.Value.Tick).Key);
+            _blacklist[target] = new(Kernel.TickCount, blocked, blocked?.Position ?? default);
+        }
+        if (Game.SelectedEntity?.UniqueId == target) Game.SelectedEntity = null;
+        if (reason != null)
+            Log.Notify($"[Target] deferred id={target}; at={blocked?.Position}; reason={reason}; selecting a reachable alternative.");
     }
 
     /// <summary>
@@ -59,10 +69,31 @@ internal class TargetBundle : IBundle
     /// </summary>
     public void Invoke()
     {
-        _blacklist?.RemoveAll(
-            (uniqueId, tick) =>
+        if (Game.SelectedEntity is SpawnedMonster selected)
+        {
+            if (IsDeferred(selected)) Game.SelectedEntity = null;
+            else if (selected.State.LifeState != LifeState.Alive ||
+                !ReferenceEquals(SpawnManager.GetEntity<SpawnedMonster>(selected.UniqueId), selected))
+                SkipStalledTarget(selected.UniqueId);
+        }
+        var blockedTarget = unchecked((uint)System.Threading.Interlocked.Exchange(ref _pendingObstacleTarget, 0));
+        if (blockedTarget != 0)
+        {
+            var rejected = Game.SelectedEntity;
+            if (rejected?.UniqueId == blockedTarget)
             {
-                var flag = Kernel.TickCount - tick > BLACKLIST_TIMEOUT;
+                if (Bundles.Movement.HandleTargetObstacle(rejected))
+                    return;
+                Game.SelectedEntity = null;
+                Bundles.Movement.LastEntityWasBehindObstacle = true;
+            }
+            SkipStalledTarget(blockedTarget, "NativeObstacleRejection", rejected?.UniqueId == blockedTarget ? rejected : null);
+            Log.Debug($"[Target] Blocked or rejected target {blockedTarget} blacklisted on training tick.");
+        }
+        _blacklist?.RemoveAll(
+            (uniqueId, entry) =>
+            {
+                var flag = Kernel.TickCount - entry.Tick >= (entry.Actor == null ? BLACKLIST_TIMEOUT : 10000);
                 if (flag)
                     Log.Debug($"Removed mob [{uniqueId} from blacklist!");
 
@@ -75,8 +106,11 @@ internal class TargetBundle : IBundle
         {
             Log.Debug("[TargetBundle] Emergency situation: Attacking the weaker mob first!");
 
+            TrainingTrialGuard.SelectionRequested(attacker);
             if (attacker.TrySelect())
                 Bundles.Movement.LastEntityWasBehindObstacle = false;
+            else
+                SkipStalledTarget(attacker.UniqueId);
 
             return;
         }
@@ -89,8 +123,11 @@ internal class TargetBundle : IBundle
         {
             Log.Debug("[TargetBundle] Emergency situation: Found a weaker mob to attack first, switching target!");
 
+            TrainingTrialGuard.SelectionRequested(attacker);
             if (attacker.TrySelect())
                 Bundles.Movement.LastEntityWasBehindObstacle = false;
+            else
+                SkipStalledTarget(attacker.UniqueId);
 
             return;
         }
@@ -107,13 +144,21 @@ internal class TargetBundle : IBundle
 
         var monster = GetNearestEnemy();
         if (monster == null)
+        {
+            var obscured = GetNearestEnemy(behindObstacle: true);
+            if (obscured != null && !Bundles.Movement.HandleTargetObstacle(obscured))
+                SkipStalledTarget(obscured.UniqueId, "ObscuredOrRecoverySourceUnavailable", obscured);
             return;
+        }
 
         if (!Container.Bot.Area.IsInSight(monster))
             return;
 
+        TrainingTrialGuard.SelectionRequested(monster);
         if (monster.TrySelect())
             Bundles.Movement.LastEntityWasBehindObstacle = false;
+        else
+            SkipStalledTarget(monster.UniqueId);
     }
 
     private SpawnedMonster GetFromCurrentAttackers()
@@ -124,7 +169,8 @@ internal class TargetBundle : IBundle
 
         if (
             !SpawnManager.TryGetEntities<SpawnedMonster>(
-                e => e.AttackingPlayer && e.State.LifeState == LifeState.Alive,
+                e => e.AttackingPlayer && e.State.LifeState == LifeState.Alive && TrainingTrialGuard.Allows(e)
+                    && !e.IsBehindObstacle && !IsDeferred(e),
                 out var entities
             )
         )
@@ -148,7 +194,7 @@ internal class TargetBundle : IBundle
     ///     Gets the nearest enemy.
     /// </summary>
     /// <returns></returns>
-    private SpawnedMonster GetNearestEnemy()
+    private SpawnedMonster GetNearestEnemy(bool behindObstacle = false)
     {
         var warlockModeEnabled = PlayerConfig.Get<bool>("TNBot.Skills.checkWarlockMode");
         var ignorePillar = PlayerConfig.Get<bool>("TNBot.Training.checkBoxDimensionPillar");
@@ -156,13 +202,13 @@ internal class TargetBundle : IBundle
         if (
             !SpawnManager.TryGetEntities<SpawnedMonster>(
                 m =>
-                    m.State.LifeState == LifeState.Alive
+                    TrainingTrialGuard.Allows(m) && m.State.LifeState == LifeState.Alive
                     && //Only alive
                     !(warlockModeEnabled && m.State.HasTwoDots())
                     && //Has two Dots?
-                    m.IsBehindObstacle == false
-                    && //Is not behind obstacle
-                    (_blacklist == null || !_blacklist.ContainsKey(m.UniqueId))
+                    m.IsBehindObstacle == behindObstacle
+                    &&
+                    !IsDeferred(m)
                     && //Is not blacklisted
                     (m.AttackingPlayer || !Bundles.Avoidance.AvoidMonster(m.Rarity))
                     && //Is attacking player or shouldn't be avoided
@@ -190,11 +236,13 @@ internal class TargetBundle : IBundle
     /// </summary>
     public void Refresh()
     {
-        _blacklist = new Dictionary<uint, int>(8);
+        System.Threading.Interlocked.Exchange(ref _pendingObstacleTarget, 0);
+        _blacklist = new Dictionary<uint, DeferredTarget>(8);
     }
 
     public void Stop()
     {
+        System.Threading.Interlocked.Exchange(ref _pendingObstacleTarget, 0);
         _blacklist = null;
     }
 

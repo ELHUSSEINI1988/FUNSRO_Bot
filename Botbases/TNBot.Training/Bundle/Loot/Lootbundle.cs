@@ -20,15 +20,18 @@ internal class LootBundle : IBundle
     /// </summary>
     public void Invoke()
     {
-        if (Bundles.Loot.Config.DontPickupWhileBotting)
-            return;
+        if (Config.UseAbilityPet)
+            PickupManager.TrySummonAbilityPet();
 
         //If we use the ability pet, we can attack during the work of the Pickup manager
-        if (Config.UseAbilityPet && Game.Player.HasActiveAbilityPet && !PickupManager.RunningAbilityPetPickup)
+        if (Config.UseAbilityPet && Game.Player.HasActiveAbilityPet)
         {
-            PickupManager.RunAbilityPet(Container.Bot.Area.Position, Container.Bot.Area.Radius);
+            PickupManager.RunAbilityPet(Container.Bot.Area.Position, Container.Bot.Area.Radius, automatic: true);
             return;
         }
+
+        if (Config.DontPickupWhileBotting)
+            return;
 
         if ((Bundles.Loot.Config.DontPickupInBerzerk && Game.Player.Berzerking) || ScriptManager.Running)
             return;

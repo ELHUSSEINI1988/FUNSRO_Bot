@@ -19,7 +19,7 @@ internal sealed class MonsterSpawnSelectionDialog : Form
     {
         _entries = MonsterSpawnCatalog.Load();
 
-        Text = "Chọn bãi theo tên quái";
+        Text = TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnSelectionDialog.0a3a74b28a", "Select training area by monster name");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -31,14 +31,14 @@ internal sealed class MonsterSpawnSelectionDialog : Form
         var description = new Label
         {
             AutoSize = false,
-            Text = "Tìm theo tên hiển thị hoặc CodeName; mỗi dòng là một cụm spawn.",
+            Text = TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnSelectionDialog.64101ab2a1", "Search name or CodeName; each row is a spawn cluster."),
             Location = new Point(12, 12),
             Size = new Size(536, 22),
         };
 
         _search.Location = new Point(12, 38);
         _search.Size = new Size(536, 23);
-        _search.PlaceholderText = "Nhập tên quái...";
+        _search.PlaceholderText = TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnSelectionDialog.b5116fb08f", "Enter monster name...");
         _search.TextChanged += (_, _) => RefreshResults();
 
         _results.Location = new Point(12, 69);
@@ -47,7 +47,7 @@ internal sealed class MonsterSpawnSelectionDialog : Form
 
         var selectButton = new Button
         {
-            Text = "Chọn bãi",
+            Text = TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnSelectionDialog.33e42e9ff3", "Select area"),
             Location = new Point(373, 351),
             Size = new Size(84, 27),
         };
@@ -55,7 +55,7 @@ internal sealed class MonsterSpawnSelectionDialog : Form
 
         var cancelButton = new Button
         {
-            Text = "Hủy",
+            Text = TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnSelectionDialog.8072c2076a", "Cancel"),
             DialogResult = DialogResult.Cancel,
             Location = new Point(464, 351),
             Size = new Size(84, 27),
@@ -99,8 +99,8 @@ internal sealed class MonsterSpawnSelectionDialog : Form
             MessageBox.Show(
                 this,
                 _entries.Count == 0
-                    ? "Chưa có dữ liệu spawn. Hãy xuất file monster-spawns.tsv từ DB game."
-                    : "Hãy chọn một cụm spawn.",
+                    ? TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnSelectionDialog.1e4cabd0b2", "No spawn data. Export monster-spawns.tsv from your game database.")
+                    : TNBot.Core.Components.LanguageManager.Text("Legacy.MonsterSpawnSelectionDialog.6773f3ad94", "Select a spawn cluster."),
                 "Auto route",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information

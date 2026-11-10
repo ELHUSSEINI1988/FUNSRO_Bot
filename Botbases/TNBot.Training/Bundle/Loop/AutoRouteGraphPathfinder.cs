@@ -36,9 +36,12 @@ internal static class AutoRouteGraphPathfinder
         }
         catch (Exception ex)
         {
-            error = "Không thể đọc dữ liệu dẫn đường dự phòng: " + ex.Message;
+            error = TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRouteGraphPathfinder.31599cf75b", "Cannot read fallback navigation data: ") + ex.Message;
             return false;
         }
+
+        if (_graphs.Count == 0)
+        { error = "Route graph unavailable: Data/AutoRoute/Navigation/*.dat is absent or empty."; return false; }
 
         foreach (var graph in _graphs.Where(graph => graph.Contains(source) && graph.Contains(destination)))
         {
@@ -63,7 +66,7 @@ internal static class AutoRouteGraphPathfinder
                 return true;
         }
 
-        error = "Không có tuyến nối phù hợp trong dữ liệu dẫn đường dự phòng.";
+        error = TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRouteGraphPathfinder.b286a2ad07", "No suitable fallback route.");
         return false;
     }
 
@@ -249,7 +252,7 @@ internal static class AutoRouteGraphPathfinder
 
             var nodeCount = reader.ReadInt32();
             if (nodeCount < 1 || nodeCount > MaximumNodes || raw.Length < 4L + nodeCount * 12L)
-                throw new InvalidDataException("Số nút dẫn đường không hợp lệ.");
+                throw new InvalidDataException(TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRouteGraphPathfinder.8f4e1a3ecd", "Invalid navigation node count."));
 
             var nodes = new RouteNode[nodeCount];
             var minX = float.MaxValue;
@@ -274,17 +277,17 @@ internal static class AutoRouteGraphPathfinder
             for (var i = 0; i < nodeCount; i++)
             {
                 if (stream.Position >= stream.Length)
-                    throw new InvalidDataException("Danh sách liên kết bị thiếu.");
+                    throw new InvalidDataException(TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRouteGraphPathfinder.8b74c1c8b2", "Missing navigation links."));
 
                 var edgeCount = reader.ReadByte();
                 if (edgeCount > 32 || stream.Position + edgeCount * 4L > stream.Length)
-                    throw new InvalidDataException("Số liên kết của nút không hợp lệ.");
+                    throw new InvalidDataException(TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRouteGraphPathfinder.d87827af6d", "Invalid node link count."));
 
                 for (var edge = 0; edge < edgeCount; edge++)
                 {
                     var neighbour = reader.ReadInt32();
                     if (neighbour < 0 || neighbour >= nodeCount)
-                        throw new InvalidDataException("Chỉ số liên kết nằm ngoài graph.");
+                        throw new InvalidDataException(TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRouteGraphPathfinder.97317b2a68", "Navigation index outside graph."));
 
                     if (!edges[i].Contains(neighbour))
                         edges[i].Add(neighbour);
@@ -295,7 +298,7 @@ internal static class AutoRouteGraphPathfinder
             }
 
             if (stream.Position != stream.Length)
-                throw new InvalidDataException("Dữ liệu dẫn đường có phần dư không hợp lệ.");
+                throw new InvalidDataException(TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRouteGraphPathfinder.a2e6eb6d72", "Unexpected trailing navigation data."));
 
             return new RouteGraph
             {

@@ -3,7 +3,9 @@ using System.Threading;
 using TNBot.Core;
 using TNBot.Core.Components;
 using TNBot.Core.Event;
+using TNBot.Core.Network;
 using TNBot.Core.Objects;
+using TNBot.Core.Objects.Spawn;
 using TNBot.Training.Bundle;
 
 namespace TNBot.Training.Bot;
@@ -16,6 +18,14 @@ internal class Botbase
     public Botbase()
     {
         EventManager.SubscribeEvent("OnSetTrainingArea", Reload);
+        EventManager.SubscribeEvent("OnTrainingCombatEvidence",
+            new Action<uint, uint, uint, int, bool, long>((_, skill, target, damage, fatal, _) =>
+            {
+                if (damage > 0 || fatal)
+                    PacketManager.ObserveSkillProgress(Kernel.Proxy?.Server, skill, target, completed: true);
+            }));
+        EventManager.SubscribeEvent("OnAddBuff", new Action<TNBot.Core.Objects.Skill.SkillInfo>(buff =>
+            PacketManager.ObserveSkillProgress(Kernel.Proxy?.Server, buff.Id, Game.Player?.UniqueId ?? 0, completed: true)));
     }
 
     /// <summary>
@@ -56,6 +66,34 @@ internal class Botbase
     {
         if (!Kernel.Bot.Running)
             return;
+
+        var grace = Math.Clamp(PlayerConfig.Get("TNBot.Training.ActionRecoveryGraceMs", 8000), 5000, 30000);
+        if (PacketManager.TryBeginTrainingActionRecovery(grace, out var skill, out var target, out var exhausted))
+        {
+            var player = Game.Player;
+            var owner = Kernel.Proxy?.Server;
+            var run = Kernel.Bot.TokenSource;
+            if (!player.InAction && !PacketManager.HasPendingAction(owner)) return;
+            WaypointPositions.Snapshot(player, Kernel.Proxy, owner, $"SkillNoProgress:{skill}/{target}", "Bounded native action recovery");
+            Log.Warn($"[Training] No native progress after the skill window; skill={skill}; target={target}; recoveryBudgetExhausted={exhausted}.");
+            bool cancelled = !exhausted && !run.IsCancellationRequested && owner != null
+                && SkillManager.CancelAction(owner, player, run.Token);
+            if (!Game.Ready || !ReferenceEquals(Game.Player, player) || !ReferenceEquals(Kernel.Proxy?.Server, owner)
+                || !ReferenceEquals(Kernel.Bot.TokenSource, run) || run.IsCancellationRequested) return;
+            if (player.InAction || PacketManager.HasPendingAction(owner) || exhausted)
+            {
+                Log.Warn("[Training] Recovery unavailable or native cancellation unresolved; stopping without resubmission.");
+                Kernel.Bot.StopRun(run);
+                return;
+            }
+            if (cancelled && SpawnManager.GetEntity<SpawnedMonster>(target) is { } blocked
+                && blocked.State.LifeState == LifeState.Alive && Area.IsInSight(blocked)
+                && Bundles.Movement.HandleTargetObstacle(blocked))
+                return;
+            if (cancelled) Bundles.Target.SkipStalledTarget(target);
+            Log.Notify("[Training] Native action ended; re-evaluating Training on the next tick.");
+            return;
+        }
 
         //Follow mode: the training area is the configured party member, not a fixed spot.
         if (FollowArea.Enabled)
@@ -111,6 +149,7 @@ internal class Botbase
         //Select next target
         if (!noAttack)
             Bundles.Target.Invoke();
+        if (!Kernel.Bot.Running) return;
 
         //Check for berzerk
         Bundles.Berzerk.Invoke();

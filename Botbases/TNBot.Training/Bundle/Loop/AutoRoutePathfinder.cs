@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Numerics;
+using System.Threading;
+using TNBot.Core;
 using TNBot.Core.Objects;
 using TNBot.NavMeshApi;
 
@@ -11,6 +15,164 @@ namespace TNBot.Training.Bundle.Loop;
 /// </summary>
 internal static class AutoRoutePathfinder
 {
+    // Preflight only: an observed square plus an explicit configured body buffer.
+    // Existing A* supplies every candidate; this never sends or confirms movement.
+    internal static bool TryBuildObservedPrefix(Position observed, Position goal, float uncertainty,
+        float bodyClearance, ushort expectedRegion, CancellationToken cancellation,
+        out List<Position> prefix, out string error, out string evidence)
+    {
+        prefix = null; error = null; evidence = null;
+        if (!float.IsFinite(observed.X) || !float.IsFinite(observed.Y) || !float.IsFinite(observed.ZOffset)
+            || !float.IsFinite(uncertainty) || !float.IsFinite(bodyClearance)
+            || uncertainty < 0 || uncertainty > 3 || bodyClearance < .25f || bodyClearance > 2
+            || observed.Region.Id != expectedRegion || observed.Region.IsDungeon)
+        { error = "InvalidObservedAreaOrRegion"; return false; }
+        if (cancellation.IsCancellationRequested) { error = "Cancelled"; return false; }
+        float radius = uncertainty + bodyClearance;
+        if (!CheckObservedEnvelope(observed, observed, radius, cancellation, out error)) return false;
+        var anchors = new List<Position> { observed };
+        anchors.Add(observed); // Same native A*, second pass retains clearance at expansion/smoothing.
+        string firstFailure = null;
+        var attempts = new List<object>();
+        var rejoinGoal = goal; double remainingTail = 0;
+        for (int attempt = 0; attempt < anchors.Count; attempt++)
+        {
+            if (cancellation.IsCancellationRequested) { error = "Cancelled"; return false; }
+            Func<Position,Position,bool> clearanceConstraint = (a,b) => {
+                if(a.DistanceTo(observed)>25 && b.DistanceTo(observed)>25) return true;
+                bool safe=CheckObservedEnvelope(a,b,radius,cancellation,out var reason);
+                if(!safe) firstFailure ??= reason;
+                return safe;
+            };
+            if (!TryBuildLocalCore(anchors[attempt], attempt==0 ? goal : rejoinGoal, out var full, out var planError,
+                attempt==0, attempt==0 ? GridSize : 2f,
+                attempt == 0 ? null : clearanceConstraint, cancellation))
+            { firstFailure ??= planError; attempts.Add(new{attempt,planError}); continue; }
+            if(attempt==0 && full.Count>0) {
+                rejoinGoal=full[0];var tailPoint=rejoinGoal;
+                foreach(var tail in full.Skip(1)){remainingTail+=tailPoint.DistanceTo(tail);tailPoint=tail;}
+            }
+            var proposed = new List<Position>(); var previous = observed; double length = 0;
+            string corridorError = null;
+            foreach (var next in full)
+            {
+                double distance = previous.DistanceTo(next);
+                if (distance < .5) continue;
+                int divisions = (int)Math.Ceiling(distance / 5);
+                var origin = previous;
+                for (int step = 1; step <= divisions; step++)
+                {
+                    var point = new Position(origin.X + (next.X - origin.X) * step / divisions,
+                        origin.Y + (next.Y - origin.Y) * step / divisions)
+                        { ZOffset = origin.ZOffset + (next.ZOffset - origin.ZOffset) * step / divisions };
+                    if (proposed.Count >= 5 || length + previous.DistanceTo(point) > 20.01) break;
+                    if (previous.DistanceTo(point) < .5) continue;
+                    if (!CheckObservedEnvelope(previous, point, radius, cancellation, out corridorError)) break;
+                    length += previous.DistanceTo(point); proposed.Add(point); previous = point;
+                }
+                if (corridorError != null || proposed.Count >= 5 || length >= 19.9) break;
+            }
+            firstFailure ??= corridorError;
+            attempts.Add(new{attempt,acceptedPoints=proposed.Count,length,corridorError,firstNativePoints=full.Take(3).Select(p=>new{x=p.X,y=p.Y})});
+            if (proposed.Count < 1 || length < 4) continue;
+            if (cancellation.IsCancellationRequested) { error = "Cancelled"; return false; }
+            prefix = proposed;
+            double remaining = observed.DistanceTo(anchors[attempt]);
+            var last = anchors[attempt]; foreach (var p in full) { remaining += last.DistanceTo(p); last = p; }
+            if(attempt>0) remaining+=remainingTail;
+            evidence = System.Text.Json.JsonSerializer.Serialize(new {
+                uncertainty, bodyClearance, inflatedHalfWidth = radius, candidateAttempt = attempt,
+                alternativeChosen = attempt > 0, firstRejectedCorridor = firstFailure,
+                points = prefix.Count, totalDistance = length, remaining,
+                coverage = "All intersected native tiles and blocking edges; conservative rectangular corridor; native connectivity rays",
+                heightEvidence = "Geometric only", positionEvidence = "ClientObserved"
+            });
+            return true;
+        }
+        error = cancellation.IsCancellationRequested ? "Cancelled" : "NoCommonClearancePrefix: " + firstFailure;
+        evidence = System.Text.Json.JsonSerializer.Serialize(attempts);
+        return false;
+    }
+
+    // Certifies the WHOLE conservative rectangular envelope, not merely nine rays.
+    // Multi-level object surfaces are deliberately unsupported, never silently flattened.
+    internal static bool CheckObservedEnvelope(Position from, Position to, float radius,
+        CancellationToken cancellation, out string error)
+    {
+        error = null;
+        float minX = MathF.Min(from.X, to.X) - radius, maxX = MathF.Max(from.X, to.X) + radius;
+        float minY = MathF.Min(from.Y, to.Y) - radius, maxY = MathF.Max(from.Y, to.Y) + radius;
+        if (!float.IsFinite(minX) || !float.IsFinite(minY) || !float.IsFinite(maxX) || !float.IsFinite(maxY)
+            || minX < -25920 || maxX >= 23232 || minY < -17664 || maxY >= 6912)
+        { error = "UnprovedMapBoundary"; return false; }
+        var lower = new Position(minX, minY); var upper = new Position(maxX, maxY);
+        for (int rx = lower.Region.X; rx <= upper.Region.X; rx++)
+        for (int ry = lower.Region.Y; ry <= upper.Region.Y; ry++)
+        {
+            if (cancellation.IsCancellationRequested) { error = "Cancelled"; return false; }
+            var region = new Region((byte)rx, (byte)ry);
+            if (!NavMeshManager.TryGetNavMeshTerrain((TNBot.NavMeshApi.Mathematics.RID)region.Id, out var terrain))
+            { error = "UnknownRegionCoverage"; return false; }
+            var origin = new Position(region, 0, 0, 0);
+            var area = new TNBot.NavMeshApi.Mathematics.RectangleF(
+                new Vector2(MathF.Max(0, (minX-origin.X)*10), MathF.Max(0, (minY-origin.Y)*10)),
+                new Vector2(MathF.Min(1919.999f, (maxX-origin.X)*10), MathF.Min(1919.999f, (maxY-origin.Y)*10)));
+            for (int tx = (int)(area.Min.X/20); tx <= (int)(area.Max.X/20); tx++)
+            for (int ty = (int)(area.Min.Y/20); ty <= (int)(area.Max.Y/20); ty++)
+            {
+                var tile = terrain.GetTile(tx, ty);
+                if (tile.IsBlocked || tile.CellIndex < 0 || tile.CellIndex >= terrain.Cells.Count || terrain.Cells[tile.CellIndex].IsBlocked)
+                { error = "BlockedOrUnknownNativeArea"; return false; }
+            }
+            foreach (var edge in terrain.GlobalEdges.Cast<TNBot.NavMeshApi.Edges.NavMeshEdge>().Concat(terrain.InternalEdges))
+                if ((edge.IsBlocked || (edge.IsRailing && edge.IsGlobalLinker) || (!edge.HasNeighbour && !edge.IsGlobalLinker))
+                    && area.Intersects(edge.Line))
+                { error = "NativeTerrainBoundary: " + edge; return false; }
+            foreach (var instance in terrain.Instances)
+            {
+                if (cancellation.IsCancellationRequested) { error = "Cancelled"; return false; }
+                if (instance.NavMeshObj == null) { error = "UnknownObjectGeometry"; return false; }
+                var bounds=instance.NavMeshObj.BoundingBox;
+                var projected=new[] {
+                    Vector3.Transform(new Vector3(bounds.Min.X,0,bounds.Min.Z),instance.LocalToWorld),
+                    Vector3.Transform(new Vector3(bounds.Min.X,0,bounds.Max.Z),instance.LocalToWorld),
+                    Vector3.Transform(new Vector3(bounds.Max.X,0,bounds.Min.Z),instance.LocalToWorld),
+                    Vector3.Transform(new Vector3(bounds.Max.X,0,bounds.Max.Z),instance.LocalToWorld)
+                };
+                if(projected.Max(p=>p.X)<area.Min.X || projected.Min(p=>p.X)>area.Max.X
+                    ||projected.Max(p=>p.Z)<area.Min.Y || projected.Min(p=>p.Z)>area.Max.Y) continue;
+                foreach (var edge in instance.NavMeshObj.Edges)
+                {
+                    bool outline = !edge.HasNeighbour && !instance.TryGetLinkEdge(edge.Index, out _);
+                    if (!(edge.IsBlocked || (edge.IsRailing && edge.IsGlobalLinker) || outline
+                        || (edge.EventZone.Flag & TNBot.NavMeshApi.Object.NavMeshEventZoneFlag.All) != 0)) continue;
+                    var line = new TNBot.NavMeshApi.Mathematics.LineF(
+                        Vector3.Transform(edge.Line.Min, instance.LocalToWorld),
+                        Vector3.Transform(edge.Line.Max, instance.LocalToWorld));
+                    if (area.Intersects(line))
+                    { error = "NativeObjectBoundary: " + instance + "; " + edge; return false; }
+                }
+            }
+        }
+        var center = new Position((minX+maxX)/2, (minY+maxY)/2) { ZOffset = from.ZOffset };
+        if (!center.TryGetNavMeshTransform(out var middle) || middle.Instance != null)
+        { error = "UnknownOrMultiLevelArea"; return false; }
+        foreach (float x in new[] { minX, (minX+maxX)/2, maxX })
+        foreach (float y in new[] { minY, (minY+maxY)/2, maxY })
+        {
+            if (cancellation.IsCancellationRequested) { error = "Cancelled"; return false; }
+            var p = new Position(x,y) { ZOffset = from.ZOffset };
+            if (!p.TryGetNavMeshTransform(out var cell) || cell.Instance != null)
+            { error = "UnknownOrMultiLevelArea"; return false; }
+            if (p.DistanceTo(center) > .01 && !NavMeshManager.Raycast(new(cell),new(middle),NavMeshRaycastType.Move))
+            { error = "DisconnectedNativeArea"; return false; }
+        }
+        if (from.DistanceTo(to) > .01 && !HasLineOfSight(from,to))
+        { error = "NativeCenterSegmentBlocked"; return false; }
+        return true;
+    }
+    // Package policy only; developer builds keep global planning available.
+    internal static readonly bool DailyLocalRoutesOnly = System.IO.File.Exists(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "DailyLocalRoutesOnly.flag"));
     private const float GridSize = 10f;
     private const float MaximumMoveStep = 85f;
     private const float SearchMargin = 350f;
@@ -32,35 +194,137 @@ internal static class AutoRoutePathfinder
     ///     Tries to build a route from <paramref name="source" /> to <paramref name="destination" />.
     /// </summary>
     public static bool TryBuild(Position source, Position destination, out List<Position> route, out string error)
+        => TryBuildLocal(source,destination,out route,out error,!DailyLocalRoutesOnly);
+
+    internal static bool TryBuildLocal(Position source, Position destination, out List<Position> route, out string error, bool allowNativeGraph = false, float gridSize = GridSize)
+        => TryBuildLocalCore(source,destination,out route,out error,allowNativeGraph,gridSize,null,default);
+
+    internal static bool TryBuildObstacleDetour(Position start, Position goal, CancellationToken cancellation,
+        out List<Position> steps, out string plan)
+    {
+        const float clearance = .75f;
+        const double maxDistance = 48;
+        steps = null;
+        plan = "NoSafeLocalDetour";
+        var distance = start.DistanceTo(goal);
+        if (start.Region.IsDungeon || goal.Region.IsDungeon || !double.IsFinite(distance)
+            || distance < 2 || distance > 30 || cancellation.IsCancellationRequested)
+            return false;
+
+        string failure = null;
+        bool Clear(Position a, Position b)
+        {
+            bool clear = CheckObservedEnvelope(a, b, clearance, cancellation, out var reason);
+            if (!clear) failure ??= reason;
+            return clear;
+        }
+        bool Build(Position origin, List<Position> prefix)
+        {
+            // Validate the same corridor during A* expansion and smoothing.
+            // Testing only the shortest centre-line after planning can discard
+            // a usable wider route on the opposite side.
+            if (!TryBuildLocalCore(origin, goal, out var route, out var error, false, 2f, Clear, cancellation))
+            {
+                failure ??= error;
+                return false;
+            }
+            var previous = origin;
+            double length = start.DistanceTo(origin);
+            foreach (var endpoint in route)
+            {
+                var span = previous.DistanceTo(endpoint);
+                if (span < .1) continue;
+                var from = previous;
+                int count = (int)Math.Ceiling(span / 6);
+                for (int i = 1; i <= count; i++)
+                {
+                    float fraction = (float)i / count;
+                    var point = new Position(from.X + (endpoint.X - from.X) * fraction,
+                        from.Y + (endpoint.Y - from.Y) * fraction)
+                    { ZOffset = from.ZOffset + (endpoint.ZOffset - from.ZOffset) * fraction };
+                    if (!TryResolveEndpoint(point, "Detour", out point, out _) || prefix.Count >= 10
+                        || (length += previous.DistanceTo(point)) > maxDistance
+                        || previous.DistanceTo(point) < 1.25 || !Clear(previous, point))
+                        return false;
+                    prefix.Add(point);
+                    previous = point;
+                }
+            }
+            return previous.DistanceTo(goal) <= .75 && prefix.Count >= 2;
+        }
+
+        var direct = new List<Position>();
+        if (Build(start, direct))
+        {
+            steps = direct;
+            plan = "NativeLocalAStar";
+            return true;
+        }
+
+        if (TryBuildObstacleRetreat(start, goal, cancellation, out var retreat))
+        {
+            var around = new List<Position> { retreat };
+            if (Build(retreat, around))
+            {
+                steps = around;
+                plan = "ConfirmedRetreatThenNativeLocalAStar";
+                return true;
+            }
+        }
+        plan += ": " + (failure ?? "StepOrDistanceBudget");
+        return false;
+    }
+
+    internal static bool TryBuildObstacleRetreat(Position start, Position goal, CancellationToken cancellation,
+        out Position retreat)
+    {
+        retreat = default;
+        var distance = start.DistanceTo(goal);
+        if (!double.IsFinite(distance) || distance < 2 || cancellation.IsCancellationRequested)
+            return false;
+        var candidate = new Position(start.X - (goal.X - start.X) * (float)(4 / distance),
+            start.Y - (goal.Y - start.Y) * (float)(4 / distance)) { ZOffset = start.ZOffset };
+        return TryResolveEndpoint(candidate, "Retreat", out retreat, out _)
+            && CheckObservedEnvelope(start, retreat, .75f, cancellation, out _);
+    }
+
+    private static bool TryBuildLocalCore(Position source, Position destination, out List<Position> route,
+        out string error, bool allowNativeGraph, float gridSize, Func<Position,Position,bool> segmentConstraint,
+        CancellationToken cancellationOverride)
     {
         route = null;
         error = null;
 
+        if (DailyLocalRoutesOnly && source.DistanceTo(destination) > 1000f)
+        { error = "Daily release: automatic routes are local only (1000m). Select an existing walkscript or explicitly enable Reverse; settings were not changed."; return false; }
+
         if (source.Region.IsDungeon || destination.Region.IsDungeon)
         {
-            error = "Tự tìm đường hiện chỉ hỗ trợ bản đồ ngoài trời.";
+            error = TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRoutePathfinder.acf307c452", "Automatic routing supports outdoor maps only.");
             return false;
         }
 
-        if (!TryResolve(source, out source) || !TryResolve(destination, out destination))
-        {
-            error = "Điểm bắt đầu hoặc điểm luyện không nằm trên NavMesh của client.";
-            return false;
-        }
+        if (!TryResolveEndpoint(source, "Start", out source, out error)) return false;
+        if (!TryResolveEndpoint(destination, "Training", out destination, out error)) return false;
 
-        if (HasLineOfSight(source, destination))
+        if(source.Region.Id==destination.Region.Id && source.DistanceTo(destination)<.01 && Math.Abs(source.ZOffset-destination.ZOffset)<.01)
+        {route=new List<Position>{destination};return true;}
+
+        if (HasLineOfSight(source, destination) && (segmentConstraint == null || segmentConstraint(source,destination)))
         {
             route = SplitStraightLine(source, destination);
-            return true;
+            return Validate(source, destination, route, out error);
         }
 
-        var startNode = GridNode.FromPosition(source);
-        var goalNode = GridNode.FromPosition(destination);
+        var cancellation=cancellationOverride.CanBeCanceled ? cancellationOverride
+            : Kernel.OfflineMode ? default(System.Threading.CancellationToken) : Kernel.Bot?.TokenSource?.Token ?? default;
+        var startNode = GridNode.FromPosition(source,gridSize);
+        var goalNode = GridNode.FromPosition(destination,gridSize);
 
-        var minX = (int)MathF.Floor((MathF.Min(source.X, destination.X) - SearchMargin) / GridSize);
-        var maxX = (int)MathF.Ceiling((MathF.Max(source.X, destination.X) + SearchMargin) / GridSize);
-        var minY = (int)MathF.Floor((MathF.Min(source.Y, destination.Y) - SearchMargin) / GridSize);
-        var maxY = (int)MathF.Ceiling((MathF.Max(source.Y, destination.Y) + SearchMargin) / GridSize);
+        var minX = (int)MathF.Floor((MathF.Min(source.X, destination.X) - SearchMargin) / gridSize);
+        var maxX = (int)MathF.Ceiling((MathF.Max(source.X, destination.X) + SearchMargin) / gridSize);
+        var minY = (int)MathF.Floor((MathF.Min(source.Y, destination.Y) - SearchMargin) / gridSize);
+        var maxY = (int)MathF.Ceiling((MathF.Max(source.Y, destination.Y) + SearchMargin) / gridSize);
 
         var open = new PriorityQueue<GridNode, float>();
         var costs = new Dictionary<GridNode, float> { [startNode] = 0f };
@@ -70,18 +334,22 @@ internal static class AutoRoutePathfinder
 
         open.Enqueue(startNode, Heuristic(startNode, goalNode));
 
+        var searchWatch=System.Diagnostics.Stopwatch.StartNew();
         var found = false;
         var finalNode = default(GridNode);
 
         while (open.Count > 0 && closed.Count < MaximumExpandedNodes)
         {
+            if(searchWatch.ElapsedMilliseconds>(DailyLocalRoutesOnly?5000:(gridSize<GridSize?3000:30000))){error="Local navigation planning time budget exhausted.";return false;}
+            if(cancellation.IsCancellationRequested){error="Navigation cancelled; no route published.";return false;}
             var current = open.Dequeue();
             if (!closed.Add(current))
                 continue;
 
             var currentPosition = positions[current];
 
-            if (current.DistanceSquared(goalNode) <= 2 && HasLineOfSight(currentPosition, destination))
+            if (current.DistanceSquared(goalNode) <= 2 && HasLineOfSight(currentPosition, destination)
+                && (segmentConstraint == null || segmentConstraint(currentPosition,destination)))
             {
                 finalNode = current;
                 found = true;
@@ -99,7 +367,7 @@ internal static class AutoRoutePathfinder
 
                 if (!positions.TryGetValue(neighbour, out var neighbourPosition))
                 {
-                    if (!TryResolve(new Position(neighbour.X * GridSize, neighbour.Y * GridSize), out neighbourPosition))
+                    if (!TryResolve(new Position(neighbour.X * gridSize, neighbour.Y * gridSize) { ZOffset = currentPosition.ZOffset }, out neighbourPosition))
                         continue;
 
                     positions[neighbour] = neighbourPosition;
@@ -107,6 +375,7 @@ internal static class AutoRoutePathfinder
 
                 if (!HasLineOfSight(currentPosition, neighbourPosition))
                     continue;
+                if (segmentConstraint != null && !segmentConstraint(currentPosition,neighbourPosition)) continue;
 
                 var newCost = costs[current] + cost;
                 if (costs.TryGetValue(neighbour, out var existingCost) && newCost >= existingCost)
@@ -130,18 +399,27 @@ internal static class AutoRoutePathfinder
             }
 
             reversed.Reverse();
-            route = Smooth(reversed);
+            route = Smooth(reversed, segmentConstraint);
 
-            return route.Count > 0;
+            return Validate(source, destination, route, out error);
         }
 
+        if (DailyLocalRoutesOnly)
+        { error = "Daily release: no verified local route. Global fallback disabled; select a valid walkscript or explicitly enable Reverse."; return false; }
+        if(segmentConstraint != null) {error="No clearance-valid local prefix; no unchecked graph fallback.";return false;}
+
+        string nativeError=null;
+        if(allowNativeGraph && NativeRegionGraph.TryBuild(source,destination,out route,out nativeError))
+            return Validate(source,destination,route,out error);
+
         if (AutoRouteGraphPathfinder.TryBuild(source, destination, out route, out var graphError))
-            return true;
+            return Validate(source, destination, route, out error);
 
         error =
             closed.Count >= MaximumExpandedNodes
-                ? "Vùng tìm đường quá lớn; đã dừng để tránh làm treo bot."
-                : "Không tìm thấy lối đi hợp lệ trên NavMesh của client." + (graphError == null ? string.Empty : " " + graphError);
+                ? TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRoutePathfinder.bbb8f19b93", "Search area too large; stopped to avoid freezing.")
+                : TNBot.Core.Components.LanguageManager.Text("Legacy.AutoRoutePathfinder.a6d7d2debf", "No valid route on client NavMesh.") + (graphError == null ? string.Empty : " " + graphError);
+        if(nativeError!=null)error+=" "+nativeError;
 
         return false;
     }
@@ -162,7 +440,7 @@ internal static class AutoRoutePathfinder
         );
     }
 
-    private static List<Position> Smooth(IReadOnlyList<Position> raw)
+    private static List<Position> Smooth(IReadOnlyList<Position> raw, Func<Position,Position,bool> segmentConstraint = null)
     {
         var result = new List<Position>();
         var index = 0;
@@ -174,7 +452,8 @@ internal static class AutoRoutePathfinder
 
             while (candidate < raw.Count && raw[index].DistanceTo(raw[candidate]) <= MaximumMoveStep)
             {
-                if (HasLineOfSight(raw[index], raw[candidate]))
+                if (HasLineOfSight(raw[index], raw[candidate])
+                    && (segmentConstraint == null || segmentConstraint(raw[index],raw[candidate])))
                     next = candidate;
 
                 candidate++;
@@ -199,7 +478,7 @@ internal static class AutoRoutePathfinder
             var point = new Position(
                 source.X + (destination.X - source.X) * ratio,
                 source.Y + (destination.Y - source.Y) * ratio
-            );
+            ) { ZOffset = source.ZOffset + (destination.ZOffset - source.ZOffset) * ratio };
 
             if (TryResolve(point, out var resolved))
                 result.Add(resolved);
@@ -208,8 +487,32 @@ internal static class AutoRoutePathfinder
         return result;
     }
 
+    // Endpoint diagnostics preserve the saved training centre; no unverified snapping.
+    internal static bool TryResolveEndpoint(Position input, string role, out Position resolved, out string error)
+    {
+        resolved = input; error = null;
+        string details = $"{role}: world=({input.X:0.###},{input.Y:0.###}); region={input.Region.Id}; local=({input.XOffset:0.###},{input.YOffset:0.###},{input.ZOffset:0.###})";
+        if (!float.IsFinite(input.X) || !float.IsFinite(input.Y) || !float.IsFinite(input.ZOffset)
+            || input.X < -25920 || input.X >= 23232 || input.Y < -17664 || input.Y >= 6912)
+        { error = "Coordinate conversion invalid. " + details; return false; }
+        var normalized = input.Region.IsDungeon ? input : new Position(input.X, input.Y) { ZOffset = input.ZOffset };
+        details += $"; normalizedRegion={normalized.Region.Id}; normalizedLocal=({normalized.XOffset:0.###},{normalized.YOffset:0.###}); navmesh=nv_{normalized.Region.Id:X4}.nvm";
+        try
+        {
+            if (!NavMeshManager.TryGetNavMesh((TNBot.NavMeshApi.Mathematics.RID)normalized.Region.Id, out var mesh) || mesh == null)
+            { error = "Region navigation data missing or disabled by MapInfo. " + details; return false; }
+            if (!TryResolve(normalized, out resolved))
+            { error = role + " position outside NavMesh. " + details; return false; }
+            return true;
+        }
+        catch (Exception ex)
+        { error = "Region navigation data unavailable: " + ex.GetType().Name + ". " + details; return false; }
+    }
+
     private static bool TryResolve(Position input, out Position resolved)
     {
+        // Native movements may carry negative offsets across sector boundaries.
+        if (!input.Region.IsDungeon) input = new Position(input.X, input.Y) { ZOffset = input.ZOffset };
         resolved = input;
 
         if (!input.TryGetNavMeshTransform(out var transform))
@@ -227,9 +530,44 @@ internal static class AutoRoutePathfinder
 
     private static bool HasLineOfSight(Position source, Position destination)
     {
-        return source.TryGetNavMeshTransform(out var sourceTransform)
-            && destination.TryGetNavMeshTransform(out var destinationTransform)
-            && NavMeshManager.Raycast(sourceTransform, destinationTransform, NavMeshRaycastType.Move);
+        if (!source.TryGetNavMeshTransform(out var sourceTransform)
+            || !destination.TryGetNavMeshTransform(out var destinationTransform)
+            || !NavMeshManager.Raycast(new(sourceTransform), new(destinationTransform), NavMeshRaycastType.Move)) return false;
+        // Terrain raycasts follow cell edges, but NVM also carries blocked tiles
+        // inside those edges. Check every intersected native 2m tile before A*
+        // or smoothing accepts a segment. Do not change combat/attack raycasts.
+        if (source.Region.IsDungeon || sourceTransform.Instance != null || destinationTransform.Instance != null) return true;
+        var line = new TNBot.NavMeshApi.Mathematics.LineF(new System.Numerics.Vector2(source.X,source.Y),new System.Numerics.Vector2(destination.X,destination.Y));
+        int minX=(int)MathF.Floor(MathF.Min(source.X,destination.X)/2),maxX=(int)MathF.Floor(MathF.Max(source.X,destination.X)/2);
+        int minY=(int)MathF.Floor(MathF.Min(source.Y,destination.Y)/2),maxY=(int)MathF.Floor(MathF.Max(source.Y,destination.Y)/2);
+        for(int x=minX;x<=maxX;x++) for(int y=minY;y<=maxY;y++)
+        {
+            var rectangle=new TNBot.NavMeshApi.Mathematics.RectangleF(x*2,y*2,2,2);
+            if(!rectangle.Intersects(line))continue;
+            var centre=new Position(x*2+1,y*2+1);
+            if(!NavMeshManager.TryGetNavMeshTerrain((TNBot.NavMeshApi.Mathematics.RID)centre.Region.Id,out var terrain))return false;
+            if(terrain.GetTile((int)(centre.XOffset/20),(int)(centre.YOffset/20)).IsBlocked)return false;
+        }
+        return true;
+    }
+
+    internal static bool Validate(Position source, Position destination, IReadOnlyList<Position> route, out string error)
+    {
+        error = null;
+        if (route == null || route.Count == 0 || route[^1].DistanceTo(destination) > 1)
+        { error = "Incomplete navigation route; record a route instead."; return false; }
+        var prior = source;
+        foreach (var point in route)
+        {
+            // Already at an identical resolved point: native Raycast deliberately returns
+            // false for an empty ray; no traversal needs collision permission here.
+            if(point.Region.Id==prior.Region.Id && point.DistanceTo(prior)<.01 && Math.Abs(point.ZOffset-prior.ZOffset)<.01)continue;
+            if (!double.IsFinite(point.DistanceTo(prior)) || point.DistanceTo(prior) > MaximumMoveStep + .1
+                || !float.IsFinite(point.ZOffset) || !HasLineOfSight(prior, point))
+            { error = "Unverified navigation segment; record a route instead."; return false; }
+            prior = point;
+        }
+        return true;
     }
 
     private static float Heuristic(GridNode left, GridNode right)
@@ -242,11 +580,11 @@ internal static class AutoRoutePathfinder
 
     private readonly record struct GridNode(int X, int Y)
     {
-        public static GridNode FromPosition(Position position)
+        public static GridNode FromPosition(Position position,float gridSize = GridSize)
         {
             return new GridNode(
-                (int)MathF.Round(position.X / GridSize),
-                (int)MathF.Round(position.Y / GridSize)
+                (int)MathF.Round(position.X / gridSize),
+                (int)MathF.Round(position.Y / gridSize)
             );
         }
 

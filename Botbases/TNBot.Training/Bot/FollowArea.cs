@@ -56,6 +56,6 @@ internal static class FollowArea
             return;
 
         _nextWaitingStatusTick = Kernel.TickCount + 5000;
-        Log.Status("Đang chờ nhân vật được chỉ định xuất hiện gần bot...");
+        Log.Status(TNBot.Core.Components.LanguageManager.Text("Legacy.FollowArea.7d265468d9", "Waiting for designated character nearby..."));
     }
 }
