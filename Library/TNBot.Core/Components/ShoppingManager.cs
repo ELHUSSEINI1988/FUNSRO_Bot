@@ -1,4 +1,4 @@
-﻿using TNBot.Core.Client.ReferenceObjects;
+using TNBot.Core.Client.ReferenceObjects;
 using TNBot.Core.Network;
 using TNBot.Core.Objects;
 using TNBot.Core.Objects.Cos;
@@ -30,6 +30,7 @@ public static class ShoppingManager
     ///     <c>true</c> if finished; otherwise, <c>false</c>.
     /// </value>
     public static bool Finished { get; private set; }
+    public static bool LastRunSucceeded { get; private set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether this <see cref="ShoppingManager" /> is enabled.
@@ -113,13 +114,18 @@ public static class ShoppingManager
     /// </summary>
     public static void Run(string npcCodeName)
     {
+        LastRunSucceeded = false;
         if (!Enabled)
             return;
 
         Finished = false;
         Running = true;
+        var player = Game.Player; var proxy = Kernel.Proxy;
+        bool Cancelled() => !Running || !Game.Ready || !ReferenceEquals(player, Game.Player) || !ReferenceEquals(proxy, Kernel.Proxy) || ScriptManager.Cancellation.IsCancellationRequested;
+        try
+        {
 
-        SelectNPC(npcCodeName);
+        if (!TrySelectNPC(npcCodeName)) { Finished = true; Running = false; return; }
 
         Log.Status("Selling items");
 
@@ -175,54 +181,29 @@ public static class ShoppingManager
 
             var refPackageItem = ReferenceManager.GetRefPackageItem(item.Key.RefPackageItemCodeName);
 
-            var holdingAmount = Game.Player.Inventory.GetSumAmount(refPackageItem.RefItemCodeName);
-            var totalAmountToBuy = item.Value - holdingAmount;
-
             var refItem = ReferenceManager.GetRefItem(refPackageItem.RefItemCodeName);
-            if (refItem == null)
-                continue; //Should not happen
-
+            if (refItem == null) continue;
             Log.Status("Buying items");
-
-            while (totalAmountToBuy > 0 && !Game.Player.Inventory.Full)
-            {
-                var amountStep = totalAmountToBuy;
-                if (totalAmountToBuy >= refItem.MaxStack)
-                    amountStep = refItem.MaxStack; //Buy only one stack
-
-                PurchaseItem(tabIndex, actualItem.SlotIndex, (ushort)amountStep);
-                totalAmountToBuy -= amountStep; //One stack bought, substract from total amount!
-                Thread.Sleep(500);
-            }
-
-            //merge stacks
+            var result = ShoppingSupply.Run(item.Value, refItem.MaxStack,
+                () => player.Inventory.GetSumAmount(refPackageItem.RefItemCodeName),
+                amount => { if (Cancelled()) return false; PurchaseItem(tabIndex, actualItem.SlotIndex, (ushort)amount); return !Cancelled(); },
+                Cancelled, () => player.Inventory.Full);
+            if (result != "Completed")
+            { Log.Warn("[Shopping] Supply failed: " + result + "; no retry; town script cannot complete."); return; }
             if (refItem.MaxStack > 1)
             {
-                IList<InventoryItem> getItems()
-                {
-                    return Game.Player.Inventory.GetItems(i =>
-                        i.Record.CodeName == refPackageItem.RefItemCodeName && i.Amount < refItem.MaxStack
-                    );
-                }
-
-                var nonFullStacks = getItems();
-                while (nonFullStacks.Count >= 2)
-                {
-                    Game.Player.Inventory.MoveItem(
-                        nonFullStacks[1].Slot,
-                        nonFullStacks[0].Slot,
-                        (ushort)Math.Min(refItem.MaxStack - nonFullStacks[0].Amount, nonFullStacks[1].Amount)
-                    );
-                    nonFullStacks = getItems();
-                    Thread.Sleep(500);
-                }
+                var merge = InventoryStackSort.Run(
+                    () => player.Inventory.GetNormalPartItems(i => i.Record.CodeName == refPackageItem.RefItemCodeName)
+                        .Select(i => new InventoryStackSort.Slot(i.Slot, i.ItemId, i.Amount, i.Record.MaxStack)).ToArray(),
+                    (source, target, count) => !Cancelled() && player.Inventory.MoveItem(source, target, count, 5000),
+                    Cancelled, player.Inventory.NormalPartSize);
+                if (merge != "Completed")
+                { Log.Warn("[Shopping] Merge failed: " + merge + "; no retry; town script cannot complete."); return; }
             }
         }
-
-        CloseShop();
-
-        Finished = true;
-        Running = false;
+        LastRunSucceeded = !Cancelled();
+        }
+        finally { try { CloseShop(); } finally { Finished = true; Running = false; } }
     }
 
     /// <summary>
@@ -389,7 +370,7 @@ public static class ShoppingManager
         if (!RepairGear)
             return;
 
-        SelectNPC(npcCodeName);
+        if (!TrySelectNPC(npcCodeName)) return;
 
         if (SelectedEntity == null)
         {
@@ -404,7 +385,7 @@ public static class ShoppingManager
         var awaitCallback = new AwaitCallback(
             response =>
             {
-                var result = packet.ReadByte();
+                var result = response.ReadByte();
 
                 if (result == 2)
                 {
@@ -446,7 +427,7 @@ public static class ShoppingManager
             item.Slot >= firstSlot && StoreFilter.Any(p => p == item.Record.CodeName)
         );
 
-        SelectNPC(npcCodeName);
+        if (!TrySelectNPC(npcCodeName)) return;
         var npc = SelectedEntity;
         if (npc == null)
         {
@@ -707,18 +688,22 @@ public static class ShoppingManager
     /// </summary>
     /// <param name="npcCodeName">Name of the NPC code.</param>
     public static void SelectNPC(string npcCodeName)
+        => TrySelectNPC(npcCodeName);
+
+    public static bool TrySelectNPC(string npcCodeName)
     {
-        if (SelectedEntity != null && SelectedEntity.Record.CodeName == npcCodeName)
-            return;
+        if (Kernel.OfflineMode || !Ready || string.IsNullOrWhiteSpace(npcCodeName)) return false;
+        if (SelectedEntity is SpawnedNpcNpc && SelectedEntity.Record.CodeName == npcCodeName)
+            return true;
 
         if (!SpawnManager.TryGetEntity<SpawnedNpcNpc>(p => p.Record.CodeName == npcCodeName, out var entity))
         {
             Log.Warn("Cannot access the NPC [" + npcCodeName + "] because it does not exist nearby.");
 
-            return;
+            return false;
         }
 
-        entity.TrySelect();
+        return entity.TrySelect() && SelectedEntity?.UniqueId == entity.UniqueId;
     }
 
     /// <summary>
@@ -750,6 +735,7 @@ public static class ShoppingManager
 
     public static void LoadFilters()
     {
+        SellFilter.Clear(); StoreFilter.Clear();
         var configSell = PlayerConfig.GetArray<string>("TNBot.Shopping.Sell");
         var configStore = PlayerConfig.GetArray<string>("TNBot.Shopping.Store");
 
@@ -809,3 +795,6 @@ public static class ShoppingManager
         Finished = true;
     }
 }
+
+
+

@@ -257,7 +257,7 @@ internal class InventoryOperationResponse : IPacketHandler
     ///     Parses the floor to inventory.
     /// </summary>
     /// <param name="packet">The packet.</param>
-    private static void ParseFloorToInventory(Packet packet, InventoryItemCollection inventory)
+    private static void ParseFloorToInventory(Packet packet, InventoryItemCollection inventory, uint? abilityPetId = null)
     {
         var destinationSlot = packet.ReadByte();
 
@@ -269,11 +269,14 @@ internal class InventoryOperationResponse : IPacketHandler
             EventManager.FireEvent("OnPickupGold", goldAmount);
 
             Log.Notify($"Picked up [{goldAmount}] gold");
+            if (abilityPetId.HasValue)
+                Log.Debug($"[PetPickup] Inventory gold credit; pet={abilityPetId}; amount={goldAmount}.");
             return;
         }
 
         var item = InventoryItem.FromPacket(packet, destinationSlot);
         var itemAtSlot = inventory.GetItemAt(item.Slot);
+        var previousAmount = itemAtSlot?.Amount ?? 0;
 
         if (itemAtSlot != null)
         {
@@ -294,6 +297,8 @@ internal class InventoryOperationResponse : IPacketHandler
         }
 
         Log.Notify($"Picked up item [{item.Record.GetRealName(true)}]");
+        if (abilityPetId.HasValue)
+            Log.Debug($"[PetPickup] Pet inventory updated; pet={abilityPetId}; slot={destinationSlot}; item={item.ItemId}; previous={previousAmount}; current={item.Amount}.");
 
         EventManager.FireEvent("OnPickupItem", item);
     }
@@ -567,7 +572,7 @@ internal class InventoryOperationResponse : IPacketHandler
         if (cos == null)
             return;
 
-        ParseFloorToInventory(packet, cos.Inventory);
+        ParseFloorToInventory(packet, cos.Inventory, cos == Game.Player.AbilityPet ? uniqueId : null);
     }
 
     /// <summary>

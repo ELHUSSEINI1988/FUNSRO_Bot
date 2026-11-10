@@ -33,6 +33,7 @@ internal class EntitySourcePositionUpdate : IPacketHandler
 
         if (uniqueId == Game.Player.UniqueId)
         {
+            WaypointPositions.Record(Game.Player, position, Kernel.Proxy, "3028Source");
             Game.Player.SetSource(position);
             return;
         }

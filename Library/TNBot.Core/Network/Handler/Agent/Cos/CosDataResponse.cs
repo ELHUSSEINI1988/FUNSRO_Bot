@@ -117,6 +117,7 @@ internal class CosDataResponse : IPacketHandler
                     };
 
                     Game.Player.Fellow.Deserialize(packet);
+                    Log.Debug($"[Fellow] Server active; uid={uniqueId}; ref={objectId}; hp={hp}/{maxHp}.");
                     EventManager.FireEvent("OnSummonCos", Game.Player.Fellow);
 
                     break;

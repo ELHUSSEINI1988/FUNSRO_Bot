@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using TNBot.Core.Event;
 using TNBot.Core.Objects;
 using TNBot.Core.Objects.Item;
@@ -52,7 +52,16 @@ internal class InventoryUpdateItemResponse : IPacketHandler
             item.Durability = packet.ReadUInt();
 
         if (itemUpdateFlag.HasFlag(ItemUpdateFlag.State))
-            item.State = (InventoryItemState)packet.ReadByte();
+        {
+            var before = item.CaptureServerState();
+            item.ApplyServerState((InventoryItemState)packet.ReadByte(), Kernel.Proxy?.Server);
+            if (item.Record.IsPet)
+            {
+                var after = item.CaptureServerState();
+                EventManager.FireEvent("OnPetInventoryState", Kernel.Proxy?.Server, item, after);
+                Log.Notify($"[PetRecovery.State] opcode=3040; slot={sourceSlot}; item={item.ItemId}; model={item.Cos.Id}; level={item.Cos.Level}; before={before.State}; after={after.State}; revision={after.Revision}; tick={after.Tick}");
+            }
+        }
 
         if (itemUpdateFlag.HasFlag(ItemUpdateFlag.MagParams))
         {

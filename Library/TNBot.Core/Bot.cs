@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TNBot.Core.Components;
@@ -8,6 +9,58 @@ namespace TNBot.Core;
 
 public class Bot
 {
+    private readonly object _runGate = new();
+    private Task _runTask;
+    private bool _stopping;
+    private long _stopRevision;
+    private TNBot.Core.Network.Server _manualStopServer;
+
+    public long StopRevision => Interlocked.Read(ref _stopRevision);
+
+    public bool MayResume(TNBot.Core.Network.Server server, long revision)
+    {
+        lock (_runGate)
+            return ReferenceEquals(Kernel.Bot, this) && server != null && ReferenceEquals(Kernel.Proxy?.Server, server)
+                && !ReferenceEquals(_manualStopServer, server) && revision == _stopRevision;
+    }
+
+    public void StartIfUnchanged(TNBot.Core.Network.Server server, long revision)
+    {
+        lock (_runGate)
+        {
+            if (MayResume(server, revision))
+                Start();
+        }
+    }
+
+    public void StopByUser() => StopByUser(TokenSource);
+
+    public void ApplyTrainingButton(bool stop, CancellationTokenSource presentedRun, long presentedRevision)
+    {
+        if (stop)
+        {
+            StopByUser(presentedRun);
+            return;
+        }
+        lock (_runGate)
+        {
+            if (presentedRevision == _stopRevision && ReferenceEquals(presentedRun, TokenSource))
+                Start();
+        }
+    }
+
+    private void StopByUser(CancellationTokenSource expectedRun)
+    {
+        CancellationTokenSource run;
+        lock (_runGate)
+        {
+            if (!ReferenceEquals(expectedRun, TokenSource)) return;
+            _manualStopServer = Kernel.Proxy?.Server;
+            Interlocked.Increment(ref _stopRevision);
+            run = TokenSource;
+        }
+        StopRun(run);
+    }
     /// <summary>
     ///     Gets or sets a value indicating whether this <see cref="Bot" /> is running.
     /// </summary>
@@ -51,38 +104,62 @@ public class Bot
             Log.Warn("[FunSRO] Bot start blocked: OFFLINE mode.");
             return;
         }
-        if (Running || Botbase == null)
-            return;
-
-        TokenSource = new CancellationTokenSource();
-
-        Task.Factory.StartNew(
-            async e =>
+        lock (_runGate)
+        {
+        if (!Game.Ready || Running || _stopping || Botbase == null || _runTask?.IsCompleted == false) return;
+        TokenSource?.Dispose();
+        var source = new CancellationTokenSource();
+        TokenSource = source;
+        Running = true; // Claim before queuing, preventing simultaneous Start calls.
+        var caller = new System.Diagnostics.StackTrace(false).GetFrame(1)?.GetMethod();
+        Log.Notify("[Bot.Start] source=" + caller?.DeclaringType?.FullName + "." + caller?.Name + "; tick=" + Environment.TickCount64);
+        _runTask = Task.Run(async () =>
+        {
+            try
             {
-                Running = true;
-
+                if (source.IsCancellationRequested) return;
                 EventManager.FireEvent("OnStartBot");
                 Botbase.Start();
-
-                while (!TokenSource.IsCancellationRequested)
+                while (!source.IsCancellationRequested)
                 {
-                    if (!Game.Ready)
-                        continue;
-
-                    Botbase.Tick();
-                    await Task.Delay(100);
+                    if (Game.Ready) Botbase.Tick();
+                    await Task.Delay(100, source.Token); // No disconnected busy spin; never reads a later run's token.
                 }
-            },
-            TokenSource.Token,
-            TaskCreationOptions.LongRunning
-        );
+            }
+            catch (OperationCanceledException) when (source.IsCancellationRequested) { }
+            catch (Exception ex) { Log.Warn("[Training] Worker stopped: " + ex.GetType().Name); Stop(); }
+            finally { lock (_runGate) { if (ReferenceEquals(TokenSource, source)) Running = false; } }
+        });
+        }
     }
 
     /// <summary>
     ///     Stops this instance.
     /// </summary>
-    public void Stop()
+    public void Stop() => StopCore(null);
+
+    public void StopRun(CancellationTokenSource expectedRun)
     {
+        if (expectedRun != null)
+            StopCore(expectedRun);
+    }
+
+    private void StopCore(CancellationTokenSource expectedRun)
+    {
+        bool wasRunning;
+        lock (_runGate)
+        {
+            if (_stopping || (expectedRun != null && (!Running || !ReferenceEquals(TokenSource, expectedRun)))) return;
+            _stopping = true;
+            wasRunning = Running;
+            Running = false;
+            if (wasRunning) Interlocked.Increment(ref _stopRevision);
+            TokenSource?.Cancel();
+        }
+        var caller = new System.Diagnostics.StackTrace(false).GetFrame(2)?.GetMethod();
+        Log.Notify("[Bot.Stop] source=" + caller?.DeclaringType?.FullName + "." + caller?.Name + "; running=" + wasRunning);
+        try
+        {
         ScriptManager.Stop();
         ShoppingManager.Stop();
         PickupManager.Stop();
@@ -90,11 +167,8 @@ public class Bot
         if (Botbase == null)
             return;
 
-        if (!Running)
+        if (!wasRunning)
             return;
-
-        if (!TokenSource.IsCancellationRequested)
-            TokenSource.Cancel();
 
         EventManager.FireEvent("OnStopBot");
         Log.Notify($"Stopping bot {Botbase.Title}");
@@ -105,5 +179,7 @@ public class Bot
 
         Log.Notify($"Stoped bot {Botbase.Title}");
         Log.Status("Bot stopped");
+        }
+        finally { lock (_runGate) _stopping = false; }
     }
 }

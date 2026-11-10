@@ -7,6 +7,8 @@ namespace TNBot.Core.Client.ReferenceObjects;
 [DebuggerDisplay("ID = {ID}; Code = {CodeName}; Name = {ObjName}")]
 public abstract class RefObjCommon : IReference<uint>
 {
+    // Type4 placement is distinct from RefTeleport's arrival/return position.
+    public TNBot.Core.Objects.Position? TeleportObjectPosition { get; private set; }
     #region IReference
 
     public uint PrimaryKey => ID;
@@ -39,6 +41,12 @@ public abstract class RefObjCommon : IReference<uint>
         parser.TryParse(10, out TypeID2);
         parser.TryParse(11, out TypeID3);
         parser.TryParse(12, out TypeID4);
+        if (TypeID1 == 4 && parser.TryParse(41, out int objectRegion)
+            && objectRegion >= short.MinValue && objectRegion <= ushort.MaxValue && objectRegion != 0
+            && parser.TryParse(43, out float objectX) && parser.TryParse(44, out float objectHeight)
+            && parser.TryParse(45, out float objectY)
+            && float.IsFinite(objectX) && float.IsFinite(objectY) && float.IsFinite(objectHeight))
+            TeleportObjectPosition = new TNBot.Core.Objects.Position(unchecked((ushort)objectRegion), objectX, objectY, objectHeight);
 
         //DecayTime = int.Parse(data[13]);
         parser.TryParse(14, out Country);

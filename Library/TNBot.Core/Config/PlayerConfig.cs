@@ -41,6 +41,8 @@ public static class PlayerConfig
     /// <param name="charName">The character name.</param>
     public static void Load(string charName)
     {
+        if (string.IsNullOrWhiteSpace(charName) || charName.Length > 64 || charName == "." || charName == ".." || charName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("Invalid character configuration identifier.", nameof(charName));
         lock (_lock)
         {
             CancelPendingSave();
@@ -61,7 +63,7 @@ public static class PlayerConfig
             }
             catch
             {
-                Log.Warn("Không thể đọc cấu hình đã chọn; sử dụng cấu hình mặc định.");
+                Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.PlayerConfig.9948213eb7", "Cannot read selected configuration; using default."));
             }
 
             _config = new Config(GetConfigFilePath(SelectedConfiguration));
@@ -92,7 +94,7 @@ public static class PlayerConfig
         }
         catch (Exception ex)
         {
-            Log.Warn("Không thể đọc danh sách cấu hình nhân vật: " + ex.Message);
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.PlayerConfig.9eeca763bc", "Cannot read character configuration list: ") + ex.Message);
         }
 
         return configurations.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -118,7 +120,7 @@ public static class PlayerConfig
         }
         catch (Exception ex)
         {
-            Log.Warn("Không thể tạo cấu hình nhân vật [" + name + "]: " + ex.Message);
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.PlayerConfig.0b13b764ab", "Cannot create character configuration [") + name + "]: " + ex.Message);
 
             return false;
         }
@@ -154,13 +156,13 @@ public static class PlayerConfig
                 SelectedConfiguration = resolved;
             }
 
-            Log.Notify("Đã tải cấu hình nhân vật [" + resolved + "].");
+            Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.PlayerConfig.8eba1bacf4", "Loaded character configuration [") + resolved + "].");
 
             return true;
         }
         catch (Exception ex)
         {
-            Log.Warn("Không thể tải cấu hình nhân vật [" + resolved + "]: " + ex.Message);
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.PlayerConfig.bda8523a6f", "Cannot load character configuration [") + resolved + "]: " + ex.Message);
 
             return false;
         }
@@ -285,7 +287,7 @@ public static class PlayerConfig
         }
         catch (Exception ex)
         {
-            Log.Warn("Không thể tự động lưu cấu hình nhân vật: " + ex.Message);
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.PlayerConfig.5d49789d35", "Cannot save character configuration automatically: ") + ex.Message);
         }
     }
 }

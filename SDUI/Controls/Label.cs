@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -74,6 +74,19 @@ public class Label : System.Windows.Forms.Label
         base.WndProc(ref m);
     }
 
+    public override Size GetPreferredSize(Size proposedSize)
+    {
+        if (!AutoSize) return base.GetPreferredSize(proposedSize);
+        using var image = new Bitmap(1, 1);
+        image.SetResolution(Math.Max(96, DeviceDpi), Math.Max(96, DeviceDpi));
+        using var graphics = Graphics.FromImage(image);
+        using var format = this.CreateStringFormat(TextAlign, false, UseMnemonic);
+        int width = MaximumSize.Width > 0 ? MaximumSize.Width : int.MaxValue;
+        var size = graphics.MeasureString(Text, Font, width, format);
+        return new Size((int)Math.Ceiling(size.Width) + Padding.Horizontal + 2,
+            (int)Math.Ceiling(size.Height) + Padding.Vertical + 2);
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         // Only draw parent background if truly transparent
@@ -89,6 +102,10 @@ public class Label : System.Windows.Forms.Label
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
 
+        using var format = this.CreateStringFormat(TextAlign, AutoEllipsis, UseMnemonic);
+        // Native Label sizing and fallback Arabic glyph metrics differ. Never drop the entire
+        // first line merely because its font line box is slightly taller than a fixed rectangle.
+        format.FormatFlags &= ~StringFormatFlags.LineLimit;
         if (ApplyGradient)
         {
             using var brush = new LinearGradientBrush(
@@ -98,10 +115,12 @@ public class Label : System.Windows.Forms.Label
                 Angle /*LinearGradientMode.Horizontal */
             );
 
-            using var format = this.CreateStringFormat(TextAlign, AutoEllipsis, UseMnemonic);
             e.Graphics.DrawString(Text, Font, brush, ClientRectangle, format);
         }
         else
-            this.DrawString(e.Graphics, TextAlign, ColorScheme.ForeColor, AutoEllipsis, UseMnemonic);
+        {
+            using var brush = new SolidBrush(ColorScheme.ForeColor);
+            e.Graphics.DrawString(Text, Font, brush, ClientRectangle, format);
+        }
     }
 }

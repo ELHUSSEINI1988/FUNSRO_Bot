@@ -60,6 +60,8 @@ internal class RepairScriptCommand : IScriptCommand
         try
         {
             IsBusy = true;
+            if (!ShoppingManager.RepairGear) return true;
+            if (!ShoppingManager.TrySelectNPC(arguments[0])) return false;
 
             Log.Notify("[Script] Repairing items...");
             ShoppingManager.RepairItems(arguments[0]);

@@ -179,7 +179,11 @@ public class ProgressBar : Control
 
         ButtonRenderer.DrawParentBackground(graphics, e.ClipRectangle, this);
 
-        var intValue = ((_value / (float)_maximum) * Width);
+        // Packet/UI updates may set Value before Maximum during character loading.
+        // Keep the actual values intact, but never hand unbounded geometry to GDI+.
+        if (Width <= 0 || Height <= 0) return;
+        double ratio = _value / (double)_maximum;
+        var intValue = (float)(Math.Clamp(ratio, 0d, 1d) * Width);
         var percent = ((100.0f * Value) / Maximum);
 
         using var linearGradientBrush = new LinearGradientBrush(

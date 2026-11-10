@@ -71,13 +71,13 @@ public class RefOptionalTeleport : IReference<int>
     public float Pos_X;
 
     /// <summary>
-    ///     Offset: 6
+    ///     Offset: 7
     ///     The Pos_Y
     /// </summary>
     public float Pos_Y;
 
     /// <summary>
-    ///     Offset: 7
+    ///     Offset: 6
     ///     The Pos_Z
     /// </summary>
     public float Pos_Z;
@@ -110,7 +110,7 @@ public class RefOptionalTeleport : IReference<int>
     /// Offset: 2
     /// The ObjName128
     /// </summary>
-    //public string ObjName128;
+    public string ObjName128;
 
     /// <summary>
     ///     Offset: 3
@@ -125,18 +125,19 @@ public class RefOptionalTeleport : IReference<int>
     /// </summary>
     public bool Load(ReferenceParser parser)
     {
-        if (!parser.TryParse(0, out Service) || Service == 0)
+        if (parser.GetColumnCount() < 19 || !parser.TryParse(0, out Service) || Service == 0)
             return false;
 
-        parser.TryParse(1, out ID);
-        //parser.TryParse(2, out ObjName128);
-        //parser.TryParse(3, out ZoneName128);
-        parser.TryParse(4, out Region);
+        if (!parser.TryParse(1, out ID) || ID <= 0 || !parser.TryParse(4, out Region)
+            || !parser.TryParse(5, out Pos_X) || !parser.TryParse(6, out Pos_Z)
+            || !parser.TryParse(7, out Pos_Y) || !parser.TryParse(8, out WorldID)
+            || !float.IsFinite(Pos_X) || !float.IsFinite(Pos_Y) || !float.IsFinite(Pos_Z))
+            return false;
 
-        /*parser.TryParse(5, out Pos_X);
-        parser.TryParse(6, out Pos_Z);
-        parser.TryParse(7, out Pos_Y);
-        parser.TryParse(8, out WorldID);
+        parser.TryParse(2, out ObjName128);
+        parser.TryParse(3, out ZoneName128);
+        // Native local units and X/Z/Y column order, matching RefTeleport.
+        // Do not convert to world coordinates here or infer an NPC link from a destination.
         parser.TryParse(9, out RegionIDGroup);
         parser.TryParse(10, out MapPoint);
         parser.TryParse(11, out LevelMin);
@@ -147,9 +148,6 @@ public class RefOptionalTeleport : IReference<int>
         parser.TryParse(16, out Param2_Desc_128);
         parser.TryParse(17, out Param3);
         parser.TryParse(18, out Param3_Desc_128);
-
-        Pos_X = (XSec - 135) * 192 + Pos_X / 10;
-        Pos_Y = (YSec - 92) * 192 + Pos_Y / 10;*/
 
         return true;
     }

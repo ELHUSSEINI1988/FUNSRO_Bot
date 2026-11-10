@@ -103,7 +103,7 @@ public class Server : NetBase
     /// <param name="result">The result.</param>
     private void OnBeginReceiveCallback(IAsyncResult ar)
     {
-        if (IsClosing || !EnablePacketDispatcher)
+        if (IsClosing || !EnablePacketDispatcher || !ReferenceEquals(Kernel.Proxy?.Server,this))
             return;
 
         var receivedSize = 0;
@@ -126,8 +126,11 @@ public class Server : NetBase
         }
         catch (HandshakeSecurityException)
         {
-            Log.Notify("[Fatal]: Could not handshake the client, restarting client process now...");
-            Game.Start();
+            if (!ReferenceEquals(Kernel.Proxy?.Server,this)) return;
+            Log.Notify("[Recovery] Server handshake failed; closing current transport for owned-client recovery.");
+            // Recovery owns client shutdown/restart. Do not create another proxy
+            // from a socket callback while the old client is still alive.
+            Disconnect();
         }
         finally
         {

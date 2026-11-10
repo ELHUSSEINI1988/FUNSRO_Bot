@@ -42,19 +42,13 @@ public class ClientlessManager
     /// <summary>
     ///     Called when [agent server disconnected].
     /// </summary>
-    private static async void OnAgentServerDisconnected()
+    private static void OnAgentServerDisconnected()
     {
         if (!Game.Clientless)
             return;
 
-        int delay = 10000;
-        if (GlobalConfig.Get("TNBot.General.EnableWaitAfterDC", false))
-            delay = GlobalConfig.Get<int>("TNBot.General.WaitAfterDC") * 60 * 1000;
-
-        Log.Warn($"Attempting relogin in {delay / 1000} seconds...");
-        await Task.Delay(delay);
-
-        Game.Start();
+        // Recovery is owned by General's bounded, opt-in controller; no second reconnect loop here.
+        EventManager.FireEvent("OnClientlessReconnectRequested");
     }
 
     /// <summary>
@@ -73,10 +67,11 @@ public class ClientlessManager
     /// </summary>
     private static async void KeepAlivePacketWorker()
     {
-        while (Kernel.Proxy.IsConnectedToAgentserver)
+        var proxy = Kernel.Proxy;
+        while (ReferenceEquals(proxy, Kernel.Proxy) && proxy.IsConnectedToAgentserver)
         {
             await Task.Delay(10000);
-
+            if (!ReferenceEquals(proxy, Kernel.Proxy) || !proxy.IsConnectedToAgentserver) return;
             PacketManager.SendPacket(new Packet(0x2002), PacketDestination.Server);
         }
     }

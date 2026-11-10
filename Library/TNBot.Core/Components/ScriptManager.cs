@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using TNBot.Core.Components.Scripting;
 using TNBot.Core.Event;
 using TNBot.Core.Objects;
@@ -63,6 +64,22 @@ public class ScriptManager
     public static char ArgumentSeparator { get; set; } = ' ';
 
     public static bool Paused { get; private set; }
+    private static int _executionLease;
+    private static long _generation;
+    private static CancellationTokenSource _cancellation = new();
+    public static CancellationToken Cancellation => _cancellation.Token;
+    public static bool LastRunSucceeded { get; private set; }
+    public static string LastMovementFailure { get; internal set; }
+    public sealed record CorrectedWalk(Player Player, object Connection, CancellationTokenSource Run, WaypointPositions.Sample Accepted,
+        WaypointPositions.Sample Stopped);
+    public static CorrectedWalk LastCorrectedWalk { get; internal set; }
+    public static bool RequireConfirmedWaypoints { get; private set; }
+    public static bool ExperimentalMovementCompatibility { get; private set; }
+    private static long _compatibilityDeadline;
+    public static bool CompatibilityExpired => ExperimentalMovementCompatibility && Environment.TickCount64 >= _compatibilityDeadline;
+
+    // Explicit test-only entry point. Existing recorder/Training callers remain unchanged.
+    public static void RunCompatibilityTrial() => RunScript(false, true, false, true);
 
     public static void Initialize()
     {
@@ -89,15 +106,22 @@ public class ScriptManager
     /// <param name="file">The file.</param>
     public static void Load(string file)
     {
+        if (Volatile.Read(ref _executionLease) != 0) { Log.Warn("[Script] Load refused while a command is active."); return; }
+        LastRunSucceeded = false;
+        LastMovementFailure = null;
         if (!System.IO.File.Exists(file))
         {
+            Commands = null; File = null;
             Log.Notify($"Cannot load file [{file}] (File does not exist)!");
             return;
         }
 
         Running = false;
+        LastRunSucceeded = false;
         File = file;
-        Commands = System.IO.File.ReadAllLines(file);
+        try { Commands = System.IO.File.ReadAllLines(file); }
+        catch (IOException ex) { Commands = null; File = null; Log.Warn("[Script] File unavailable: " + ex.GetType().Name); return; }
+        catch (UnauthorizedAccessException) { Commands = null; File = null; Log.Warn("[Script] File access denied."); return; }
 
         EventManager.FireEvent("OnLoadScript");
     }
@@ -108,7 +132,10 @@ public class ScriptManager
     /// <param name="commands">The commands.</param>
     public static void Load(string[] commands)
     {
-        Commands = commands;
+        if (Volatile.Read(ref _executionLease) != 0) { Log.Warn("[Script] Load refused while a command is active."); return; }
+        LastRunSucceeded = false;
+        LastMovementFailure = null;
+        Commands = commands?.ToArray();
         EventManager.FireEvent("OnLoadScript");
     }
 
@@ -126,6 +153,20 @@ public class ScriptManager
     ///     Runs this instance.
     /// </summary>
     public static void RunScript(bool useNearbyWaypoint = true, bool ignoreBotRunning = false)
+        => RunScript(useNearbyWaypoint, ignoreBotRunning, false);
+
+    public static void RunScript(bool useNearbyWaypoint, bool ignoreBotRunning, bool requireConfirmedWaypoints)
+        => RunScript(useNearbyWaypoint, ignoreBotRunning, requireConfirmedWaypoints, false);
+
+    public static void RunScript(bool useNearbyWaypoint, bool ignoreBotRunning, bool requireConfirmedWaypoints,
+        Func<Position, CancellationToken, bool?> recoverObstacle, bool requireServerArrival = false)
+        => RunScript(useNearbyWaypoint, ignoreBotRunning, requireConfirmedWaypoints, false, recoverObstacle, requireServerArrival);
+
+    internal static Func<Position, CancellationToken, bool?> RecoverObstacle { get; private set; }
+    internal static bool RequireServerArrival { get; private set; }
+
+    private static void RunScript(bool useNearbyWaypoint, bool ignoreBotRunning, bool requireConfirmedWaypoints,
+        bool compatibility, Func<Position, CancellationToken, bool?> recoverObstacle = null, bool requireServerArrival = false)
     {
         if (Commands == null || Commands.Length == 0)
         {
@@ -134,87 +175,87 @@ public class ScriptManager
             return;
         }
 
-        if (Running && !Paused)
-            return;
-
-        Running = true;
-        Paused = false;
-        CurrentLineIndex = useNearbyWaypoint ? FindNearestMoveCommandLine() : 0;
-
-        if (CurrentLineIndex != 0)
-            Log.Debug($"[Script] Found nearby walk position at line #{CurrentLineIndex}");
-
-        if (Commands == null || Commands.Length == 0 || Commands.Length < CurrentLineIndex)
-            return;
-
+        if (Interlocked.CompareExchange(ref _executionLease, 1, 0) != 0) return;
+        var generation = Interlocked.Increment(ref _generation);
         var error = false;
-        foreach (var scriptLine in Commands?.Skip(CurrentLineIndex))
+        LastRunSucceeded = false;
+        LastMovementFailure = null;
+        LastCorrectedWalk = null;
+        try
         {
-            if (!Running || Paused || (!Kernel.Bot.Running && !ignoreBotRunning))
+            _cancellation.Dispose(); _cancellation = new CancellationTokenSource();
+            var commands = Commands?.ToArray() ?? Array.Empty<string>();
+            if (compatibility)
             {
-                error = true;
-
-                break;
+                if (!Game.Ready || Game.Player == null || Kernel.Bot.Running || Game.Player.HasActiveVehicle
+                    || Game.Player.Movement.Moving || !ValidateCompatibilityTrial(commands, Game.Player.Position))
+                { error = true; Log.Warn("[Walk] Compatibility trial preflight refused; no movement sent."); return; }
+                _compatibilityDeadline = Environment.TickCount64 + 45000;
             }
-
-            Log.Debug($"[Script] Executing line #{CurrentLineIndex}");
-            Log.Status("Running walk script");
-
-            var arguments = scriptLine.Split(' ');
-            var commandName = arguments.Length == 0 ? scriptLine : arguments[0];
-
-            if (
-                string.IsNullOrEmpty(commandName)
-                || commandName.Trim().StartsWith("//")
-                || commandName.Trim().StartsWith("#")
-            )
-                continue; //No command name given / empty line
-
-            var handler = CommandHandlers.FirstOrDefault(h => h.Name == commandName);
-            if (handler == null)
+            ExperimentalMovementCompatibility = compatibility;
+            if (requireConfirmedWaypoints && !WalkRoutePlan.TryValidate(commands, Game.Player.Position, out _, out var routeError))
+            { error = true; Log.Warn("[Walk] Preflight failed: " + routeError + "; no movement sent."); return; }
+            Running = true; Paused = false;
+            RequireConfirmedWaypoints = requireConfirmedWaypoints;
+            RecoverObstacle = requireConfirmedWaypoints ? recoverObstacle : null;
+            RequireServerArrival = requireServerArrival;
+            CurrentLineIndex = useNearbyWaypoint && Game.Player != null ? FindNearestMoveCommandLine() : 0;
+            for (; CurrentLineIndex < commands.Length; CurrentLineIndex++)
             {
-                LogScriptMessage("No script command handler found.", CurrentLineIndex, LogLevel.Warning);
-
-                continue; //No matching handler found for this command
+                if (generation != Volatile.Read(ref _generation) || !Running || Paused || !Game.Ready
+                    || (!Kernel.Bot.Running && !ignoreBotRunning)) { error = true; break; }
+                var line = commands[CurrentLineIndex].Trim();
+                if (string.IsNullOrEmpty(line) || line.StartsWith("//") || line.StartsWith("#")) continue;
+                var arguments = line.Split(new[] { ArgumentSeparator, '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                var handler = CommandHandlers?.FirstOrDefault(h => h.Name == arguments[0]);
+                if (handler == null || handler.IsBusy) { error = true; LogScriptMessage("Missing or busy command handler.", CurrentLineIndex, LogLevel.Warning); break; }
+                EventManager.FireEvent("OnScriptStartExecuteCommand", handler, CurrentLineIndex);
+                var success = handler.Execute(arguments.Skip(1).ToArray());
+                EventManager.FireEvent("OnScriptFinishExecuteCommand", handler, success, CurrentLineIndex);
+                if (!success) { error = true; LogScriptMessage("Command failed; route halted.", CurrentLineIndex, LogLevel.Warning); break; }
             }
-
-            if (handler.IsBusy && Running && !Paused)
-            {
-                error = true;
-                LogScriptMessage(
-                    "The script command is still busy, stopping script execution.",
-                    CurrentLineIndex,
-                    LogLevel.Debug,
-                    commandName
-                );
-
-                break;
-            }
-
-            EventManager.FireEvent("OnScriptStartExecuteCommand", handler, CurrentLineIndex);
-            var executionResult = handler.Execute(arguments.Skip(1).ToArray());
-            EventManager.FireEvent("OnScriptFinishExecuteCommand", handler, executionResult, CurrentLineIndex);
-
-            if (executionResult == false)
-            {
-                LogScriptMessage(
-                    "The execution of the script command failed.",
-                    CurrentLineIndex,
-                    LogLevel.Warning,
-                    commandName
-                );
-
-                continue;
-            }
-
-            CurrentLineIndex++;
-
-            if (CurrentLineIndex > Commands?.Length - 1)
-                break;
         }
+        catch (Exception ex) { error = true; Log.Warn("[Script] Execution failed: " + ex.GetType().Name); }
+        finally
+        {
+            if (generation == Volatile.Read(ref _generation) && !Paused)
+            { Stop(error || compatibility); LastRunSucceeded = !error && !compatibility; }
+            if (compatibility) Log.Warn("[Walk] Compatibility trial ended; estimated steps are NOT confirmed route arrival; Training not resumed.");
+            ExperimentalMovementCompatibility = false;
+            RequireConfirmedWaypoints = false;
+            RecoverObstacle = null;
+            RequireServerArrival = false;
+            Interlocked.Exchange(ref _executionLease, 0);
+        }
+    }
 
-        if (!Paused)
-            Stop(error);
+    public static bool ValidateCompatibilityTrial(string[] commands, Position start)
+    {
+        if (commands == null || commands.Length < 1 || commands.Length > 5) return false;
+        double total = 0;
+        var previous = start;
+        try
+        {
+            foreach (var command in commands)
+            {
+                var fields = command.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (fields.Length != 6 || fields[0] != "move") return false;
+                if (!float.TryParse(fields[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x)
+                    || !float.TryParse(fields[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var y)
+                    || !float.TryParse(fields[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var z)
+                    || !byte.TryParse(fields[4], out var sx) || !byte.TryParse(fields[5], out var sy)) return false;
+                var point = new Position(sx, sy, x, y, z);
+                var distance = previous.DistanceTo(point);
+                if (point.Region.IsDungeon || previous.Region.IsDungeon
+                    || Math.Abs(point.Region.X - previous.Region.X) + Math.Abs(point.Region.Y - previous.Region.Y) > 1
+                    || !float.IsFinite(point.ZOffset)
+                    || !double.IsFinite(distance) || distance < .5 || distance > 20) return false;
+                total += distance; previous = point;
+            }
+            return total <= 60;
+        }
+        catch (FormatException) { return false; }
+        catch (OverflowException) { return false; }
     }
 
     /// <summary>
@@ -222,11 +263,14 @@ public class ScriptManager
     /// </summary>
     public static void Stop(bool error = false)
     {
+        Interlocked.Increment(ref _generation);
+        _cancellation.Cancel();
+        LastRunSucceeded = false;
         Running = false;
         Commands = null;
         File = null;
 
-        foreach (var handler in CommandHandlers)
+        foreach (var handler in CommandHandlers ?? Enumerable.Empty<IScriptCommand>())
             handler.Stop();
 
         EventManager.FireEvent("OnFinishScript", error);
@@ -256,6 +300,7 @@ public class ScriptManager
     /// <returns></returns>
     private static Position ParsePosition(string[] args)
     {
+        if (args == null || args.Length != 5) return default;
         if (
             !float.TryParse(args[0], out var xOffset)
             || !float.TryParse(args[1], out var yOffset)

@@ -153,6 +153,8 @@ public class SpawnedBionic : SpawnedEntity
     {
         Log.Debug($"Entity deselected: {UniqueId}");
 
+        Game.Player?.State.DialogState?.RequestClose(UniqueId);
+
         var packet = new Packet(0x704B);
         packet.WriteUInt(UniqueId);
 
@@ -170,7 +172,7 @@ public class SpawnedBionic : SpawnedEntity
                     return AwaitCallbackResult.Fail;
                 }
 
-                return AwaitCallbackResult.Success;
+                return successFlag == 1 ? AwaitCallbackResult.Success : AwaitCallbackResult.Fail;
             },
             0xB04B
         );

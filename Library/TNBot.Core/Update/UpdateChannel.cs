@@ -43,13 +43,12 @@ public static class UpdateChannel
     /// <summary>
     ///     Gets the default manifest URL for this edition.
     /// </summary>
-    public static string DefaultFeedUrl =>
-        $"https://github.com/{Owner}/{Repository}/releases/latest/download/latest-{Edition}.json";
+    public static string DefaultFeedUrl => string.Empty;
 
     /// <summary>
     ///     Gets the URL that a user can open to see the latest release.
     /// </summary>
-    public static string ReleasePageUrl => $"https://github.com/{Owner}/{Repository}/releases/latest";
+    public static string ReleasePageUrl => string.Empty;
 
     /// <summary>
     ///     Returns <c>true</c> when the URI is either HTTPS or HTTP on the loopback interface (the

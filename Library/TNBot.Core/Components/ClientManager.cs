@@ -102,7 +102,7 @@ public partial class ClientManager
     /// Start the game client
     /// </summary>
     /// <returns>Has successfully started <c>true</c>; otherwise <c>false</c></returns>
-    public static async Task<bool> Start()
+    private static async Task<bool> StartCore()
     {
         if (Kernel.OfflineMode)
             return false;
@@ -168,6 +168,7 @@ public partial class ClientManager
                 return false;
 
             _process = sroProcess;
+            _ownedIdentity = IdentityOf(sroProcess);
 
             if (!InjectClientLibrary(pi, buffer, pathLen))
             {
@@ -193,6 +194,9 @@ public partial class ClientManager
         catch (Exception ex)
         {
             Log.Error($"Failed to start client: {ex.Message}");
+            // No command line, credentials or packet contents in startup diagnostics.
+            var nativeError = ex is System.ComponentModel.Win32Exception native ? native.NativeErrorCode.ToString(CultureInfo.InvariantCulture) : "n/a";
+            Log.Error($"[Login] Startup exception={ex.GetType().FullName}; HResult=0x{ex.HResult:X8}; nativeError={nativeError}; stack={ex.StackTrace}");
             CleanupProcess(pi);
             return false;
         }
@@ -441,6 +445,7 @@ public partial class ClientManager
     /// </summary>
     private static void ClientProcess_Exited(object sender, EventArgs e)
     {
+        if (!ReferenceEquals(sender, _process)) return;
         Log.Warn("Client process exited!");
         EventManager.FireEvent("OnExitClient");
     }

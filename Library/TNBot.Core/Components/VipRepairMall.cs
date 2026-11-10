@@ -57,7 +57,7 @@ public static class VipRepairMall
 
     private static Product[] _products = Array.Empty<Product>();
     private static QueuedProduct[] _queue = Array.Empty<QueuedProduct>();
-    private static string _status = "Chưa bật tự mua.";
+    private static string _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.0498a09046", "Auto purchase disabled.");
     private static string _premiumPackage = string.Empty;
 
     private static Dictionary<string, uint> _packageItemIds;
@@ -111,7 +111,7 @@ public static class VipRepairMall
             if (!confirmed)
             {
                 AbortForManualInterference(
-                    "Chưa xác nhận chuyển đồ từ pet. Không mua F10 để tránh giao dịch chồng nhau."
+                    TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.b7a0f6e709", "Pet transfer unconfirmed; F10 purchase blocked to avoid overlapping transactions.")
                 );
             }
         }
@@ -302,7 +302,7 @@ public static class VipRepairMall
             CatalogVersion++;
 
             if (error != null)
-                _status = "Không đọc được dữ liệu Item Mall của client này: " + error;
+                _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.b6db740958", "Cannot read client Item Mall data: ") + error;
         }
     }
 
@@ -336,7 +336,7 @@ public static class VipRepairMall
             }
         }
 
-        throw new InvalidOperationException("client không có shop group Item Mall (GROUP_MALL).");
+        throw new InvalidOperationException(TNBot.Core.Components.LanguageManager.Text("Mall.MissingGroup", "Client lacks Item Mall shop group (GROUP_MALL)."));
     }
 
     /// <summary>
@@ -400,7 +400,7 @@ public static class VipRepairMall
     {
         if (shopIndex > byte.MaxValue || tabIndex > byte.MaxValue)
         {
-            Log.Debug($"[ItemMall] Bỏ qua {good.RefPackageItemCodeName}: quá nhiều shop/tab.");
+            Log.Debug(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.0159cdaaf7", "[ItemMall] Skipping {0}: too many shops/tabs.", good.RefPackageItemCodeName));
 
             return null;
         }
@@ -409,7 +409,7 @@ public static class VipRepairMall
 
         if (package == null)
         {
-            Log.Debug($"[ItemMall] Bỏ qua {good.RefPackageItemCodeName}: client không có package.");
+            Log.Debug(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.17805ba13e", "[ItemMall] Skipping {0}: package absent from client.", good.RefPackageItemCodeName));
 
             return null;
         }
@@ -419,8 +419,8 @@ public static class VipRepairMall
         if (item == null)
         {
             Log.Debug(
-                $"[ItemMall] Bỏ qua {good.RefPackageItemCodeName}: "
-                    + $"client không có vật phẩm {package.RefItemCodeName}."
+                TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.57da455fa0", "[ItemMall] Skipping {0}: ", good.RefPackageItemCodeName)
+                    + TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.5bdecec793", "client lacks item {0}.", package.RefItemCodeName)
             );
 
             return null;
@@ -449,7 +449,7 @@ public static class VipRepairMall
 
         if (bundleSize > ushort.MaxValue || (item.MaxStack > 0 && bundleSize > item.MaxStack))
         {
-            product.Error = $"Gói {product.PackageCode} có số lượng không hợp lệ ({package.Data}).";
+            product.Error = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.640ae7afcb", "Package {0} has invalid quantity ({1}).", product.PackageCode, package.Data);
 
             return product;
         }
@@ -457,7 +457,7 @@ public static class VipRepairMall
         product.BundleSize = (ushort)bundleSize;
 
         if (!packageItemIds.TryGetValue(product.PackageCode, out product.PackageItemId))
-            product.Error = $"RefPackageItem không có id cho gói {product.PackageCode}.";
+            product.Error = string.Format(TNBot.Core.Components.LanguageManager.Text("Mall.MissingPackageId", "RefPackageItem has no ID for package {0}."), product.PackageCode);
 
         return product;
     }
@@ -553,8 +553,8 @@ public static class VipRepairMall
             PlayerConfig.Save();
 
             _status = product == null
-                ? "Đã bỏ đánh dấu vé Thượng hạng."
-                : $"Đã đặt {product.Name} làm vé Thượng hạng (x2HH).";
+                ? TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.8e147bbd6e", "Premium ticket selection cleared.")
+                : TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.1b64e5f3e7", "Set {0} as premium ticket (x2HH).", product.Name);
         }
     }
 
@@ -684,7 +684,7 @@ public static class VipRepairMall
 
                 if (!product.Available || !CanBuy(product))
                 {
-                    _status = $"Không thể mua {product.Name}: kiểm tra dữ liệu, cấp độ và chủng tộc.";
+                    _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.82e49d2f14", "Cannot purchase {0}: check data, level and race.", product.Name);
 
                     return false;
                 }
@@ -698,7 +698,7 @@ public static class VipRepairMall
             _currentProductIndex = 0;
             _remainingPackages = 0;
             _armed = true;
-            _status = "Đã bật; mua các món được chọn khi hết và bot đang chạy.";
+            _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.7e62e10800", "Enabled; purchase depleted items while Training runs.");
 
             return true;
         }
@@ -805,7 +805,7 @@ public static class VipRepairMall
         lock (Sync)
         {
             if (_armed)
-                Stop("Đã dừng tự mua vì Bạn đang mua Item Mall thủ công.");
+                Stop(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.b2f49b5eea", "Auto purchase stopped for manual Item Mall purchase."));
 
             _lastPurchaseResponse = null;
         }
@@ -836,7 +836,7 @@ public static class VipRepairMall
             if (bytes.Length != 0 && bytes[0] != 1)
             {
                 AbortForManualInterference(
-                    "Giao dịch bị từ chối hoặc chưa rõ kết quả. Kiểm tra số dư và túi đồ."
+                    TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.b3aeadd711", "Transaction rejected or unknown. Check balance and inventory.")
                 );
 
                 return null;
@@ -883,7 +883,7 @@ public static class VipRepairMall
             catch
             {
                 AbortForManualInterference(
-                    "Phản hồi mua khác định dạng đã xác minh hoặc ô nhận đang có đồ."
+                    TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.e21b005b42", "Unexpected purchase response or occupied destination slot.")
                 );
 
                 return null;
@@ -918,11 +918,11 @@ public static class VipRepairMall
             if (!_requiresRelogin)
             {
                 _status = _armed
-                    ? $"Đã nhận 1 gói {name}; còn {_remainingPackages} gói trong đợt này."
-                    : $"Đã nhận giao dịch cuối: {name}. Tự mua đã dừng.";
+                    ? TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.0b407427c1", "Received one package of {0}; {1} remain in this batch.", name, _remainingPackages)
+                    : TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.d3cc7a9823", "Final transaction received: {0}. Auto purchase stopped.", name);
             }
 
-            Log.Notify($"Item Mall: đã nhận 1 gói {name}.");
+            Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.59cb649d3f", "Item Mall: received one package of {0}.", name));
 
             if (_remainingPackages == 0 && _queue.Length != 0)
                 _currentProductIndex = (_currentProductIndex + 1) % _queue.Length;
@@ -1027,7 +1027,7 @@ public static class VipRepairMall
         _lastPurchaseResponse = null;
         _premiumUsePending = false;
 
-        Stop(reason + " Đã dừng mua; Bạn cần đăng nhập lại để đồng bộ túi đồ.");
+        Stop(reason + TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.ed02a019aa", " Purchase stopped; log in again to synchronize inventory."));
         Log.Warn(_status);
     }
 
@@ -1041,7 +1041,7 @@ public static class VipRepairMall
     {
         lock (Sync)
         {
-            Stop("Đã đổi phiên. Tự mua các món đã chọn khi Start Bot.");
+            Stop(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.ed585dff4f", "Session changed; selected items purchased when Training starts."));
             _pendingPurchase = null;
             _pendingPickPacket = null;
             _lastPurchaseResponse = null;
@@ -1063,7 +1063,7 @@ public static class VipRepairMall
             catch (Exception ex)
             {
                 Log.Debug(
-                    $"[ItemMall] Kiểm tra/giao dịch lỗi: {ex.GetType().Name}; "
+                    TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.bea48f1228", "[ItemMall] Transaction/check error: {0}; ", ex.GetType().Name)
                         + $"purchasePending={_pendingPurchase != null}; usePending={_premiumUsePending}."
                 );
 
@@ -1071,11 +1071,11 @@ public static class VipRepairMall
                 {
                     _remainingPackages = 0;
                     _inventoryActionCooldownUntil = DateTime.UtcNow.AddSeconds(2.0);
-                    _status = "Túi đồ đang cập nhật hoặc chưa đọc được. Chưa gửi mua; sẽ kiểm tra lại.";
+                    _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.b6abe372c1", "Inventory updating or unreadable. No purchase sent; waiting.");
                 }
                 else
                 {
-                    AbortForManualInterference("Chưa xác định kết quả giao dịch đã gửi.");
+                    AbortForManualInterference(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.df0e686147", "Sent transaction result unknown."));
                 }
             }
         }
@@ -1094,7 +1094,7 @@ public static class VipRepairMall
             PlayerConfig.Set<bool>(PremiumPurchaseUnconfirmedKey, false);
             SetPremiumUnconfirmed(false);
             _premiumUsePending = false;
-            _status = "Đã xác nhận buff Thượng hạng. Không mua/dùng thêm vé x2HH.";
+            _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.51b23443d0", "Premium buff confirmed; no extra x2HH tickets will be bought/used.");
         }
 
         if (_premiumUsePending)
@@ -1103,8 +1103,8 @@ public static class VipRepairMall
             {
                 _premiumUsePending = false;
                 Stop(
-                    "Chưa xác nhận buff x2HH. Đã khóa mua/dùng vé để tránh lặp; "
-                        + "kiểm tra vé và đăng nhập lại."
+                    TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.c061b51c74", "x2HH buff unconfirmed; ticket purchase/use locked; ")
+                        + TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.60386cd8e1", "check ticket and log in again.")
                 );
             }
 
@@ -1114,7 +1114,7 @@ public static class VipRepairMall
         if (_pendingPurchase != null)
         {
             if (!_requiresRelogin && now - _purchaseSentAt > TimeSpan.FromSeconds(ResponseTimeoutSeconds))
-                AbortForManualInterference("Chưa xác nhận được giao dịch đúng hạn.");
+                AbortForManualInterference(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.6af3f3501b", "Transaction not confirmed before timeout."));
 
             return;
         }
@@ -1156,11 +1156,11 @@ public static class VipRepairMall
         }
         else if (!CanBuy(product))
         {
-            Stop("Vật phẩm không còn phù hợp nhân vật. Đã dừng mua.");
+            Stop(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.bad5ea155c", "Item incompatible with character; purchase stopped."));
         }
         else if (CountFreeInventorySlots() < _remainingPackages)
         {
-            Stop("Không đủ ô túi trống cho số gói đã chọn. Đã dừng tự mua.");
+            Stop(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.84739037a7", "Insufficient free inventory slots; auto purchase stopped."));
         }
         else
         {
@@ -1200,7 +1200,7 @@ public static class VipRepairMall
         SetPremiumUnconfirmed(true);
         _premiumUsePending = true;
         _premiumUseSentAt = now;
-        _status = "Đang dùng vé x2HH; chờ buff Thượng hạng.";
+        _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.cfb8237889", "Using x2HH ticket; waiting for premium buff.");
 
         var packet = new Packet(UseItemOpcode);
         packet.WriteByte(ticket.Slot);
@@ -1281,8 +1281,8 @@ public static class VipRepairMall
         _pendingPickPacket = null;
         _lastPurchaseResponse = null;
         _purchaseSentAt = now;
-        _status = $"Đang chờ mua 1 gói {product.Name}…";
-        Log.Notify($"Item Mall: gửi mua 1 gói {product.Name}.");
+        _status = TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.71dfc1b3a3", "Waiting to purchase one package of {0}…", product.Name);
+        Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.a965f13e09", "Item Mall: requesting one package of {0}.", product.Name));
         PacketManager.SendPacket(packet, PacketDestination.Server);
     }
 
@@ -1358,10 +1358,10 @@ public static class VipRepairMall
             get
             {
                 if (ItemCode == "ITEM_MALL_QUIVER")
-                    return "Tên (Cung – Trung Hoa)";
+                    return TNBot.Core.Components.LanguageManager.Text("Mall.Arrows", "Arrows (Chinese bow)");
 
                 if (ItemCode == "ITEM_MALL_BOLT")
-                    return "Tên (Nỏ – Châu Âu)";
+                    return TNBot.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.ca16b6be07", "Bolts (European crossbow)");
 
                 var name = Item?.GetRealName(false);
 

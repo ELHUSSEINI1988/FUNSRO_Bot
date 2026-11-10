@@ -1,5 +1,6 @@
 #nullable enable annotations
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -127,6 +128,21 @@ public class InventoryItem
     /// </value>
     public InventoryItemState State { get; set; }
 
+    private long _serverStateRevision;
+    private object _serverStateSession;
+    private long _serverStateTick;
+    public readonly record struct ServerState(InventoryItemState State, long Revision, object Session, long Tick);
+    public ServerState CaptureServerState()
+    { lock (this) return new ServerState(State, _serverStateRevision, _serverStateSession, _serverStateTick); }
+    internal void ApplyServerState(InventoryItemState state, object session)
+    {
+        lock (this)
+        {
+            State = state; _serverStateSession = session;
+            _serverStateTick = System.Environment.TickCount64; _serverStateRevision++;
+        }
+    }
+
     /// <summary>
     ///     Gets a value indicating whether [item skill in use].
     /// </summary>
@@ -157,9 +173,17 @@ public class InventoryItem
     ///     Uses the item
     /// </summary>
     /// <returns></returns>
-    public bool Use()
+    public bool Use() => Use(default);
+
+    public bool Use(CancellationToken cancellation)
+        => Use(cancellation, null, out _);
+
+    internal bool Use(CancellationToken cancellation, Func<bool> reserve,
+        out TNBot.Core.Components.ItemUseEvidence.Attempt attempt)
     {
-        Log.Debug($"Using item tid: 0x{Record.Tid:x2} {Record.CodeName} {Record}");
+        attempt = null;
+        if (cancellation.IsCancellationRequested) return false;
+
 
         var packet = new Packet(0x704C);
         packet.WriteByte(Slot);
@@ -174,7 +198,13 @@ public class InventoryItem
             0xB04C
         );
 
-        PacketManager.SendPacket(packet, PacketDestination.Server, asyncCallback);
+        if (Record.IsPet) TNBot.Core.Components.ItemUseEvidence.TracePetUse(packet, this);
+        var owner = Kernel.Proxy;
+        if (!PacketManager.SendObservedItemUse(packet, owner, owner?.Server, asyncCallback, Game.Player, cancellation,
+            () => (Record.TypeID2 != 3 || Record.TypeID3 != 13 || (!Game.Player.InAction && !PacketManager.HasPendingAction(owner?.Server)))
+                && (reserve == null || reserve()))) return false;
+        attempt = TNBot.Core.Components.ItemUseEvidence.For(packet);
+        Log.Debug($"Using item tid: 0x{Record.Tid:x2} {Record.CodeName} {Record}");
         asyncCallback.AwaitResponse(500);
 
         return asyncCallback.IsCompleted;
@@ -204,18 +234,71 @@ public class InventoryItem
             0xB04C
         );
 
-        PacketManager.SendPacket(packet, PacketDestination.Server, asyncCallback);
+        var owner = Kernel.Proxy;
+        if (!PacketManager.SendObservedItemUse(packet, owner, owner?.Server, asyncCallback, Game.Player)) return false;
         asyncCallback.AwaitResponse(500);
 
         return asyncCallback.IsCompleted;
+    }
+
+    /// <summary>Same native item-use format, with correlated outcome retained after timeout.</summary>
+    public TNBot.Core.Components.ItemUseEvidence.Attempt UseToObserved(byte destinationSlot, int mapId = -1,
+        CancellationToken cancellation = default)
+    {
+        var owner = Kernel.Proxy;
+        var connection = owner?.Server;
+        var player = Game.Player;
+        if (Kernel.OfflineMode || owner?.Server?.IsConnected != true || !Game.Ready || cancellation.IsCancellationRequested
+            || player == null || !ReferenceEquals(player.Inventory.GetItemAt(Slot), this))
+            return TNBot.Core.Components.ItemUseEvidence.Unsent(TNBot.Core.Components.ItemUseOutcome.NotSent);
+        if (TNBot.Core.Components.ItemUseEvidence.HasPending(connection))
+            return TNBot.Core.Components.ItemUseEvidence.Unsent(TNBot.Core.Components.ItemUseOutcome.PendingOtherUse);
+        if (player.InAction || PacketManager.HasPendingAction(connection))
+            return TNBot.Core.Components.ItemUseEvidence.Unsent(TNBot.Core.Components.ItemUseOutcome.PendingAction);
+        var packet = new Packet(0x704C);
+        packet.WriteByte(Slot);
+        if (Game.ClientType > GameClientType.Vietnam) packet.WriteInt(Record.Tid); else packet.WriteUShort(Record.Tid);
+        packet.WriteByte(destinationSlot);
+        if (mapId > -1) packet.WriteInt(mapId);
+        var callback = new AwaitCallback(response =>
+        {
+            var outcome = TNBot.Core.Components.ItemUseEvidence.For(packet)?.Outcome;
+            return outcome is TNBot.Core.Components.ItemUseOutcome.Acknowledged or TNBot.Core.Components.ItemUseOutcome.Rejected
+                ? AwaitCallbackResult.Success : AwaitCallbackResult.ConditionFailed;
+        }, 0xB04C);
+        if (!ReferenceEquals(owner, Kernel.Proxy) || !ReferenceEquals(player, Game.Player) || cancellation.IsCancellationRequested)
+            return TNBot.Core.Components.ItemUseEvidence.Unsent(TNBot.Core.Components.ItemUseOutcome.NotSent);
+        try
+        {
+            if (!PacketManager.SendObservedItemUse(packet, owner, connection, callback, player, cancellation,
+                () => !player.InAction && !PacketManager.HasPendingAction(connection)))
+                return TNBot.Core.Components.ItemUseEvidence.Unsent(
+                    TNBot.Core.Components.ItemUseEvidence.HasPending(connection) ? TNBot.Core.Components.ItemUseOutcome.PendingOtherUse :
+                    player.InAction || PacketManager.HasPendingAction(connection) ? TNBot.Core.Components.ItemUseOutcome.PendingAction :
+                    TNBot.Core.Components.ItemUseOutcome.NotSent);
+        }
+        catch (System.Exception ex)
+        {
+            Log.Warn("[Reverse] Item-use submission failed; outcome unknown: " + ex.GetType().Name);
+            return TNBot.Core.Components.ItemUseEvidence.For(packet)
+                ?? TNBot.Core.Components.ItemUseEvidence.Unsent(TNBot.Core.Components.ItemUseOutcome.Unknown);
+        }
+        if (SynchronizationContext.Current != null) callback.AwaitResponse(500);
+        else callback.AwaitResponseAsync(500, cancellation).GetAwaiter().GetResult();
+        return TNBot.Core.Components.ItemUseEvidence.For(packet)
+            ?? TNBot.Core.Components.ItemUseEvidence.Unsent(TNBot.Core.Components.ItemUseOutcome.Unknown);
     }
 
     /// <summary>
     ///     Use the item for destination item
     /// </summary>
     /// <param name="destinationSlot">The destination item slot</param>
-    public void UseFor(uint uniqueId)
+    public void UseFor(uint uniqueId) => TryUseFor(uniqueId);
+
+    internal bool TryUseFor(uint uniqueId, System.Func<bool> reserve = null)
     {
+        var owner = Kernel.Proxy; var player = Game.Player;
+        if (Kernel.OfflineMode || !Game.Ready || player == null || TNBot.Core.Components.ItemUseEvidence.HasPending(owner?.Server)) return false;
         var packet = new Packet(0x704C);
         packet.WriteByte(Slot);
 
@@ -226,7 +309,8 @@ public class InventoryItem
 
         packet.WriteUInt(uniqueId);
 
-        PacketManager.SendPacket(packet, PacketDestination.Server);
+        var callback = new AwaitCallback(response => response.ReadByte() == 1 ? AwaitCallbackResult.Success : AwaitCallbackResult.Fail, 0xB04C);
+        return PacketManager.SendObservedItemUse(packet, owner, owner?.Server, callback, player, default, reserve);
     }
 
     /// <summary>

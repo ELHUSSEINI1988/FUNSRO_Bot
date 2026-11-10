@@ -151,7 +151,7 @@ public class SkillInfo
     {
         get
         {
-            if (HasCooldown)
+            if (HasCooldown || PacketManager.IsSkillDeferred(Id))
                 return false;
 
             if (Game.Player.Mana < Record.Consume_MP)

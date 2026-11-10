@@ -41,7 +41,12 @@ internal class TeleportRequest : IPacketHandler
         var destination = packet.ReadUInt();
 
         if (!SpawnManager.TryGetEntity<SpawnedBionic>(teleporterUniqueId, out var portal))
+        {
+            Log.Warn($"[Gate] Native client transition: runtimeUID={teleporterUniqueId}; type={(byte)teleportType}; destinationRef={destination}; spawnedObject=unresolved");
             return;
+        }
+
+        Log.Notify($"[Gate] Native client transition: runtimeUID={teleporterUniqueId}; refObject={portal.Id}; type={(byte)teleportType}; destinationRef={destination}; sourceRegion={Game.Player.Position.Region.Id}");
 
         Game.Player.Teleportation = new Teleportation
         {

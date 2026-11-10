@@ -94,7 +94,7 @@ public class Config
     public T Get<T>(string key, T defaultValue = default)
     {
         if (!_isLoaded)
-            return (T)Convert.ChangeType(false, typeof(T));
+            return defaultValue;
 
         if (!_config.ContainsKey(key))
         {
@@ -107,7 +107,12 @@ public class Config
         if (string.IsNullOrEmpty(value))
             return defaultValue;
 
-        return (T)Convert.ChangeType(value, typeof(T));
+        try { return (T)Convert.ChangeType(value, typeof(T)); }
+        catch (Exception error) when (error is FormatException || error is OverflowException || error is InvalidCastException)
+        {
+            Log.Warn("[FunSRO Config] Invalid typed value; using default. Key=" + key);
+            return defaultValue;
+        }
     }
 
     /// <summary>
@@ -251,7 +256,12 @@ public class Config
         if (data == null || data.Length == 0)
             return new T[] { };
 
-        return data?.Select(p => (T)Convert.ChangeType(p, typeof(T))).ToArray();
+        try { return data.Select(p => (T)Convert.ChangeType(p, typeof(T))).ToArray(); }
+        catch (Exception error) when (error is FormatException || error is OverflowException || error is InvalidCastException)
+        {
+            Log.Warn("[FunSRO Config] Invalid array; using empty list. Key=" + key);
+            return Array.Empty<T>();
+        }
     }
 
     /// <summary>

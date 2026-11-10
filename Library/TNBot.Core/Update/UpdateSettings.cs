@@ -34,11 +34,14 @@ public sealed class UpdateSettings
     ///     Gets or sets an explicit manifest URL. Empty means "use the channel of this build".
     /// </summary>
     public string FeedUrl { get; set; } = string.Empty;
+    public bool NetworkChecksEnabled { get; set; } = false;
+    public string TrustedManifestPublicKeyPem { get; set; } = string.Empty;
+    public string ReleaseChannel { get; set; } = "Stable";
 
     /// <summary>
     ///     Gets or sets a value indicating whether the bot checks for updates after start-up.
     /// </summary>
-    public bool CheckOnStartup { get; set; } = true;
+    public bool CheckOnStartup { get; set; } = false;
 
     /// <summary>
     ///     Gets or sets the version the user asked not to be offered again.

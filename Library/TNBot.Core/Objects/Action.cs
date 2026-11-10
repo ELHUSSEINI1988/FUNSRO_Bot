@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using TNBot.Core.Components;
 using TNBot.Core.Event;
@@ -127,6 +127,8 @@ public class Action
                         //packet.ReadByte();
 
                         EventManager.FireEvent("OnEntityHit", Id, ExecutorId, uniqueId, damage, critStatus == 0x02);
+                        // Evidence from the existing server decoder; no additional packet reads or sends.
+                        CombatEvidence.Hit(this, uniqueId, damage, state.HasFlag(ActionHitStateFlag.Dead));
                     }
 
                     // dont worry it will return true for knockdown states

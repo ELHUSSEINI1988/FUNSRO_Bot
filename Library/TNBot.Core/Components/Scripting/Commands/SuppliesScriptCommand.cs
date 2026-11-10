@@ -29,6 +29,7 @@ internal class SuppliesScriptCommand : IScriptCommand
         try
         {
             IsBusy = true;
+            if (!ShoppingManager.TrySelectNPC(arguments[0])) return false;
             Log.Notify("[Script] Receiving supplies...");
 
             ShoppingManager.ReceiveSupplies(arguments[0]);

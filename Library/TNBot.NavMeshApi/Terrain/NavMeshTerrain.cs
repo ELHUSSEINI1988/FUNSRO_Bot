@@ -171,6 +171,8 @@ public class NavMeshTerrain : NavMesh
 
             foreach (var edge in this.InternalEdges)
                 edge.Link();
+            foreach (var edge in this.GlobalEdges)
+                edge.LinkSource();
 
             //this.PreprocessInstCellLinks();
         }
@@ -199,7 +201,10 @@ public class NavMeshTerrain : NavMesh
         if (vPos.X < 0.0f || vPos.X >= Width || vPos.Z < 0.0 || vPos.Z >= Length)
             return null;
 
-        Debug.Assert(this.TryFindHeight(ref vPos), "if(FindHeight(vPos) == FALSE)");
+        // Height resolution is required in Release too. Debug.Assert calls (and
+        // their argument evaluation) are omitted when DEBUG is not defined.
+        if (!this.TryFindHeight(ref vPos))
+            return null;
 
         var tile = this.GetTile((int)(vPos.X / NavMeshTile.Width), (int)(vPos.Z / NavMeshTile.Length));
         return this.Cells[tile.CellIndex];
@@ -352,6 +357,7 @@ public class NavMeshTerrain : NavMesh
 
             if (edge.Intersects(line, out Vector3 point))
             {
+                if (edge is NavMeshEdgeGlobal global) global.Link();
                 var remoteCell = edge.GetRemoteCell(curCell);
                 if (remoteCell == prevCell)
                     continue;
@@ -499,7 +505,7 @@ public class NavMeshTerrain : NavMesh
             if (result == NavMeshHitResult.None)
             {
                 hit = null;
-                return NavMeshRaycastResult.Reached;
+                return curCell == dst.Cell ? NavMeshRaycastResult.Reached : NavMeshRaycastResult.Collision;
             }
 
             if ((result & NavMeshHitResult.Any) == NavMeshHitResult.Any)
@@ -594,7 +600,7 @@ public class NavMeshTerrain : NavMesh
                 Debug.WriteLine($"Terrain hit ({terrainHit})");
 
                 // We've hit a terrain edge
-                if (terrainHit.Edge.IsBlockedFrom(curCell))
+                if (terrainHit.Edge.IsBlockedFrom(curCell) || !terrainHit.Edge.HasNeighbour)
                 {
                     hit = terrainHit;
                     hit.Region = _region;
@@ -614,9 +620,14 @@ public class NavMeshTerrain : NavMesh
                 src.Instance = null;
                 src.Cell = curCell;
                 src.Region = curCell.NavMesh.Region;
+                var crossingHeight = src.Offset.Y;
                 src.Offset = terrainHit.Position;
+                // Border edges are stored in 2D (Y=0), not at ground height.
+                src.Offset.Y = crossingHeight;
                 src.Break();
                 curCell.RectangleF.MoveTowardsCenter(ref src.Offset);
+                if (!NavMeshManager.ResolveCellAndHeight(src))
+                { hit = terrainHit; return NavMeshRaycastResult.Collision; }
                 hit = null;
                 return NavMeshRaycastResult.Transition;
             }

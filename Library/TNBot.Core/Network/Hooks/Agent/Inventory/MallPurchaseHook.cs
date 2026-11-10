@@ -14,7 +14,7 @@ internal class MallPurchaseHook : IPacketHook
         var bytes = packet.GetBytes();
         if (bytes.Length != 0 && bytes[0] == 24 && VipRepairMall.Busy)
         {
-            Log.Notify("Item Mall: hãy chờ giao dịch tự mua kết thúc trước khi mua thủ công.");
+            Log.Notify(TNBot.Core.Components.LanguageManager.Text("Legacy.MallPurchaseHook.ad8ce75b1b", "Item Mall: wait for auto purchase before buying manually."));
             return null;
         }
 

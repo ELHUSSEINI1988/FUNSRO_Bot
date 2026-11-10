@@ -221,8 +221,10 @@ public class SpawnedEntity
 
         var speed = ActualSpeed * 0.1f;
 
-        // Don't move if too close to destination
-        if (distance <= 1)
+        // A native portal can be only one metre wide. Keep progressing across
+        // sector boundaries; stopping on the departure side leaves a stale region.
+        // The position remains engine evidence, never an independent server fix.
+        if (distance <= 1 && position.Region.Id == Movement.Destination.Region.Id)
         {
             StopMoving();
             return false;

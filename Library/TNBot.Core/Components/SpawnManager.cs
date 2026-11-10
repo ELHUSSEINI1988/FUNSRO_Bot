@@ -27,7 +27,7 @@ public static class SpawnManager
     public static T GetEntity<T>(uint uniqueId)
         where T : SpawnedEntity
     {
-        return (T)_entities.Find(p => p != null && p.UniqueId == uniqueId);
+        lock (_lock) return _entities.Find(p => p != null && p.UniqueId == uniqueId) as T;
     }
 
     /// <summary>
@@ -38,7 +38,7 @@ public static class SpawnManager
     public static T GetEntity<T>(Func<T, bool> condition)
         where T : SpawnedEntity
     {
-        return (T)_entities.Find(p => p is T entityT && condition(entityT));
+        lock (_lock) return _entities.Find(p => p is T entityT && condition(entityT)) as T;
     }
 
     /// <summary>
@@ -251,6 +251,7 @@ public static class SpawnManager
                                         var spawnedMonster = new SpawnedMonster(refObjId);
                                         spawnedMonster.Deserialize(packet);
 
+                                        CombatEvidence.Spawn(spawnedMonster.UniqueId);
                                         _entities.Add(spawnedMonster);
                                         EventManager.FireEvent("OnSpawnMonster", spawnedMonster);
                                     }
@@ -301,6 +302,8 @@ public static class SpawnManager
                 case 4:
                     var spawnedPortal = SpawnedPortal.FromPacket(packet, refObjId);
                     _entities.Add(spawnedPortal);
+                    if (!Kernel.OfflineMode)
+                        Log.Notify($"[Gate] Spawned Type4: refObject={refObjId}; runtimeUID={spawnedPortal.UniqueId}; region={spawnedPortal.Movement.Source.Region.Id}; position={spawnedPortal.Movement.Source}");
                     EventManager.FireEvent("OnSpawnPortal", spawnedPortal);
                     break;
             }
@@ -337,6 +340,7 @@ public static class SpawnManager
     /// </summary>
     public static void Clear()
     {
+        CombatEvidence.Reset();
         lock (_lock)
         {
             //Entities.Clear();

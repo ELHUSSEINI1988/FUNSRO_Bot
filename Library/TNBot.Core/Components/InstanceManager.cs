@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace TNBot.Core.Components;
@@ -46,6 +47,9 @@ public static class InstanceManager
     private const int MaxInstanceNameLength = 64;
 
     private static FileStream _lockStream;
+    private static FileStream _sessionStream;
+    public static string MaintenanceRoot { get; private set; } = Kernel.BasePath;
+    private static string _seedHome = Kernel.BasePath;
 
     /// <summary>
     ///     Gets the home directory of the installation, i.e. the folder that holds
@@ -86,9 +90,19 @@ public static class InstanceManager
         Home = Path.GetFullPath(NormalizeDirectory(
             string.IsNullOrWhiteSpace(home) ? DeriveHome() : ExpandPath(home)));
 
+        // Explicit portable homes and populated legacy stores retain their paths.
+        // Fresh installs keep persistent data outside versioned application folders.
+        var legacyUser = Path.Combine(Home, "User");
+        var dataHome = string.IsNullOrWhiteSpace(home) &&
+            string.Equals(Home.TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(Kernel.BasePath).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) &&
+            !(Directory.Exists(legacyUser) && Directory.EnumerateFileSystemEntries(legacyUser).Any()) &&
+            !Directory.Exists(Path.Combine(Home, InstancesDirectoryName))
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FunSRO Bot") : Home;
+
         var instance = GetOption(args, "--instance") ?? GetOption(args, "-i");
         var userDirectory = GetOption(args, "--user-dir") ?? GetOption(args, "-u");
         CopyFrom = (GetOption(args, "--copy-from") ?? string.Empty).Trim();
+        if (CopyFrom.Length > 0) ValidateInstanceName(CopyFrom);
 
         if (!string.IsNullOrWhiteSpace(instance))
         {
@@ -103,12 +117,14 @@ public static class InstanceManager
         }
         else if (!string.IsNullOrEmpty(InstanceName))
         {
-            Kernel.UserPath = Path.Combine(Home, InstancesDirectoryName, InstanceName);
+            Kernel.UserPath = Path.Combine(dataHome, InstancesDirectoryName, InstanceName);
         }
         else
         {
-            Kernel.UserPath = Path.Combine(Home, "User");
+            Kernel.UserPath = Path.Combine(dataHome, "User");
         }
+        MaintenanceRoot = string.IsNullOrWhiteSpace(userDirectory) ? dataHome : Kernel.UserPath;
+        _seedHome = dataHome;
     }
 
     /// <summary>
@@ -122,7 +138,10 @@ public static class InstanceManager
         var existed = Directory.Exists(UserPath);
 
         Directory.CreateDirectory(UserPath);
-        AcquireLock();
+        Directory.CreateDirectory(MaintenanceRoot);
+        _sessionStream = new FileStream(Path.Combine(MaintenanceRoot, ".sessions.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
+        try { AcquireLock(); }
+        catch { _sessionStream.Dispose(); _sessionStream = null; throw; }
 
         if (string.IsNullOrEmpty(InstanceName))
             return;
@@ -140,6 +159,8 @@ public static class InstanceManager
         {
             _lockStream?.Dispose();
             _lockStream = null;
+            _sessionStream?.Dispose();
+            _sessionStream = null;
         }
         catch
         {
@@ -187,14 +208,14 @@ public static class InstanceManager
         catch (IOException)
         {
             throw new InvalidOperationException(
-                "Thư mục cấu hình đang được một instance khác sử dụng:\n" + UserPath +
-                "\n\nHãy dùng một tên --instance khác, hoặc đóng instance đang chạy trước.");
+                TNBot.Core.Components.LanguageManager.Text("Legacy.InstanceManager.7afac1057d", "Configuration directory used by another instance:\n") + UserPath +
+                TNBot.Core.Components.LanguageManager.Text("Legacy.InstanceManager.f5b7727e9d", "\n\nUse another --instance name or close the other instance."));
         }
         catch (UnauthorizedAccessException)
         {
             throw new InvalidOperationException(
-                "Không ghi được thư mục cấu hình:\n" + UserPath +
-                "\n\nHãy chọn thư mục khác bằng --user-dir.");
+                TNBot.Core.Components.LanguageManager.Text("Legacy.InstanceManager.7c463b1ae1", "Cannot write configuration directory:\n") + UserPath +
+                TNBot.Core.Components.LanguageManager.Text("Legacy.InstanceManager.5783e1c1f5", "\n\nChoose another directory using --user-dir."));
         }
 
         try
@@ -235,13 +256,20 @@ public static class InstanceManager
             {
                 var sourceProfile = Path.Combine(sourceDirectory, sourceProfileName + ".rs");
                 if (File.Exists(sourceProfile))
-                    File.Copy(sourceProfile, profileFile, false);
+                {
+                    // New instances inherit only installation/UI defaults, never an account identity.
+                    var source = new Config(sourceProfile);
+                    var target = new Config(profileFile);
+                    foreach (var key in new[] { "TNBot.Language", "TNBot.SilkroadDirectory", "TNBot.SilkroadExecutable", "TNBot.Game.ClientType", "TNBot.DivisionIndex", "TNBot.GatewayIndex" })
+                        if (source.Exists(key)) target.Set(key, source.Get<string>(key));
+                    target.Set("TNBot.General.EnableAutomatedLogin", false);
+                    target.Save();
+                }
 
-                // The per-character configuration (autologin.data, <char>.rs, Configurations) lives in
-                // the profile directory; copy it so a migrated or cloned instance keeps its settings.
+                // Character configuration is cloned only on explicit request, with credentials excluded.
                 var sourceProfileDirectory = Path.Combine(sourceDirectory, sourceProfileName);
                 var targetProfileDirectory = Path.Combine(UserPath, InstanceName);
-                if (Directory.Exists(sourceProfileDirectory) && !Directory.Exists(targetProfileDirectory))
+                if (!string.IsNullOrWhiteSpace(CopyFrom) && Directory.Exists(sourceProfileDirectory) && !Directory.Exists(targetProfileDirectory))
                     CopyDirectory(sourceProfileDirectory, targetProfileDirectory);
             }
         }
@@ -278,7 +306,7 @@ public static class InstanceManager
         if (!string.IsNullOrEmpty(CopyFrom))
         {
             // Another instance of the same installation.
-            var instanceSource = Path.Combine(Home, InstancesDirectoryName, CopyFrom);
+            var instanceSource = Path.Combine(_seedHome, InstancesDirectoryName, CopyFrom);
             if (File.Exists(Path.Combine(instanceSource, CopyFrom + ".rs")))
             {
                 directory = instanceSource;
@@ -287,7 +315,7 @@ public static class InstanceManager
             }
 
             // A profile of an installation that still keeps everything in User\.
-            var legacySource = Path.Combine(Home, "User");
+            var legacySource = Path.Combine(_seedHome, "User");
             if (File.Exists(Path.Combine(legacySource, CopyFrom + ".rs")))
             {
                 directory = legacySource;
@@ -298,7 +326,7 @@ public static class InstanceManager
             return false;
         }
 
-        var legacyUserDirectory = Path.Combine(Home, "User");
+        var legacyUserDirectory = Path.Combine(_seedHome, "User");
 
         // A legacy single instance installation has a template next to the profiles.
         if (File.Exists(Path.Combine(legacyUserDirectory, "Default.rs")))
@@ -322,25 +350,7 @@ public static class InstanceManager
             }
         }
 
-        // Otherwise clone the first instance that already exists.
-        var instancesRoot = Path.Combine(Home, InstancesDirectoryName);
-        if (Directory.Exists(instancesRoot))
-        {
-            foreach (var candidate in Directory.GetDirectories(instancesRoot))
-            {
-                var name = Path.GetFileName(candidate);
-                if (string.Equals(name, InstanceName, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (File.Exists(Path.Combine(candidate, name + ".rs")))
-                {
-                    directory = candidate;
-                    profileName = name;
-                    return true;
-                }
-            }
-        }
-
+        // Never implicitly clone another account's instance.
         return false;
     }
 
@@ -352,10 +362,18 @@ public static class InstanceManager
         Directory.CreateDirectory(destination);
 
         foreach (var file in Directory.GetFiles(source))
+        {
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) throw new InvalidOperationException("Linked configuration file rejected.");
+            if (!string.Equals(Path.GetExtension(file), ".rs", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(file) != "selected.config") continue;
             File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), false);
+        }
 
         foreach (var directory in Directory.GetDirectories(source))
+        {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) throw new InvalidOperationException("Linked configuration directory rejected.");
+            if (new[] { "Logs", "Diagnostics", "Cache" }.Contains(Path.GetFileName(directory), StringComparer.OrdinalIgnoreCase)) continue;
             CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+        }
     }
 
     /// <summary>
@@ -385,13 +403,13 @@ public static class InstanceManager
     {
         if (name.Length > MaxInstanceNameLength)
             throw new InvalidOperationException(
-                $"Tên instance tối đa {MaxInstanceNameLength} ký tự: {name}");
+                TNBot.Core.Components.LanguageManager.Text("Legacy.InstanceManager.320c247ce7", "Instance name exceeds {0} characters: {1}", MaxInstanceNameLength, name));
 
         if (name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            throw new InvalidOperationException($"Tên instance không hợp lệ: {name}");
+            throw new InvalidOperationException(TNBot.Core.Components.LanguageManager.Text("Legacy.InstanceManager.4e7d15472e", "Invalid instance name: {0}", name));
 
         if (string.Equals(name, "Profiles", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Tên instance 'Profiles' được dành riêng cho tệp cấu hình.");
+            throw new InvalidOperationException(TNBot.Core.Components.LanguageManager.Text("Legacy.InstanceManager.d0278f2c7e", "The instance name 'Profiles' is reserved."));
     }
 
     /// <summary>

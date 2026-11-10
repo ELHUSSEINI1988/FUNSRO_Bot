@@ -1,4 +1,4 @@
-﻿using TNBot.Core.Components;
+using TNBot.Core.Components;
 using TNBot.Core.Event;
 using TNBot.Core.Objects;
 using TNBot.Core.Objects.Spawn;
@@ -34,6 +34,8 @@ internal class ActionSkillCastResponse : IPacketHandler
         if (result != 0x01)
         {
             var errorCode = packet.ReadByte();
+            var rejectedTarget = PacketManager.ObserveSkillRejection(Kernel.Proxy?.Server, ended: Game.Player?.InAction != true);
+            Log.Debug($"[SkillResponse] rejected; result=0x{result:X2}; errorLowByte=0x{errorCode:X2}; playerInAction={Game.Player?.InAction}; selectedTarget={Game.SelectedEntity?.UniqueId}");
 
             switch (errorCode)
             {
@@ -50,10 +52,13 @@ internal class ActionSkillCastResponse : IPacketHandler
                     break;
 
                 case 0x06: // invalid target
+                    if (rejectedTarget != 0)
+                        EventManager.FireEvent("OnTrainingTargetRejected", rejectedTarget);
                     break;
 
                 case 0x10: // obstacle
-                    EventManager.FireEvent("OnTargetBehindObstacle");
+                    if (rejectedTarget != 0)
+                        EventManager.FireEvent("OnTrainingTargetRejected", rejectedTarget);
                     break;
 
                 default:
@@ -109,10 +114,13 @@ internal class ActionSkillCastResponse : IPacketHandler
             packet.ReadByte();
 
         action.Flag = (ActionStateFlag)packet.ReadByte();*/
+        Log.Debug($"[SkillResponse] accepted; action={action.Id}; skill={action.SkillId}; executor={action.ExecutorId}; target={action.TargetId}; flags=0x{(byte)action.Flag:X2}");
+        CombatEvidence.Accept(action);
         action.ReadPacket(packet);
 
         if (action.PlayerIsExecutor)
         {
+            PacketManager.ObserveSkillAcceptance(Kernel.Proxy?.Server, action.SkillId, action.TargetId);
             //Game.Player.StopMoving();
 
             var skillInfo = Game.Player.Skills.GetSkillInfoById(action.SkillId);

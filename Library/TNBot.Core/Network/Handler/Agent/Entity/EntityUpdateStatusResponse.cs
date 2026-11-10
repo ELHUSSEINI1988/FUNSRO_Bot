@@ -146,14 +146,13 @@ internal class EntityUpdateStatusResponse : IPacketHandler
 
     private static void UpdateFellowStatus(Packet packet, EntityUpdateStatusFlag updateFlag)
     {
-        if ((updateFlag & EntityUpdateStatusFlag.HP) == EntityUpdateStatusFlag.HP)
-            Game.Player.Fellow.Health = packet.ReadInt();
+        var fellow = Game.Player.Fellow;
+        var hasHealth = (updateFlag & EntityUpdateStatusFlag.HP) != 0;
+        if (hasHealth)
+            fellow.ObserveNativeHealth(packet.ReadInt());
 
         if ((updateFlag & EntityUpdateStatusFlag.MP) == EntityUpdateStatusFlag.MP)
             packet.ReadUInt();
-
-        if ((updateFlag & EntityUpdateStatusFlag.HPMP) != EntityUpdateStatusFlag.HPMP)
-            EventManager.FireEvent("OnFellowHealthUpdate");
 
         if (updateFlag == EntityUpdateStatusFlag.Fellow)
         {
@@ -194,6 +193,8 @@ internal class EntityUpdateStatusResponse : IPacketHandler
             if (effectEnded != BadEffect.None)
                 EventManager.FireEvent("OnCosBadEffectEnd", Game.Player.Fellow);
         }
+        if (hasHealth && ReferenceEquals(Game.Player?.Fellow, fellow))
+            EventManager.FireEvent("OnFellowHealthUpdate");
     }
 
     private static void UpdateTransportStatus(Packet packet, EntityUpdateStatusFlag updateFlag)
@@ -292,6 +293,7 @@ internal class EntityUpdateStatusResponse : IPacketHandler
         {
             var health = packet.ReadInt();
             bionic.Health = health;
+            if (health <= 0) CombatEvidence.Death(bionic.UniqueId);
 
             if (health <= 0 && Game.SelectedEntity?.UniqueId == bionic.UniqueId)
                 Game.SelectedEntity = null;

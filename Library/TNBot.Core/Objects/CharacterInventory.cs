@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using TNBot.Core.Components;
 using TNBot.Core.Network;
 
@@ -58,7 +59,8 @@ public class CharacterInventory : InventoryItemCollection
     /// <value>
     ///     <c>true</c> if this instance is sorting; otherwise, <c>false</c>.
     /// </value>
-    public bool IsSorting { get; private set; }
+    private int _sortRunning;
+    public bool IsSorting => Volatile.Read(ref _sortRunning) != 0;
 
     /// <summary>
     ///     Gets the number of free slots in NormalPart inventory.
@@ -123,6 +125,9 @@ public class CharacterInventory : InventoryItemCollection
     /// <param name="amount">The amount.</param>
     /// <returns><c>true</c> if successfully moved; otherwise, <c>false</c>.</returns>
     public bool MoveItem(byte sourceSlot, byte destinationSlot, ushort amount = 0)
+        => MoveItem(sourceSlot, destinationSlot, amount, 500);
+
+    internal bool MoveItem(byte sourceSlot, byte destinationSlot, ushort amount, int timeoutMilliseconds)
     {
         var itemAtSource = GetItemAt(sourceSlot);
         if (itemAtSource == null)
@@ -151,6 +156,7 @@ public class CharacterInventory : InventoryItemCollection
                     var destination = response.ReadByte();
                     if (source == sourceSlot && destination == destinationSlot)
                         return AwaitCallbackResult.Success;
+                    return AwaitCallbackResult.ConditionFailed;
                 }
 
                 return AwaitCallbackResult.Fail;
@@ -159,76 +165,53 @@ public class CharacterInventory : InventoryItemCollection
         );
 
         PacketManager.SendPacket(packet, PacketDestination.Server, asyncResult);
-        asyncResult.AwaitResponse(500);
+        asyncResult.AwaitResponse(timeoutMilliseconds);
+
+        if (timeoutMilliseconds == 5000 && asyncResult.HasTimedOut)
+            Log.Warn($"[Inventory.Sort] ServerConfirmationTimeout; source={sourceSlot}; destination={destinationSlot}; no automatic retry.");
 
         return asyncResult.IsCompleted;
     }
 
     public void Sort()
     {
-#if LITE
-        if (IsSorting || Game.Player.InAction)
-#else
-        if (IsSorting || Game.Player.InAction || VipRepairMall.Busy || VipRepairMall.PetTransferPending)
-#endif
-            return;
-
-        IsSorting = true;
-        Log.Debug("Sorting the character inventory...");
-
-        //Use iterations to avoid deadlocks!
-        const int maxIterations = 10;
-        var iterations = 0;
-
-        //Ignore items which move operations failed in the next iteration
-        var blacklistedItems = new List<uint>(4);
-
-        int firstSlot = 13;
-        if (Game.ClientType == GameClientType.Global
-            || Game.ClientType == GameClientType.Korean
-            || Game.ClientType == GameClientType.VTC_Game
-            || Game.ClientType == GameClientType.RuSro
-            || Game.ClientType == GameClientType.Turkey
-            || Game.ClientType == GameClientType.Taiwan
-            || Game.ClientType == GameClientType.Japanese)
-            firstSlot = 17; //4 slots for relics
-
-        for (var iIteration = 0; iIteration < maxIterations; iIteration++)
+        if (Interlocked.CompareExchange(ref _sortRunning, 1, 0) != 0)
         {
-            iterations++;
-
-            var itemsToStackGroups = this.Where(i =>
-                    i.Slot >= firstSlot
-                    && i.Record.IsStackable
-                    && i.Record.MaxStack > i.Amount
-                    && !blacklistedItems.Contains(i.ItemId)
-                )
-                .GroupBy(i => i.ItemId);
-
-            if (!itemsToStackGroups.Any())
-                break;
-
-            var itemsToStack = itemsToStackGroups.FirstOrDefault(g => g.Count() >= 2)?.OrderBy(i => i.Slot).ToList();
-
-            if (itemsToStack == null)
-                break;
-
-            var source = itemsToStack.FirstOrDefault();
-            if (source == null)
-                continue;
-
-            var destination = itemsToStack.FirstOrDefault(i => i.Record.ID == source.ItemId && i.Slot != source.Slot);
-            if (destination == null)
-                continue;
-
-            var amount = destination.Record.MaxStack - destination.Amount;
-            var actualAmount = source.Amount > amount ? amount : source.Amount;
-
-            if (!MoveItem(source.Slot, destination.Slot, (ushort)actualAmount))
-                blacklistedItems.Add(source.ItemId);
+            Log.Notify("[Inventory.Sort] InProgress; duplicate request ignored; no moves sent by this request.");
+            return;
         }
-
-        IsSorting = false;
-        Log.Debug($"Sorting finished after {iterations}/{maxIterations}");
+        try
+        {
+            bool Cancelled() => Game.Player?.Inventory != this || !Game.Ready || Kernel.Bot.Running
+                || Game.Player.InAction || Game.Player.Exchanging
+#if !LITE
+                || VipRepairMall.Busy || VipRepairMall.PetTransferPending
+#endif
+                ;
+            if (Cancelled()) { Log.Warn("[Inventory.Sort] PlayerBusy; no moves sent."); return; }
+            var run = Guid.NewGuid().ToString("N");
+            var operation = 0;
+            Log.Notify($"[Inventory.Sort] Started run={run}; slots={GetNormalPartItems().Count}; utc={DateTimeOffset.UtcNow:O}");
+            var status = InventoryStackSort.Run(
+                () => GetNormalPartItems().Select(i => new InventoryStackSort.Slot(i.Slot, i.ItemId, i.Amount,
+                    i.Record.IsStackable ? i.Record.MaxStack : 1)).ToArray(),
+                (source, target, amount) =>
+                {
+                    var sequence = ++operation;
+                    Log.Notify($"[Inventory.Sort] Request run={run}; step={sequence}; source={source}; destination={target}; amount={amount}; tick={Environment.TickCount64}");
+                    var acknowledged = MoveItem(source, target, amount, 5000);
+                    Log.Notify($"[Inventory.Sort] Response run={run}; step={sequence}; matchedAck={acknowledged}; tick={Environment.TickCount64}");
+                    return acknowledged;
+                }, Cancelled, NormalPartSize);
+            Log.Notify($"[Inventory.Sort] Result run={run}; status={status}; operations={operation}; slots={GetNormalPartItems().Count}; tick={Environment.TickCount64}");
+            if (status == "Completed" && operation == 0)
+                Log.Notify("[Inventory.Sort] NoEligibleStacks; no moves sent; live merge not verified.");
+            else if (status == "Completed")
+                Log.Notify("[Inventory.Sort] Completed: confirmed operations finished; no mergeable stacks remain.");
+            else Log.Warn("[Inventory.Sort] Failed: " + status + "; no automatic retry.");
+        }
+        catch (Exception ex) { Log.Warn("[Inventory.Sort] Failed: " + ex.GetType().Name); }
+        finally { Interlocked.Exchange(ref _sortRunning, 0); Log.Notify("[Inventory.Sort] LeaseReleased"); }
     }
 }
+

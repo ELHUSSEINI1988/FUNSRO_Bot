@@ -97,7 +97,8 @@ public class TextBox : Control
                 return;
 
             _align = value;
-            // No Invalidate needed - internal textbox handles text alignment
+            if (_textBox != null) _textBox.TextAlign = value;
+            // Native handle-affecting properties must not be changed during painting.
         }
     }
 
@@ -153,7 +154,7 @@ public class TextBox : Control
         _textBox = new InternalTextBox();
         _textBox.Multiline = false;
         _textBox.Text = string.Empty;
-        _textBox.TextAlign = HorizontalAlignment.Center;
+        _textBox.TextAlign = _align;
         _textBox.BorderStyle = BorderStyle.None;
         _textBox.BackColor = Color.Transparent;
         _textBox.Location = new Point(3, 2);
@@ -182,6 +183,15 @@ public class TextBox : Control
         OnTextChanged(e);
     }
 
+    protected override void OnSizeChanged(System.EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (_textBox == null) return;
+        _textBox.Width = System.Math.Max(0, Width - 10);
+        var preferredHeight = _textBox.Height + 5;
+        if (!MultiLine && Height != preferredHeight) Height = preferredHeight;
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         ButtonRenderer.DrawParentBackground(e.Graphics, e.ClipRectangle, this);
@@ -194,11 +204,7 @@ public class TextBox : Control
         var determinedColor = ColorScheme.BackColor.Determine();
         var backColor = ColorScheme.BackColor.Brightness(-.1f);
 
-        Height = _textBox.Height + 5;
         var textbox = _textBox;
-        textbox.Width = Width - 10;
-        textbox.TextAlign = TextAlignment;
-        textbox.UseSystemPasswordChar = UseSystemPasswordChar;
         textbox.ForeColor = ColorScheme.ForeColor;
         textbox.BackColor = backColor;
 

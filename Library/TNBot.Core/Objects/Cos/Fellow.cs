@@ -6,6 +6,16 @@ namespace TNBot.Core.Objects.Cos;
 
 public class Fellow : Cos
 {
+    private long _nativeHealthIncrease;
+    internal long NativeHealthIncrease => System.Threading.Interlocked.Read(ref _nativeHealthIncrease);
+
+    internal void ObserveNativeHealth(int health)
+    {
+        var increased = health > Health;
+        Health = health;
+        if (increased) System.Threading.Interlocked.Increment(ref _nativeHealthIncrease);
+    }
+
     /// <summary>
     ///     Gets or sets the strength.
     /// </summary>
@@ -120,13 +130,17 @@ public class Fellow : Cos
 
     public override bool UseHealthPotion()
     {
-        var usingItem = Game.Player.Inventory.GetItem(p => p.Record.IsFellowHpPotion);
-        if (usingItem == null)
+        var player = Game.Player;
+        var potion = player?.Inventory?.GetItem(p => p.Record.IsFellowHpPotion);
+        if (potion == null || UniqueId == 0 || Health <= 0)
             return false;
 
-        usingItem.UseFor(UniqueId);
-
-        return true;
+        var owner = Kernel.Proxy?.Server;
+        return potion.TryUseFor(UniqueId, () => ReferenceEquals(Game.Player, player)
+            && ReferenceEquals(Kernel.Proxy?.Server, owner)
+            && ReferenceEquals(player.Fellow, this) && Health > 0
+            && ReferenceEquals(player.Inventory.GetItemAt(potion.Slot), potion)
+            && ItemUseEvidence.MaySubmitFellowPotion(owner, this, System.Environment.TickCount64));
     }
 
     /// <summary>

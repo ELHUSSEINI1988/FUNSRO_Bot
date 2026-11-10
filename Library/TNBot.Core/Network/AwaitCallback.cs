@@ -69,6 +69,7 @@ public class AwaitCallback
     ///     The value indicating whether the <see cref="AwaitCallback" /> is timeout.
     /// </summary>
     private volatile bool _timeout;
+    private volatile bool _cancelled;
 
     /// <summary>
     ///     The value indicating whether the <see cref="AwaitCallback" /> is waited for response.
@@ -101,7 +102,7 @@ public class AwaitCallback
     /// <value>
     ///     <c>true</c> if completed(not timeout and invoked and successed); otherwise <c>false</c>.
     /// </value>
-    public bool IsCompleted => !_timeout && _invoked && _succeeded;
+    public bool IsCompleted => !_timeout && !_cancelled && _invoked && _succeeded;
 
     /// <summary>
     ///     Gets the value indicating whether the <see cref="AwaitCallback" /> is closed.
@@ -109,7 +110,10 @@ public class AwaitCallback
     /// <value>
     ///     <c>true</c> if closed(timeout or invoked); otherwise, <c>false</c>.
     /// </value>
-    public bool IsClosed => _timeout || _invoked;
+    public bool IsClosed => _timeout || _cancelled || _invoked;
+
+    /// <summary>True only when waiting expired without a terminal response.</summary>
+    public bool HasTimedOut => _timeout;
 
     /// <summary>
     ///     Invokes this <see cref="AwaitCallback" /> instance.
@@ -117,6 +121,7 @@ public class AwaitCallback
     /// <param name="packet">The received <see cref="Packet" />.</param>
     internal void Invoke(Packet packet)
     {
+        if (IsClosed) return;
         if (_predicate == null)
         {
             _succeeded = true;
@@ -219,6 +224,7 @@ public class AwaitCallback
                 _timeout = true;
                 Log.Debug($"Callback timeout, ResponseOpcode: 0x{ResponseOpcode:X}");
             }
+            else _cancelled = true;
         }
     }
 }

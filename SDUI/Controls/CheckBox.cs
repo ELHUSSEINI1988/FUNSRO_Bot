@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -131,8 +131,17 @@ namespace SDUI.Controls
 
         public override Size GetPreferredSize(Size proposedSize)
         {
-            int w = boxOffset + CHECKBOX_SIZE + 2 + TextRenderer.MeasureText(Text, Font).Width;
-            return Ripple ? new Size(w, 30) : new Size(w, 20);
+            // Measure with the same GDI+ renderer used by OnPaint. Current Height can still be10
+            // during AutoSize initialization, so derive the glyph inset from the returned height.
+            int height = Math.Max(Ripple ? 30 : 20, Font.Height + 8);
+            using var bitmap = new Bitmap(1, 1);
+            bitmap.SetResolution(Math.Max(96, DeviceDpi), Math.Max(96, DeviceDpi));
+            using var graphics = Graphics.FromImage(bitmap);
+            using var format = new StringFormat(StringFormat.GenericDefault) { FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.MeasureTrailingSpaces };
+            if (RightToLeft == RightToLeft.Yes) format.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
+            int textWidth = (int)Math.Ceiling(graphics.MeasureString(Text, Font, int.MaxValue, format).Width);
+            int inset = Math.Max(0, height / 2 - 7) + CHECKBOX_SIZE;
+            return new Size(inset + textWidth + 8, height);
         }
 
         protected override void OnCreateControl()
@@ -256,7 +265,8 @@ namespace SDUI.Controls
                 graphics.FillPath(brush, checkmarkPath);
                 graphics.DrawPath(pen, checkmarkPath);
 
-                graphics.DrawImageUnscaledAndClipped(DrawCheckMarkBitmap(), checkMarkLineFill);
+                using var checkMarkBitmap = DrawCheckMarkBitmap();
+                graphics.DrawImageUnscaledAndClipped(checkMarkBitmap, checkMarkLineFill);
             }
 
             // draw checkbox text
@@ -266,7 +276,7 @@ namespace SDUI.Controls
                 graphics,
                 TextAlign,
                 textColor,
-                new RectangleF(new Point(boxOffset + CHECKBOX_SIZE, 0), ClientRectangle.Size)
+                new RectangleF(boxOffset + CHECKBOX_SIZE, 0, Math.Max(0, ClientSize.Width - boxOffset - CHECKBOX_SIZE), ClientSize.Height)
             );
 
             if (ColorScheme.DrawDebugBorders)

@@ -242,7 +242,7 @@ public class Radio : RadioButton
             graphics,
             TextAlign,
             textColor,
-            new RectangleF(new Point(boxOffset + RADIOBUTTON_SIZE, 0), ClientRectangle.Size)
+            new RectangleF(boxOffset + RADIOBUTTON_SIZE, 0, Math.Max(0, ClientSize.Width - boxOffset - RADIOBUTTON_SIZE), ClientSize.Height)
         );
     }
 

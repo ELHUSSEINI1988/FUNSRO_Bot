@@ -7,6 +7,7 @@ namespace TNBot.Core.Network;
 
 public class Client() : NetBase(isClient: true)
 {
+    private sealed record ReceiveContext(Socket Socket, SecurityProtocol Protocol, byte[] Buffer);
     /// <summary>
     ///     Gets or sets the listener.
     /// </summary>
@@ -103,7 +104,8 @@ public class Client() : NetBase(isClient: true)
             _protocol = new SecurityProtocol();
             _protocol.GenerateSecurity(true, true, true);
 
-            _socket.BeginReceive(_buffer, 0, _buffer.Length, SocketFlags.None, OnBeginReceiveCallback, null);
+            var receive = new ReceiveContext(_socket, _protocol, new byte[_buffer.Length]);
+            receive.Socket.BeginReceive(receive.Buffer, 0, receive.Buffer.Length, SocketFlags.None, OnBeginReceiveCallback, receive);
 
             OnConnected();
         }
@@ -120,14 +122,19 @@ public class Client() : NetBase(isClient: true)
     /// <param name="ar">The ar.</param>
     private void OnBeginReceiveCallback(IAsyncResult ar)
     {
-        if (IsClosing || !EnablePacketDispatcher)
+        if (IsClosing || !EnablePacketDispatcher || !ReferenceEquals(Kernel.Proxy?.Client, this))
             return;
+        if (ar?.AsyncState is not ReceiveContext receive) return;
+        bool Current() => !IsClosing && EnablePacketDispatcher && ReferenceEquals(Kernel.Proxy?.Client,this)
+            && ReferenceEquals(_socket,receive.Socket) && ReferenceEquals(_protocol,receive.Protocol);
+        if (!Current()) return;
 
         var receivedSize = 0;
 
         try
         {
-            receivedSize = _socket.EndReceive(ar, out var error);
+            receivedSize = receive.Socket.EndReceive(ar, out var error);
+            if (!Current()) return;
             if (receivedSize == 0 || error != SocketError.Success)
             {
                 OnDisconnected();
@@ -135,11 +142,11 @@ public class Client() : NetBase(isClient: true)
                 return;
             }
 
-            _protocol.Recv(_buffer, 0, receivedSize);
+            receive.Protocol.Recv(receive.Buffer, 0, receivedSize);
         }
         catch (SocketException se)
         {
-            if (se.SocketErrorCode == SocketError.ConnectionReset) //Client OnDisconnected > Mostly occurs during GW->AS switch
+            if (Current() && se.SocketErrorCode == SocketError.ConnectionReset) //Client OnDisconnected > Mostly occurs during GW->AS switch
             {
                 OnDisconnected();
 
@@ -148,16 +155,17 @@ public class Client() : NetBase(isClient: true)
         }
         catch (HandshakeSecurityException)
         {
+            if (!Current()) return;
             Log.Error("[Fatal]: Could not handshake the client, restarting client process now...");
-
-            Kernel.Proxy?.Shutdown();
+            var owner=Kernel.Proxy;
+            if (ReferenceEquals(owner?.Client,this)) owner.Shutdown();
         }
         finally
         {
             try
             {
-                if (receivedSize != 0 && _socket != null && _socket.Connected)
-                    _socket.BeginReceive(_buffer, 0, _buffer.Length, SocketFlags.None, OnBeginReceiveCallback, null);
+                if (receivedSize != 0 && Current() && receive.Socket.Connected)
+                    receive.Socket.BeginReceive(receive.Buffer, 0, receive.Buffer.Length, SocketFlags.None, OnBeginReceiveCallback, receive);
             }
             catch { }
         }

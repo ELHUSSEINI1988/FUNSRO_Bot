@@ -133,16 +133,18 @@ public class Proxy
     /// </summary>
     private void CreateNewServerInstance()
     {
-        if (Server != null && Server.IsConnected)
-            Server.Disconnect();
-
+        var previous = Server;
+        Server = null; // Old gateway events cannot mutate the replacement agent connection.
         IsConnectedToGatewayserver = false;
         IsConnectedToAgentserver = false;
+        if (previous != null && previous.IsConnected) previous.Disconnect();
 
-        Server = new Server();
-        Server.Connected += Server_OnConnected;
-        Server.Disconnected += Server_OnDisconnected;
-        Server.PacketReceived += Server_OnPacketReceived;
+        var connection = new Server();
+        Server = connection;
+        bool Current() => ReferenceEquals(Kernel.Proxy, this) && ReferenceEquals(Server, connection);
+        connection.Connected += () => { if (Current()) Server_OnConnected(); };
+        connection.Disconnected += () => { if (Current()) Server_OnDisconnected(); };
+        connection.PacketReceived += packet => { if (Current()) Server_OnPacketReceived(connection, packet); };
     }
 
     /// <summary>
@@ -162,8 +164,9 @@ public class Proxy
     ///     Handle received packet
     /// </summary>
     /// <param name="packet">The packet</param>
-    private void HandleReceivedPacket(Packet packet, PacketDestination destination)
+    private void HandleReceivedPacket(Packet packet, PacketDestination destination, Server source = null)
     {
+        if (!ReferenceEquals(Kernel.Proxy, this)) return;
         //if(packet.Opcode != 0x2002)
         //   Log.Notify(packet.ToString());
 
@@ -177,9 +180,11 @@ public class Proxy
         }
         finally
         {
-            if (packet != null)
+            if (packet != null && (source == null || ReferenceEquals(Server, source)))
                 try
                 {
+                    // Reconcile against the receiving socket, never a replacement connection.
+                    if (source != null) TNBot.Core.Components.ItemUseEvidence.Response(source, packet);
                     PacketManager.SendPacket(packet, destination);
 
                     packet.SeekRead(0, SeekOrigin.Begin);
@@ -212,6 +217,7 @@ public class Proxy
     /// </summary>
     private void Client_OnConnected()
     {
+        if (!ReferenceEquals(Kernel.Proxy, this)) return;
         Log.Notify("A new silkroad client connected.");
 
         EventManager.FireEvent("OnClientConnected");
@@ -251,9 +257,9 @@ public class Proxy
     ///     Fired when a server packet was received
     /// </summary>
     /// <param name="packet">The packet.</param>
-    private void Server_OnPacketReceived(Packet packet)
+    private void Server_OnPacketReceived(Server connection, Packet packet)
     {
-        HandleReceivedPacket(packet, PacketDestination.Client);
+        HandleReceivedPacket(packet, PacketDestination.Client, connection);
 
         EventManager.FireEvent("OnServerPacketReceive", packet);
     }
@@ -279,6 +285,7 @@ public class Proxy
         if (IsConnectedToAgentserver)
         {
             Log.Warn("Disconnected from game server!");
+            Log.Notify("[Recovery] Disconnect Detected; source=currentAgentSocket; readyWillClear=true");
 
             IsConnectedToAgentserver = false;
 
@@ -290,6 +297,7 @@ public class Proxy
         else if (IsConnectedToGatewayserver)
         {
             Log.Debug("Disconnected from login server!");
+            Log.Notify("[Recovery] Disconnect Detected; source=currentGatewaySocket");
 
             IsConnectedToGatewayserver = false;
 

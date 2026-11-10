@@ -53,6 +53,7 @@ internal class StoreScriptCommand : IScriptCommand
         try
         {
             IsBusy = true;
+            if (!ShoppingManager.TrySelectNPC(arguments[0])) return false;
 
             Log.Notify("[Script] storing items...");
             ShoppingManager.StoreItems(arguments[0]);

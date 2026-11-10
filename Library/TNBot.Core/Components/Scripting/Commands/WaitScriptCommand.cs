@@ -39,12 +39,11 @@ internal class WaitScriptCommand : IScriptCommand
 
             Log.Notify("[Script] Waiting...");
 
-            if (!int.TryParse(arguments[0], out var time))
+            if (!int.TryParse(arguments[0], out var time) || time < 0 || time > 86400000)
                 return false;
 
-            Thread.Sleep(time);
-
-            return true;
+            // Existing scripts store milliseconds. Preserve their units while allowing STOP.
+            return !ScriptManager.Cancellation.WaitHandle.WaitOne(time) && IsBusy && Game.Ready;
         }
         finally
         {

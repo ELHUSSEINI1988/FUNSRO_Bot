@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 
 namespace TNBot.Core.Components.Scripting.Commands;
@@ -30,12 +30,15 @@ internal class BuyScriptCommand : IScriptCommand
         {
             IsBusy = true;
             Log.Notify("[Script] Purchasing items...");
+            if (!ShoppingManager.Enabled) return true; // Disabled shopping is an intentional no-op, not an endless wait.
+            if (!ShoppingManager.TrySelectNPC(arguments[0])) return false;
 
             ShoppingManager.Run(arguments[0]);
-            while (!ShoppingManager.Finished)
-                Thread.Sleep(50); //Wait until shopping is finished
+            var deadline = System.Environment.TickCount64 + 120000;
+            while (!ShoppingManager.Finished && IsBusy && Game.Ready && System.Environment.TickCount64 < deadline)
+                if (ScriptManager.Cancellation.WaitHandle.WaitOne(50)) return false;
 
-            return true;
+            return ShoppingManager.Finished && ShoppingManager.LastRunSucceeded && IsBusy && Game.Ready;
         }
         finally
         {
@@ -50,3 +53,4 @@ internal class BuyScriptCommand : IScriptCommand
 
     #endregion Methods
 }
+

@@ -99,6 +99,7 @@ internal class CosUpdateResponse : IPacketHandler
             switch (type)
             {
                 case 1:
+                    Log.Debug($"[Fellow] Server terminated; uid={uniqueId}; lastHp={Game.Player.Fellow.Health}.");
                     EventManager.FireEvent("OnTerminateCos", Game.Player.Fellow);
                     Game.Player.Fellow = null;
                     EventManager.FireEvent("OnTerminateFellow");

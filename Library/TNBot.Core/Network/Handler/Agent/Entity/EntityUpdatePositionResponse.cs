@@ -32,6 +32,7 @@ internal class EntityUpdatePositionResponse : IPacketHandler
         var position = Position.FromPacket(packet);
         if (uniqueId == Game.Player.UniqueId)
         {
+            WaypointPositions.Record(Game.Player, position, Kernel.Proxy, "B023StopPosition");
             Game.Player.StopMoving(position);
 
             return;

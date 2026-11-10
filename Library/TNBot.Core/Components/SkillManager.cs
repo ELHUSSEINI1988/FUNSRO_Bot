@@ -307,7 +307,8 @@ public static class SkillManager
             $"Skill Attacking to: {targetId} State: {entity.State.LifeState} Health: {entity.Health} HasHealth: {entity.HasHealth} Dst: {Math.Round(entity.DistanceToPlayer, 1)}"
         );
 
-        PacketManager.SendPacket(packet, PacketDestination.Server);
+        if (!PacketManager.TrySendSkillAction(packet, skill.Id, targetId,
+            ExpectedActionDuration(skill, entity.DistanceToPlayer))) return false;
 
         return true;
     }
@@ -416,6 +417,21 @@ public static class SkillManager
     ///     Casts the buff skill.
     /// </summary>
     /// <param name="skillId">The skill identifier.</param>
+    private static long ExpectedActionDuration(SkillInfo skill, double distance = 0)
+    {
+        var record = skill.Record;
+        var speed = Game.Player.ActualSpeed;
+        var approach = speed > 0 ? Math.Max(0, distance - record.Action_Range / 10d) * 10000 / speed : 0;
+        long duration = double.IsFinite(approach) ? (long)Math.Min(approach, int.MaxValue) : 0;
+        for (var steps = 0; record != null && steps < 32; steps++)
+        {
+            duration += Math.Max(0, record.Action_PreparingTime) + (long)Math.Max(0, record.Action_CastingTime)
+                + Math.Max(0, record.Action_ActionDuration);
+            record = record.Basic_ChainCode == 0 ? null : Game.ReferenceManager.GetRefSkill(record.Basic_ChainCode);
+        }
+        return duration;
+    }
+
     public static void CastBuff(SkillInfo skill, uint target = 0, bool awaitBuffResponse = true)
     {
         if (skill.Id == 0)
@@ -427,8 +443,6 @@ public static class SkillManager
         */
         if (!CheckSkillRequired(skill.Record))
             return;
-
-        Log.Notify($"Casting skill (self-buff) [{skill.Record.GetRealName()}]");
 
         var packet = new Packet(0x7074);
         packet.WriteByte(1); //Execute
@@ -469,7 +483,8 @@ public static class SkillManager
             0xB074
         );
 
-        PacketManager.SendPacket(packet, PacketDestination.Server, asyncCallback, callback);
+        if (!PacketManager.TrySendSkillAction(packet, skill.Id, target, ExpectedActionDuration(skill), asyncCallback, callback)) return;
+        Log.Notify($"Casting skill (self-buff) [{skill.Record.GetRealName()}]");
 
         if (awaitBuffResponse)
             asyncCallback.AwaitResponse(
@@ -541,7 +556,9 @@ public static class SkillManager
     /// <param name="skill"></param>
     /// <param name="targetId"></param>
     /// <returns></returns>
-    public static bool CastAutoAttack()
+    public static bool CastAutoAttack() => CastAutoAttack(trackTrainingAction: false);
+
+    public static bool CastAutoAttack(bool trackTrainingAction)
     {
         var entity = Game.SelectedEntity;
         if (entity == null)
@@ -565,8 +582,9 @@ public static class SkillManager
             $"Normal Attacking to: {entity.UniqueId} State: {entity.State.LifeState} Health: {entity.Health} HasHealth: {entity.HasHealth} Dst: {Math.Round(entity.DistanceToPlayer, 1)}"
         );
 
+        if (trackTrainingAction)
+            return PacketManager.TrySendSkillAction(packet, 0, entity.UniqueId, 0);
         PacketManager.SendPacket(packet, PacketDestination.Server);
-
         return true;
     }
 
@@ -616,6 +634,9 @@ public static class SkillManager
     /// </summary>
     /// <returns></returns>
     public static bool CancelAction()
+        => CancelAction(null, null, default);
+
+    public static bool CancelAction(Server server, Player player, CancellationToken cancellation)
     {
         var packet = new Packet(0x7074);
         packet.WriteByte(0x02); //Cancel
@@ -630,8 +651,18 @@ public static class SkillManager
             0xB074
         );
 
-        PacketManager.SendPacket(packet, PacketDestination.Server, callback);
-        callback.AwaitResponse();
+        if (server == null)
+        {
+            PacketManager.SendPacket(packet, PacketDestination.Server, callback);
+            callback.AwaitResponse();
+        }
+        else
+        {
+            if (!PacketManager.TrySendTrainingCancellation(packet, callback, server, player, cancellation))
+                return false;
+            try { callback.AwaitResponseAsync(cancellationToken: cancellation).GetAwaiter().GetResult(); }
+            catch (OperationCanceledException) { return false; }
+        }
 
         return callback.IsCompleted;
     }

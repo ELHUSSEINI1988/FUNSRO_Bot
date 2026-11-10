@@ -9,6 +9,13 @@ public class DialogState
     internal uint RequestedCloseNpcId = 0;
 
     internal uint RequestedNpcId = 0;
+    // Direct bot packets do not pass through the client request handlers.
+    internal void RequestClose(uint npcId)
+    {
+        if (_dialogNpcId != 0 && _dialogNpcId == npcId)
+            RequestedCloseNpcId = npcId;
+    }
+    internal bool HasMatchingCloseRequest => _dialogNpcId != 0 && RequestedCloseNpcId == _dialogNpcId;
     public bool IsInDialog => _dialogNpcId != 0;
     public TalkOption TalkOption { get; set; }
 

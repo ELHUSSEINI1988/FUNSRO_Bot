@@ -200,68 +200,81 @@ public class Cos : SpawnedEntity
         packet.WriteByte(CosCommand.Pickup);
         packet.WriteUInt(itemUniqueId);
 
+        var petId = UniqueId;
         var predicate = new AwaitCallbackPredicate(response =>
         {
-            var result = response.ReadByte();
-
-            if (response.Opcode == 0xB034)
-            {
-                var type = (InventoryOperation)response.ReadByte();
-                if (type != InventoryOperation.SP_PICK_ITEM_BY_OTHER)
-                    return AwaitCallbackResult.ConditionFailed;
-
-                return response.ReadUInt() == UniqueId
-                    ? AwaitCallbackResult.Success
-                    : AwaitCallbackResult.ConditionFailed;
-            }
-
-            if (response.Opcode == 0xB0C5)
-            {
-                var command = (CosCommand)response.ReadByte();
-                if (command == CosCommand.Pickup)
-                {
-                    switch (result)
-                    {
-                        case 1:
-                            if (response.ReadUInt() == UniqueId && response.ReadUInt() == itemUniqueId)
-                                return AwaitCallbackResult.Success;
-                            break;
-
-                        case 2:
-                            ushort errorCode = response.ReadUShort();
-                            if (errorCode == 3) // 3 - stolen or disappeared; 6297 - stuck
-                                return AwaitCallbackResult.Success;
-                            break;
-                    }
-                }
+            var receipt = MatchPickupResponse(response, petId, itemUniqueId);
+            if (receipt == null)
                 return AwaitCallbackResult.ConditionFailed;
-            }
 
-            return AwaitCallbackResult.Fail;
+            Log.Debug($"[PetPickup] {receipt}; pet={petId}; requestedDrop={itemUniqueId}.");
+            return AwaitCallbackResult.Success;
         });
 
-        var callbackItemGrabbed = new AwaitCallback(predicate, 0xB034);
-        var callbackItemStolen = new AwaitCallback(predicate, 0xB0C5);
+        var inventoryReceipt = new AwaitCallback(predicate, 0xB034);
+        var actionReceipt = new AwaitCallback(predicate, 0xB0C5);
 
-        PacketManager.SendPacket(packet, PacketDestination.Server, callbackItemGrabbed, callbackItemStolen);
+        Log.Debug($"[PetPickup] Dispatch 0x70C5; pet={petId}; drop={itemUniqueId}.");
+        PacketManager.SendPacket(packet, PacketDestination.Server, inventoryReceipt, actionReceipt);
 
         using var cts = new CancellationTokenSource();
 
-        var task1 = callbackItemGrabbed.AwaitResponseAsync(cancellationToken: cts.Token);
-        var task2 = callbackItemStolen.AwaitResponseAsync(cancellationToken: cts.Token);
+        var task1 = inventoryReceipt.AwaitResponseAsync(cancellationToken: cts.Token);
+        var task2 = actionReceipt.AwaitResponseAsync(cancellationToken: cts.Token);
 
         await Task.WhenAny(task1, task2);
 
         cts.Cancel();
 
-        return callbackItemGrabbed.IsCompleted || callbackItemStolen.IsCompleted;
+        var matched = inventoryReceipt.IsCompleted || actionReceipt.IsCompleted;
+        if (!matched)
+            Log.Debug($"[PetPickup] No matched receipt; pet={petId}; drop={itemUniqueId}.");
+        return matched;
+    }
+
+    internal static string MatchPickupResponse(Packet response, uint petId, uint dropId)
+    {
+        if (response.Remaining < 2 || response.ReadByte() != 1)
+            return null;
+
+        if (response.Opcode == 0xB034)
+        {
+            var operation = (InventoryOperation)response.ReadByte();
+            if (operation is not (InventoryOperation.SP_PICK_ITEM_COS or InventoryOperation.SP_PICK_ITEM_BY_OTHER)
+                || response.Remaining < sizeof(uint) + 2 || response.ReadUInt() != petId)
+                return null;
+
+            var slot = response.ReadByte();
+            if (slot == 0xFE)
+            {
+                if (response.Remaining < sizeof(uint))
+                    return null;
+                return $"0xB034 GoldCredit ({operation}); ground UID absent";
+            }
+
+            return $"0xB034 {operation}; slot={slot}; ground UID absent";
+        }
+
+        // The known failure layout has no actor or drop UID to correlate.
+        if (response.Opcode != 0xB0C5 || (CosCommand)response.ReadByte() != CosCommand.Pickup
+            || response.Remaining < 2 * sizeof(uint) || response.ReadUInt() != petId
+            || response.ReadUInt() != dropId)
+            return null;
+
+        return "0xB0C5 Accepted (pet and ground UID matched)";
     }
 
     /// <summary>
     ///     Moves this instance.
     /// </summary>
     public void MoveTo(Position destination, bool sleep = true)
+        => MoveTo(destination, sleep, System.Threading.CancellationToken.None);
+
+    public bool MoveTo(Position destination, bool sleep, System.Threading.CancellationToken cancellation)
     {
+        var player = Game.Player;
+        if (!Game.Ready || player == null || cancellation.IsCancellationRequested
+            || !float.IsFinite(destination.XOffset) || !float.IsFinite(destination.YOffset) || !float.IsFinite(destination.ZOffset)) return false;
         var packet = new Packet(0x70C5);
         packet.WriteUInt(UniqueId);
         packet.WriteByte(CosCommand.Move); //Move
@@ -288,8 +301,13 @@ public class Cos : SpawnedEntity
             0xB021
         );
 
+        var proxy = Kernel.Proxy;
+        var generation = WaypointPositions.BeginMove(player, proxy, proxy?.Server, destination, "Mounted", 0x70C5);
         PacketManager.SendPacket(packet, PacketDestination.Server, awaitCallback);
-        awaitCallback.AwaitResponse();
+        if (cancellation.CanBeCanceled) awaitCallback.AwaitResponseAsync(5000, cancellation).GetAwaiter().GetResult();
+        else awaitCallback.AwaitResponse();
+        WaypointPositions.CompleteMove(player, generation, awaitCallback.IsCompleted);
+        if (!awaitCallback.IsCompleted || cancellation.IsCancellationRequested || !ReferenceEquals(player, Game.Player) || !Game.Ready) return false;
         var distance = Game.Player.Movement.Source.DistanceTo(destination);
         //Wait to finish the step
         if (sleep)
@@ -297,13 +315,20 @@ public class Cos : SpawnedEntity
             var vehicle = Game.Player.Vehicle;
             if (vehicle != null && SpawnManager.TryGetEntity<SpawnedCos>(vehicle.UniqueId, out SpawnedCos spawnedCos))
             {
-                Thread.Sleep(Convert.ToInt32(distance / spawnedCos.ActualSpeed * 10000));
+                var duration = distance / spawnedCos.ActualSpeed * 10000;
+                if (!double.IsFinite(duration) || duration < 0 || duration > int.MaxValue) return false;
+                if (cancellation.CanBeCanceled) { if (cancellation.WaitHandle.WaitOne((int)duration)) return false; }
+                else Thread.Sleep((int)duration);
             }
             else
             {
-                Thread.Sleep(Convert.ToInt32(distance / Game.Player.ActualSpeed * 10000));
+                var duration = distance / player.ActualSpeed * 10000;
+                if (!double.IsFinite(duration) || duration < 0 || duration > int.MaxValue) return false;
+                if (cancellation.CanBeCanceled) { if (cancellation.WaitHandle.WaitOne((int)duration)) return false; }
+                else Thread.Sleep((int)duration);
             }
         }
+        return !cancellation.IsCancellationRequested && ReferenceEquals(player, Game.Player) && Game.Ready;
     }
 
     /// <summary>

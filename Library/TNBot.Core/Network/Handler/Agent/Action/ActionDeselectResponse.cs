@@ -31,8 +31,7 @@ internal class ActionDeselectResponse : IPacketHandler
             return;
 
         if (
-            Game.Player.State.DialogState is { IsInDialog: true }
-            && Game.Player.State.DialogState.RequestedCloseNpcId != 0
+            Game.Player?.State.DialogState is { HasMatchingCloseRequest: true }
         )
             Game.Player.State.DialogState = null;
 

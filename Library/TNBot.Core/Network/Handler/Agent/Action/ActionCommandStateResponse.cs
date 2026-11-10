@@ -1,4 +1,4 @@
-﻿using TNBot.Core.Event;
+using TNBot.Core.Event;
 
 namespace TNBot.Core.Network.Handler.Agent.Action;
 
@@ -12,16 +12,19 @@ internal class ActionCommandStateResponse : IPacketHandler
     {
         var state = packet.ReadByte();
         var recurring = packet.ReadByte();
+        Log.Debug($"[ActionState] B074 state=0x{state:X2}; recurring=0x{recurring:X2}; selectedTarget={Game.SelectedEntity?.UniqueId}");
         if (recurring == 0)
         {
             Game.Player.InAction = false;
             Log.Debug("Player has exited in action!");
+            PacketManager.ObserveActionResponse(Kernel.Proxy?.Server, ended: true);
             EventManager.FireEvent("OnPlayerExitAction");
         }
         else
         {
             Game.Player.InAction = true;
             Log.Debug("Player has entered in action!");
+            PacketManager.ObserveRecurringAction(Kernel.Proxy?.Server);
             EventManager.FireEvent("OnPlayerInAction");
         }
         /*
@@ -29,13 +32,15 @@ internal class ActionCommandStateResponse : IPacketHandler
         {
             case 0x01:
                 Game.Player.InAction = true;
-                EventManager.FireEvent("OnPlayerInAction");
+                PacketManager.ObserveActionResponse(Kernel.Proxy?.Server);
+            EventManager.FireEvent("OnPlayerInAction");
                 break;
 
             case 0x02:
                 Game.Player.InAction = recurring != 0;
 
-                EventManager.FireEvent("OnPlayerExitAction");
+                PacketManager.ObserveActionResponse(Kernel.Proxy?.Server);
+            EventManager.FireEvent("OnPlayerExitAction");
                 break;
         }*/
     }

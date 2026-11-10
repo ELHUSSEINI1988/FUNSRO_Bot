@@ -69,6 +69,7 @@ public static class NavMeshManager
         [NotNullWhen(true)] out NavMeshRaycastHit? hit
     )
     {
+        if(src==null||dst==null){hit=null;return false;}
         if (src.Region == dst.Region && src.Offset == dst.Offset)
         {
             hit = null;
@@ -79,6 +80,7 @@ public static class NavMeshManager
         while (true)
         {
             raycastCount++;
+            if (raycastCount > 256) { hit = null; return false; }
             //if (raycastCount > 100)
             //throw new Exception("raycastCount above 100");
 
@@ -92,6 +94,9 @@ public static class NavMeshManager
             }
 
             var srcMesh = src.Instance == null ? src.NavMesh : src.Instance.Parent;
+            // A transition may leave an unresolved cell/instance. Unknown geometry
+            // is blocked, never a valid ray and never an unhandled null dereference.
+            if(srcMesh==null){hit=null;return false;}
             var result = srcMesh.Raycast(src, dst, type, out hit);
             Debug.WriteLine($"Source: {srcMesh} = {result} Hit:[{hit}]");
             switch (result)
@@ -334,7 +339,7 @@ public static class NavMeshManager
     public static bool TryGetNavMesh(RID region, out NavMesh mesh)
     {
         if (_regionCache.TryGetValue(region, out mesh))
-            return true;
+            return mesh != null;
 
         if (region.IsDungeon)
         {

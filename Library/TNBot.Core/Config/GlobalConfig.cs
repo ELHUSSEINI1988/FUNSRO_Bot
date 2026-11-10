@@ -138,7 +138,7 @@ public static class GlobalConfig
         }
         catch (Exception ex)
         {
-            Log.Warn("Không thể tự động lưu cấu hình chung: " + ex.Message);
+            Log.Warn(TNBot.Core.Components.LanguageManager.Text("Legacy.GlobalConfig.022700770a", "Cannot save global configuration automatically: ") + ex.Message);
         }
     }
 }

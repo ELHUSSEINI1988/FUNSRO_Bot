@@ -1,4 +1,4 @@
-﻿using TNBot.Core.Components;
+using TNBot.Core.Components;
 using TNBot.Core.Event;
 using TNBot.Core.Objects;
 using TNBot.Core.Objects.Quests;
@@ -200,11 +200,12 @@ internal class CharacterDataEndResponse : IPacketHandler
 
         //Set instance..
         Game.Player = character;
+        TNBot.Core.Components.WaypointPositions.Record(character, character.Position, Kernel.Proxy, "CharacterSpawnSource");
         Game.ChunkedPacket = null;
 
         EventManager.FireEvent("OnLoadCharacter");
 
-        ClientManager.SetTitle($"{character.Name} - TNBot");
+        ClientManager.SetTitle($"{character.Name} - FunSRO Bot");
 
         if (!Game.Clientless)
             return;

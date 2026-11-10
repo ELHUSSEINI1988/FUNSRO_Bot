@@ -23,16 +23,26 @@ public class NavMeshEdgeGlobal : NavMeshEdge
 
     public override void Link()
     {
-        this.SrcCell = this.NavMesh.GetNavMeshCell(this.SrcCellIndex);
-        this.SrcCell.AddEdge(this, this.SrcSide);
+        LinkSource();
+        if (this.SrcCell == null) return;
 
-        if ((this.Flag & NavMeshEdgeFlag.Blocked) == 0 && this.DstMeshIndex > 0)
+        if (this.DstCell == null && (this.Flag & NavMeshEdgeFlag.Blocked) == 0 && this.DstMeshIndex > 0)
         {
             if (!NavMeshManager.TryGetNavMeshTerrain(this.DstMeshIndex, out NavMeshTerrain dstNavMesh))
                 return;
 
+            if (this.DstCellIndex < 0 || this.DstCellIndex >= dstNavMesh.Cells.Count) return;
             this.DstCell = dstNavMesh.Cells[this.DstCellIndex];
             //this.DstCell.AddEdge(this, this.DstDirection);
         }
+    }
+
+    // Attach borders while loading, then resolve only the neighbour actually
+    // crossed by a ray. Eager reciprocal loading would recurse through the world.
+    internal void LinkSource()
+    {
+        if (this.SrcCell != null) return;
+        this.SrcCell = this.NavMesh.GetNavMeshCell(this.SrcCellIndex);
+        this.SrcCell?.AddEdge(this, this.SrcSide);
     }
 }

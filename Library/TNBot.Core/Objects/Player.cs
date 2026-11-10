@@ -678,7 +678,15 @@ public class Player : SpawnedBionic
     /// <param name="sleep">if set to <c>true</c> [sleep].</param>
     /// <returns></returns>
     public bool MoveTo(Position destination, bool sleep = true)
+        => MoveTo(destination, sleep, System.Threading.CancellationToken.None);
+
+    public bool MoveTo(Position destination, bool sleep, System.Threading.CancellationToken cancellation)
+        => MoveTo(destination, sleep, cancellation, ScriptManager.Running ? "Script" : "Direct");
+
+    public bool MoveTo(Position destination, bool sleep, System.Threading.CancellationToken cancellation, string movementKind)
     {
+        if (cancellation.IsCancellationRequested || !Game.Ready || !ReferenceEquals(this, Game.Player)
+            || !float.IsFinite(destination.XOffset) || !float.IsFinite(destination.YOffset) || !float.IsFinite(destination.ZOffset)) return false;
         var distance = Game.Player.Movement.Source.DistanceTo(destination);
         if (distance > 150)
         {
@@ -689,9 +697,9 @@ public class Player : SpawnedBionic
 
         if (HasActiveVehicle)
         {
-            Vehicle.MoveTo(destination, sleep);
-            return true;
+            return Vehicle.MoveTo(destination, sleep, cancellation);
         }
+        if (!float.IsFinite(ActualSpeed) || ActualSpeed <= 0) return false;
 
         var packet = new Packet(0x7021);
         packet.WriteByte(1);
@@ -715,15 +723,20 @@ public class Player : SpawnedBionic
             response =>
             {
                 var uniqueId = response.ReadUInt();
-                return uniqueId == Game.Player.UniqueId
+                return ReferenceEquals(this, Game.Player) && uniqueId == UniqueId
                     ? AwaitCallbackResult.Success
                     : AwaitCallbackResult.ConditionFailed;
             },
             0xB021
         );
 
+        if (cancellation.IsCancellationRequested) return false;
+        var proxy = Kernel.Proxy;
+        var generation = WaypointPositions.BeginMove(this, proxy, proxy?.Server, destination, movementKind);
         PacketManager.SendPacket(packet, PacketDestination.Server, awaitCallback);
-        awaitCallback.AwaitResponse();
+        if (cancellation.CanBeCanceled) awaitCallback.AwaitResponseAsync(5000, cancellation).GetAwaiter().GetResult();
+        else awaitCallback.AwaitResponse();
+        WaypointPositions.CompleteMove(this, generation, awaitCallback.IsCompleted);
 
         if (awaitCallback.IsCompleted)
         {
@@ -731,9 +744,13 @@ public class Player : SpawnedBionic
                 return true;
 
             //Wait to finish the step
-            Thread.Sleep(Convert.ToInt32(distance / Game.Player.ActualSpeed * 10000));
+              var duration = distance / ActualSpeed * 10000;
+              if (!double.IsFinite(duration) || duration > int.MaxValue) return false;
+              if (cancellation.CanBeCanceled)
+              { if (cancellation.WaitHandle.WaitOne(Math.Max(0, (int)duration))) return false; }
+              else Thread.Sleep(Math.Max(0, (int)duration));
 
-            return true;
+            return !cancellation.IsCancellationRequested && Game.Ready && ReferenceEquals(this, Game.Player);
         }
 
         return false;
