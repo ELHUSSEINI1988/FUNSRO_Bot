@@ -5,6 +5,33 @@ and the product version follows SemVer as described in [docs/VERSIONING.md](docs
 
 ---
 
+## [Unreleased] — Continuous recovery workstream
+
+The parallel movement/recovery workstream is part of this build.
+
+### Added
+
+- **Continuous training recovery** — a Patrol whose stop evidence never arrives now enters bounded
+  same-session resynchronization with movement and Training paused. A late qualifying stop settles
+  the pending request; an expired wait can request the existing owned-client recovery once. Every
+  path stays under the existing Return, reconnect, ownership, pending-action and Stop guards, and a
+  manual Stop cancels the automatic recovery.
+- **Resource admission gate** — training resource use starts closed until the movement gate passes,
+  the inventory subscriber rechecks admission at packet reservation, and automatic Return scroll
+  submission shares the same gate.
+- **Owned-client visibility** — `FunSro.General.HideOnStartClient` now applies, verifies and restores
+  the real window, including delayed or recreated windows. `ClientManager` validates the owned
+  process and window identity, so a foreign window can never be hidden or restored.
+- **Probes and audits** — continuous obstacle, local obstacle, navigation link, Patrol correction,
+  owned-client visibility (`InstanceProbe client-visibility`, 7/7) and the integrated movement audit.
+
+### Verified
+
+- Release build 0 errors, 122/122 unit tests, 85/85 offline engine checks, movement compatibility 24,
+  daily unified recovery 11/11, owned-client visibility 7/7.
+
+---
+
 ## [Unreleased] — Rename to FunSro
 
 Every identifier, assembly, project, folder, language pack and document now uses the `FunSro` name.
