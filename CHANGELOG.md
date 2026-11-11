@@ -55,6 +55,13 @@ No gameplay behaviour changes; every item is storage, release or maintenance hyg
 
 - `Accounts.Load` handles a `null` result from the legacy decoder (length not divisible by 8)
   instead of throwing a `NullReferenceException` inside the generic handler.
+- **A clean checkout of this branch compiles.** `PacketManager` fences training-movement
+  submissions through `AwaitCallback.TrainingMovementOwner`, and the property itself had been left
+  out of the commit, so only a working tree that also carried the uncommitted movement work built.
+- **Release scripts stay pure ASCII.** `New-Release.ps1` embedded a UTF-8 em dash in the generated
+  `README-FunSRO.txt`; Windows PowerShell 5.1 reads a BOM-less script with the ANSI code page, so the
+  dash shipped as mojibake. `Test-SourceEncoding.ps1` now also rejects BOM-less scripts that contain
+  non-ASCII bytes, which catches this class of defect before packaging.
 
 ---
 
