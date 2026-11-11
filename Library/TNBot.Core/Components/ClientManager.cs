@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,13 +16,17 @@ namespace TNBot.Core.Components;
 public partial class ClientManager
 {
     private static Process _process;
-    private static readonly string GitHubSignatureUrl =
-        "https://raw.githubusercontent.com/myildirimofficial/rsbot/master/client-signatures.cfg";
 
-    private static readonly HttpClient _httpClient = new HttpClient
-    {
-        Timeout = TimeSpan.FromSeconds(10)
-    };
+    /// <summary>
+    /// The signatures the patch has always shipped with, kept in source so a client start never
+    /// downloads code that decides which bytes are written into the game process.
+    /// </summary>
+    private static readonly string[] DefaultSignatures =
+    [
+        "Turkey = \"6A 00 68 78 18 43 01 68 8C 18 43 01\"",
+        "VTC_Game = \"6A 00 68 F8 91 3F 01 68 0C 92 3F 01\"",
+        "Taiwan = \"6A 00 68 30 58 43 01 68 44 58 43 01\""
+    ];
 
     /// <summary>
     /// Get, has client exited <c>true</c> otherwise; <c>false</c>
@@ -31,58 +34,65 @@ public partial class ClientManager
     public static bool IsRunning => _process?.HasExited == false;
 
     /// <summary>
-    /// Loads client signatures from GitHub repository
+    /// Loads the client signatures from <c>client-signatures.cfg</c> next to the executable,
+    /// falling back to the reviewed built-in list.
     /// </summary>
-    private static async Task<Dictionary<GameClientType, string>> LoadSignaturesFromGitHub()
+    /// <remarks>
+    /// The previous implementation fetched this file from a third-party GitHub repository on every
+    /// start. That made an external repository control which bytes are patched into the game
+    /// process, and it broke offline starts. The local file is optional and only overrides the
+    /// built-in entries.
+    /// </remarks>
+    private static Dictionary<GameClientType, string> LoadSignatures()
     {
         var signatures = new Dictionary<GameClientType, string>();
+        var path = Path.Combine(Kernel.BasePath, "client-signatures.cfg");
+        var lines = DefaultSignatures;
 
-        try
+        if (File.Exists(path))
         {
-            Log.Notify("Fetching client signatures from GitHub...");
-            var response = await _httpClient.GetStringAsync(GitHubSignatureUrl);
-
-            foreach (var line in response.Split('\n'))
+            try
             {
-                var trimmedLine = line.Trim();
-
-                // Skip empty lines and comments
-                if (string.IsNullOrWhiteSpace(trimmedLine) ||
-                    trimmedLine.StartsWith("#") ||
-                    trimmedLine.StartsWith("//"))
-                    continue;
-
-                var parts = trimmedLine.Split('=', 2);
-                if (parts.Length != 2)
-                    continue;
-
-                var clientTypeName = parts[0].Trim();
-                var signature = parts[1].Replace('"', ' ').Trim();
-
-                if (Enum.TryParse<GameClientType>(clientTypeName, true, out var clientType))
-                {
-                    signatures[clientType] = signature;
-                }
-                else
-                {
-                    Log.Warn($"Unknown client type in signatures: {clientTypeName}");
-                }
+                lines = File.ReadAllLines(path);
+                Log.Debug($"Loading client signatures from {path}");
             }
-
-            Log.Notify($"Successfully loaded {signatures.Count} client signatures from GitHub");
+            catch (Exception ex)
+            {
+                Log.Warn($"Could not read '{path}', using the built-in signatures: {ex.Message}");
+                lines = DefaultSignatures;
+            }
         }
-        catch (HttpRequestException ex)
+
+        foreach (var line in lines)
         {
-            Log.Error($"Failed to fetch signatures from GitHub: {ex.Message}");
+            var trimmedLine = line.Trim();
 
-            return [];
-        }
-        catch (Exception ex)
-        {
-            Log.Error($"Unexpected error loading signatures: {ex.Message}");
-            return [];
+            // Skip empty lines and comments
+            if (string.IsNullOrWhiteSpace(trimmedLine) ||
+                trimmedLine.StartsWith("#", StringComparison.Ordinal) ||
+                trimmedLine.StartsWith("//", StringComparison.Ordinal))
+                continue;
+
+            var parts = trimmedLine.Split('=', 2);
+            if (parts.Length != 2)
+                continue;
+
+            var clientTypeName = parts[0].Trim();
+            var signature = parts[1].Replace('"', ' ').Trim();
+            if (signature.Length == 0)
+                continue;
+
+            if (Enum.TryParse<GameClientType>(clientTypeName, true, out var clientType))
+            {
+                signatures[clientType] = signature;
+            }
+            else
+            {
+                Log.Warn($"Unknown client type in signatures: {clientTypeName}");
+            }
         }
 
+        Log.Notify($"Loaded {signatures.Count} client signatures.");
         return signatures;
     }
 
@@ -346,7 +356,7 @@ public partial class ClientManager
     {
         try
         {
-            var signatures = await LoadSignaturesFromGitHub();
+            var signatures = LoadSignatures();
             if (signatures.Count == 0)
             {
                 Log.Error("No client signatures loaded. Cannot start client.");
@@ -376,7 +386,7 @@ public partial class ClientManager
             if (address == IntPtr.Zero)
             {
                 Log.Error("XIGNCODE patching failed! Signature not found.");
-                Log.Error($"Please check if the signature for {Game.ClientType} is correct in the GitHub repository.");
+                Log.Error($"Please check if the signature for {Game.ClientType} is correct in client-signatures.cfg.");
                 return false;
             }
 
