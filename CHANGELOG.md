@@ -51,6 +51,11 @@ No gameplay behaviour changes; every item is storage, release or maintenance hyg
   test project and `tools/funsro/Test-Offline.ps1`, and its actions are pinned by commit SHA instead
   of a movable major tag.
 
+- **`tools/funsro/Organize-Workspace.ps1`** keeps the checkout usable: it moves superseded
+  `artifacts\` and `dist\` output to an archive folder outside the repository, prunes `bin\`/`obj\`
+  and writes a CSV inventory of every moved entry. It prints the plan and changes nothing unless
+  `-Apply` is passed.
+
 ### Fixed
 
 - `Accounts.Load` handles a `null` result from the legacy decoder (length not divisible by 8)
