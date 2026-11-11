@@ -26,7 +26,7 @@ TNBot có hai **edition** build từ cùng một mã nguồn:
 | `Lite` | **Không có Item Mall**: tab UI, auto-buy và toàn bộ `VipRepairMall` bị loại khỏi build (`#if LITE`) | Bản rút gọn |
 
 ```powershell
-cd "E:\DeepSeek\Sro Bot\TNBot"
+cd "<thư mục repo>"
 
 # Build toàn solution (C# + C++ loader) cho một edition
 powershell -ExecutionPolicy Bypass -File build.ps1 -Edition Full   -DoNotStart -Configuration Release
@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Edition Lite -Clean -DoNotSt
 ## 3. Build C# (23 project)
 
 ```powershell
-cd "E:\DeepSeek\Sro Bot\TNBot"
+cd "<thư mục repo>"
 
 powershell -ExecutionPolicy Bypass -File tools\Build-All.ps1
 powershell -ExecutionPolicy Bypass -File tools\Build-All.ps1 -Configuration Release
@@ -70,8 +70,7 @@ Kết quả Phase 7: **Debug 23/23 OK, Release 23/23 OK, 0 error**; mỗi cấu 
 powershell -ExecutionPolicy Bypass -File tools\Build-Loader.ps1
 ```
 
-- Dò MSBuild: `-MSBuildPath` → `$env:MSBUILD_EXE` → `vswhere` →
-  `E:\DeepSeek\msvc\MSBuild\Current\Bin\MSBuild.exe` → PATH.
+- Dò MSBuild: `-MSBuildPath` → `$env:MSBUILD_EXE` → `vswhere` → PATH.
 - Tự chọn toolset: nếu không có v143 nhưng có `VC\Tools\MSVC\14.5x` → dùng **v145**.
 - Build `Library\TNBot.Loader.Library\TNBot.Loader.Library.vcxproj` với
   `Configuration=Release`, `Platform=x86`, `SolutionDir=<TNBot>/`.
@@ -90,7 +89,7 @@ Nếu máy khác chưa có toolchain:
 
 ```powershell
 msbuild Library\TNBot.Loader.Library\TNBot.Loader.Library.vcxproj `
-  /p:Configuration=Release /p:Platform=x86 /p:SolutionDir="E:\DeepSeek\Sro Bot\TNBot/" `
+  /p:Configuration=Release /p:Platform=x86 /p:SolutionDir="<thư mục repo>/" `
   /p:PlatformToolset=v145 /m
 ```
 

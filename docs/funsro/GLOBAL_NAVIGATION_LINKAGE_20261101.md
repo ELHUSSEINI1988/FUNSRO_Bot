@@ -1,4 +1,4 @@
-# Global navigation linkage â€” 2026-11-01
+# Global navigation linkage — 2026-11-01
 
 Product0.1.0-beta.3/engine2.11.1. HEAD2593e8e and existing working tree preserved. No project/solution/Designer change. Inspect-before-engine diagnostic was written at start of this task; the conclusions below supersede its preliminary wording.
 
@@ -47,7 +47,7 @@ Official separate candidate dist/FunSRO-Bot-v0.1.0-beta.3-GlobalNavigation-Candi
 
 BETA. New reciprocal-region graph and locally validated border connectors implemented, NOT full town-to-Phantom acceptance. Remaining: validatedNPC restrictions/connectors/execution, arbitrary multi-component/multi-region routing completeness, actualExpBase border/Stop test, repeated-cycle endurance andAC18classification. No falseStable claim.
 
-## Resume addendum â€” user closed preparation app
+## Resume addendum — user closed preparation app
 UserCancel closed only the first-start selector; subsequent UI showed Not in game/Vietnam/no selected account, and own childPID3580 existed. No authenticatedExpBase session was demonstrated. User then closed the entire own application; process24356/child3580 absent, TheOnly18996/client6040 remained. Incomplete staging preserved under artifacts/GlobalNavigation/RejectedStaging (not publicdist).
 
 Proven startup defect corrected in SplashScreen.cs: Cancel used to persist Vietnam and continue startup. It now exits without initializing client/network; a valid explicitOK/definedClientType is required. Startup-selection regression16/16 PASS. Fullsolution/probe rebuildPASS. No Designer/project edit. Correct privateExpBase fixture cloned from its own encrypted store; Rigid/media path validated; StartBotFalse/AutoReconnectFalse/singlelogin, no user credential printed or originalsettingsmodified. New officialrunas attempt invoked only after successful preparation and releaseaudit; waiting forWindowsresult at this addendum. No blindretry or live movement. Candidate files/source/manifest refreshed before this attempt; oldTheOnly runtime unchanged.

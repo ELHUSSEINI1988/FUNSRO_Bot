@@ -1,0 +1,104 @@
+# Changelog
+
+All notable changes to this fork. Format follows [Keep a Changelog](https://keepachangelog.com/),
+and the product version follows SemVer as described in [docs/VERSIONING.md](docs/VERSIONING.md).
+
+---
+
+## [Unreleased] — 2026-11-10 hardening pass
+
+No gameplay behaviour changes; every item is storage, release or maintenance hygiene.
+
+### Security
+
+- **Account store is encrypted with Windows DPAPI.** `autologin.data` is now
+  `FSP1 || CryptProtectData(JSON, entropy = "FunSRO.Bot/AccountStore/v1")` instead of default-key
+  Blowfish. Legacy files are still readable and are rewritten on first successful load. New
+  `SecretProtector` (`Library/TNBot.Core/Components/SecretProtector.cs`) is the only writer.
+- **Client signature patches no longer come from the internet.** `ClientManager` used to download
+  `client-signatures.cfg` from a third-party GitHub repository on every client start, which let that
+  repository decide which bytes were written into the game process. The reviewed list is now built
+  in, and an optional `client-signatures.cfg` next to `TNBot.exe` overrides it. Offline starts of
+  signature-patched clients no longer fail.
+- **Account saves are atomic.** Written to `autologin.data.tmp` and moved over the original, so an
+  interrupted write cannot truncate the store. Corrupt or foreign-account files now log a specific
+  error instead of a generic parse failure and are not overwritten.
+
+### Changed
+
+- **One Blowfish implementation.** `TNBot.Core.Network.Protocol.Blowfish` is now a thin subclass of
+  `TNBot.FileSystem.PackFile.Cryptography.Blowfish` (1 237 duplicated lines removed). All 20+ call
+  sites are unchanged.
+- **Action admission extracted.** The single-action state and evidence rules moved from
+  `PacketManager` into `Network/ActionAdmission.cs`. `PacketManager` keeps every public and internal
+  member as a forwarder, including the ones the phase8 probes reach by reflection, so this is a
+  behaviour-preserving refactor.
+- **`AttackBundle` de-duplicated.** The two identical "cancel, deselect, clear" blocks and the
+  inline target-change cancellation became `DeselectCurrentTarget()` and
+  `CancelOwnedActionForTargetChange(...)`.
+- **Documentation rewritten** around the actual fork behaviour: `README.md`, new `SECURITY.md`, new
+  `docs/ARCHITECTURE.md`, new `docs/VERSIONING.md`, and `docs/BUILD.md` no longer refers to a
+  developer path that does not exist in this checkout (`E:\DeepSeek\...`).
+
+### Added
+
+- **`tests/TNBot.Tests`** — xUnit project (108 tests) for the pure fork logic: `SecretProtector`,
+  `ProductReleaseVersion`, `LoginRecoveryPolicy`, `BoundedTrainingPolicy`, `WaypointProgress` /
+  `WaypointPositions`, `ItemUseEvidence` and the `FunSroUpdateStore` guards. It is intentionally not
+  part of `TNBot.sln`; run it with
+  `dotnet test tests\TNBot.Tests\TNBot.Tests.csproj -a x86` (x86 because `TNBot.Core` is 32-bit).
+- **CI runs the unit tests and offline acceptance.** `.github/workflows/ci.yml` now also runs the
+  test project and `tools/funsro/Test-Offline.ps1`, and its actions are pinned by commit SHA instead
+  of a movable major tag.
+
+### Fixed
+
+- `Accounts.Load` handles a `null` result from the legacy decoder (length not divisible by 8)
+  instead of throwing a `NullReferenceException` inside the generic handler.
+
+---
+
+## [0.1.0-beta.3] — 2026-10-28
+
+First isolated FunSRO product baseline. Upstream engine version 2.11.1 is retained.
+
+### Added
+
+- **FunSRO product identity** with the internal `TNBot.*` names kept for plugin compatibility:
+  product name, icon, edition marker (`Directory.Build.props`), three-field version source
+  (`version.json`) and the `Start-FunSRO.ps1` / `Start-FunSRO-Update.ps1` launchers.
+- **Arabic localization** and the Arabic user guide (`docs/funsro/USER_GUIDE_AR.md`).
+- **Maintenance host** for local, signed updates: `FunSroUpdateStore` verifies an RSA-PSS manifest,
+  per-file SHA-256 hashes, channel/product/schema compatibility and refuses elevation, running bots,
+  reparse points and path traversal. Network updates stay intentionally disabled.
+- **Recovery and evidence services in `TNBot.Core`**: `LoginRecoveryPolicy`, `ItemUseEvidence`,
+  `WaypointProgress` / `WaypointPositions`, `ProductReleaseVersion`.
+- **Bounded training** in `TNBot.Training`: `BoundedTrainingPolicy` (allowed monster, confirmed
+  kills, deadline, HP/MP floors, first-combat proof) and `TrainingTrialGuard`.
+- **World navigation and obstacle recovery**, including server-confirmed stop/arrival evidence and
+  confirmed-approach tracking instead of interpolated positions.
+- **Plugin work**: login recovery, automatic supply loop, fellow-pet safety and statistics fixes.
+- **Offline tooling**: `tools/funsro/Test-Offline.ps1`, release audit and navigation export probes
+  under `tools/phase8/InstanceProbe`.
+- **Acceptance documentation**: `docs/funsro/PRODUCT_BASELINE.md`, the dated evidence files under
+  `docs/funsro/`, `docs/DEVELOPMENT_CHECKPOINT.md` and `docs/FINAL_RELEASE_ACCEPTANCE_2.11.1.md`.
+- **`Dependencies/` is tracked** because `TNBot.csproj` copies it into `Build/Data`; generated
+  `output/` and the duplicate brand-kit folder are ignored.
+
+### Changed
+
+- Version values now come from `version.json` through `build.ps1`; the project files no longer
+  hard-code them.
+- `build.ps1` writes `Build\.edition` and forces a rebuild when the edition changes.
+
+### Known limitations
+
+- Automatic combat was not re-validated in this branch; the shipped `ExpBase` profile starts with
+  `StartBot` off.
+- Online updates are disabled; the legacy `docs/UPDATER.md` describes upstream behaviour only.
+- `docs/release.yml` tags must equal `v$version` (numeric), not `productVersion`; see
+  [docs/VERSIONING.md](docs/VERSIONING.md).
+
+---
+
+Older history belongs to upstream TNBot/RSBot and is not reproduced here.
