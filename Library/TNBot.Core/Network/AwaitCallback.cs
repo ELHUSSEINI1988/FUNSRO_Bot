@@ -96,6 +96,8 @@ public class AwaitCallback
     /// </value>
     public ushort ResponseOpcode { get; }
 
+    internal Server TrainingMovementOwner { get; init; }
+
     /// <summary>
     ///     Gets the value indicating whether the <see cref="AwaitCallback" /> is completed.
     /// </summary>
