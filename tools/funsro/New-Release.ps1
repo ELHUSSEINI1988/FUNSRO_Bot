@@ -46,7 +46,7 @@ Copy-Item -LiteralPath (Join-Path $root 'docs/funsro/PRODUCT_BASELINE.md') -Dest
 Copy-Item -LiteralPath (Join-Path $root 'Start-FunSRO-Update.ps1') -Destination $release
 @{product='FunSRO Bot'; version=$releaseInfo.productVersion; engineCompatibilityVersion=$version; buildVersion=$releaseInfo.buildVersion; coreApi='2.11'; configSchema=1; networkUpdatesEnabled=$false; defaultChannel='Beta'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $release 'release.json') -Encoding utf8
 @'
-FunSRO Bot — local TNBot / RSBot fork (AGPL-3.0).
+FunSRO Bot - local TNBot / RSBot fork (AGPL-3.0).
 Run "FunSRO Bot.exe". TNBot.exe remains a compatibility alias; internal assemblies and plugin IDs are unchanged.
 For safe UI validation: "FunSRO Bot.exe" --offline --instance OfflineReview
 No account credentials, game-client files or GameData PK2 archives are shipped.

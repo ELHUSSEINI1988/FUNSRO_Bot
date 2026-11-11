@@ -8,12 +8,15 @@
     Vietnamese text, or a UTF-8 file read as Windows-1252 and saved again, produces "mojibake"
     (e.g. a sequence that should be "Do" becomes two Latin-1 characters).
 
-    Two checks are performed:
+    Three checks are performed:
       1. Strict UTF-8 decode. Invalid byte sequences mean the file is not UTF-8 (ANSI or a
          half-broken conversion) and will be decoded with the ANSI code page by the C# compiler.
       2. Mojibake sequences that never occur in correct Vietnamese text: a Latin-1 letter
          (U+00C0..U+00FE) immediately followed by a C1/C2 punctuation or control character, or the
          three byte signatures of a double-encoded "a" with diacritics.
+      3. A BOM-less PowerShell script containing non-ASCII bytes. Windows PowerShell 5.1 decodes
+         such a file with the ANSI code page, so a UTF-8 dash or quote becomes mojibake in the
+         strings the script prints or writes. Keep the script pure ASCII or save it with a BOM.
 
     The patterns are built from code points so this script itself stays pure ASCII and can be
     parsed correctly by Windows PowerShell 5.1 (which reads BOM-less scripts as ANSI).
@@ -70,6 +73,7 @@ $files = $files | Sort-Object FullName -Unique
 
 $invalid = New-Object 'System.Collections.Generic.List[string]'
 $garbled = New-Object 'System.Collections.Generic.List[string]'
+$ansiScripts = New-Object 'System.Collections.Generic.List[string]'
 $scanned = 0
 
 foreach ($file in $files)
@@ -77,6 +81,25 @@ foreach ($file in $files)
     $scanned++
     $bytes = [IO.File]::ReadAllBytes($file.FullName)
     $path = $file.FullName.Replace($Root + '\', '')
+
+    # Windows PowerShell 5.1 reads a BOM-less script with the ANSI code page. Any non-ASCII byte in
+    # such a file is therefore decoded wrongly before the script even runs.
+    if ($file.Extension -eq '.ps1' -or $file.Extension -eq '.psm1')
+    {
+        $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+
+        if (-not $hasBom)
+        {
+            foreach ($byte in $bytes)
+            {
+                if ($byte -gt 0x7F)
+                {
+                    $ansiScripts.Add($path)
+                    break
+                }
+            }
+        }
+    }
 
     try
     {
@@ -109,7 +132,7 @@ foreach ($file in $files)
 
 Write-Host ("Scanned {0} file(s) under {1}" -f $scanned, $Root)
 
-if ($invalid.Count -eq 0 -and $garbled.Count -eq 0)
+if ($invalid.Count -eq 0 -and $garbled.Count -eq 0 -and $ansiScripts.Count -eq 0)
 {
     Write-Host 'SOURCE ENCODING OK' -ForegroundColor Green
     exit 0
@@ -134,6 +157,18 @@ if ($garbled.Count -gt 0)
     foreach ($entry in $garbled)
     {
         Write-Host ("  {0}" -f $entry)
+    }
+}
+
+if ($ansiScripts.Count -gt 0)
+{
+    Write-Host ''
+    Write-Host ("BOM-less PowerShell script with non-ASCII bytes ({0}):" -f $ansiScripts.Count) -ForegroundColor Red
+    Write-Host '  Windows PowerShell 5.1 decodes these as ANSI; keep them ASCII or save them with a BOM.'
+
+    foreach ($path in $ansiScripts)
+    {
+        Write-Host ("  {0}" -f $path)
     }
 }
 

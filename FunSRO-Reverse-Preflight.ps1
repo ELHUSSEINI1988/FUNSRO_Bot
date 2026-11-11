@@ -1,4 +1,4 @@
-# FunSRO Bot — Reverse/SmartRoute preflight (read-only audit; no live actions)
+# FunSRO Bot - Reverse/SmartRoute preflight (read-only audit; no live actions)
 # Does not build, start, close, replace or modify game/bot binaries or profiles.
 [CmdletBinding()]
 param(
