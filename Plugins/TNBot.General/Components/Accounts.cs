@@ -45,6 +45,10 @@ internal class Accounts
     /// <summary>
     ///     Loads this instance.
     /// </summary>
+    /// <remarks>
+    ///     Files written by the previous default-key Blowfish format are still read and are
+    ///     re-saved with <see cref="SecretProtector" /> once they parse successfully.
+    /// </remarks>
     public static void Load()
     {
         try
@@ -60,13 +64,38 @@ internal class Accounts
             if (buffer.Length == 0)
                 return;
 
-            //Decode credentials
-            var blowfish = new Blowfish();
-            buffer = blowfish.Decode(buffer);
+            var legacy = false;
+            byte[] plain;
 
-            var serialized = Encoding.UTF8.GetString(buffer).Trim('\0');
+            if (SecretProtector.IsProtected(buffer))
+            {
+                if (!SecretProtector.TryUnprotect(buffer, out plain))
+                {
+                    // DPAPI keys are per Windows account: a copied profile cannot be decrypted.
+                    Log.Error($"Cannot decrypt '{_filePath}'. The file belongs to another Windows account or machine.");
+                    return;
+                }
+            }
+            else
+            {
+                // Legacy default-key Blowfish. Decode() returns null when the length is invalid,
+                // which also catches already-migrated or truncated files.
+                plain = new Blowfish().Decode(buffer);
+                if (plain == null)
+                {
+                    Log.Error($"Unrecognized account store format in '{_filePath}'.");
+                    return;
+                }
+
+                legacy = true;
+            }
+
+            var serialized = Encoding.UTF8.GetString(plain).Trim('\0');
 
             SavedAccounts = JsonSerializer.Deserialize<List<Account>>(serialized) ?? new List<Account>(4);
+
+            if (legacy)
+                Save();
         }
         catch (Exception ex)
         {
@@ -87,18 +116,18 @@ internal class Accounts
 
         try
         {
-            //Encode user credentials
             var buffer = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(SavedAccounts));
+            buffer = SecretProtector.Protect(buffer);
 
-            //Maybe add some password protection and use blowfish.initialize(password)
-            var blowfish = new Blowfish();
-            buffer = blowfish.Encode(buffer);
-
-            File.WriteAllBytes(_filePath, buffer);
+            // Replace through a temporary file so a failed write cannot truncate the store.
+            var temporary = _filePath + ".tmp";
+            File.WriteAllBytes(temporary, buffer);
+            File.Move(temporary, _filePath, true);
         }
-        catch
+        catch (Exception ex)
         {
             Log.NotifyLang("FileNotFound", _filePath);
+            Log.Fatal(ex);
         }
     }
 }
