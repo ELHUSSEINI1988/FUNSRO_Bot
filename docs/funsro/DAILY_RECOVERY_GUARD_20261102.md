@@ -1,6 +1,6 @@
 # Daily RecoveryGuard RC — 2026-11-02
 
-Product v0.1.0-beta.3; engine 2.11.1.2. Git HEAD 2593e8e; existing working tree preserved. All work used E. No reference TNBot, production server, SQL or original client modification.
+Product v0.1.0-beta.3; engine 2.11.1.2. Git HEAD 2593e8e; existing working tree preserved. All work used E. No reference FunSro, production server, SQL or original client modification.
 
 ## Proven fixes
 - LoopBundle.BlockReturnToTraining now stops the actual bot when a terminal route cannot execute, rather than leaving Running with no work. Bootstrap.Tick logs exception type/stack and stops instead of repeatedly swallowing a fatal tick failure. This addresses proven false-running paths, not every possible intermittent attack stall.
@@ -9,7 +9,7 @@ Product v0.1.0-beta.3; engine 2.11.1.2. Git HEAD 2593e8e; existing working tree 
 - Client/Server socket callbacks reject stale proxy generations; client receives bind socket, protocol and buffer to that connection. Handshake failure disconnects the owning connection and leaves restart to existing recovery, avoiding parallel startup. Encryption and packet CRC/count unchanged.
 - Explicit Start re-arms configured AutoStart recovery after Stop; disabled AutoStart remains disabled. No separate login engine/service was installed.
 
-Changed runtime files: Botbases/TNBot.Training/Bootstrap.cs; Bundle/Loop/LoopBundle.cs; Library/TNBot.Core/Components/{LoginRecoveryPolicy,ClientRecoveryOwnership}.cs; Library/TNBot.Core/Network/Socket/{Client,Server}.cs; Plugins/TNBot.General/Components/LoginRecovery.cs. Existing WalkProbe/LoginRecoveryProbe regression files extended. No Designer/project/solution edits.
+Changed runtime files: Botbases/FunSro.Training/Bootstrap.cs; Bundle/Loop/LoopBundle.cs; Library/FunSro.Core/Components/{LoginRecoveryPolicy,ClientRecoveryOwnership}.cs; Library/FunSro.Core/Network/Socket/{Client,Server}.cs; Plugins/FunSro.General/Components/LoginRecovery.cs. Existing WalkProbe/LoginRecoveryProbe regression files extended. No Designer/project/solution edits.
 
 ## Verification
 - Full isolated Release build: 0 errors, 222 existing warnings; affected final incremental builds 0 errors.

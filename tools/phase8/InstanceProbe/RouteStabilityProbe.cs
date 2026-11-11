@@ -5,10 +5,10 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Client;
-using TNBot.Core.Components;
-using TNBot.Core.Objects;
+using FunSro.Core;
+using FunSro.Core.Client;
+using FunSro.Core.Components;
+using FunSro.Core.Objects;
 
 namespace InstanceProbe;
 internal static class RouteStabilityProbe
@@ -18,7 +18,7 @@ internal static class RouteStabilityProbe
         Kernel.OfflineMode = true; Kernel.UserPath = Path.GetFullPath(args[1]); Directory.CreateDirectory(Kernel.UserPath);
         ProfileManager.Add("SyntheticAreaView"); ProfileManager.SetSelectedProfile("SyntheticAreaView"); GlobalConfig.Load();
         Game.ReferenceManager = new ReferenceManager(); Kernel.Bot = new Bot();
-        var type = Assembly.LoadFrom(Path.Combine(args[0], "TNBot.Training.dll")).GetType("TNBot.Training.Views.Main", true);
+        var type = Assembly.LoadFrom(Path.Combine(args[0], "FunSro.Training.dll")).GetType("FunSro.Training.Views.Main", true);
         using var view = (Control)Activator.CreateInstance(type);
         var walkback=view.Controls.Find("groupBoxWalkback",true).Single();
         var options=view.Controls.Find("returnOptions",true).Single();
@@ -34,19 +34,19 @@ internal static class RouteStabilityProbe
         {
             PlayerConfig.Load("SyntheticArea" + item.Item1);
             var pos = new Position(item.Item2, item.Item3);
-            PlayerConfig.Set("TNBot.Area.Region", (ushort)pos.Region.Id); PlayerConfig.Set("TNBot.Area.X", pos.XOffset);
-            PlayerConfig.Set("TNBot.Area.Y", pos.YOffset); PlayerConfig.Set("TNBot.Area.Z", pos.ZOffset); PlayerConfig.Set("TNBot.Area.Radius", item.Item4);
+            PlayerConfig.Set("FunSro.Area.Region", (ushort)pos.Region.Id); PlayerConfig.Set("FunSro.Area.X", pos.XOffset);
+            PlayerConfig.Set("FunSro.Area.Y", pos.YOffset); PlayerConfig.Set("FunSro.Area.Z", pos.ZOffset); PlayerConfig.Set("FunSro.Area.Radius", item.Item4);
             load.Invoke(view, null);
             Check(Text("txtXCoord") == item.Item2.ToString("0.0") && Text("txtYCoord") == item.Item3.ToString("0.0"), "Profile " + item.Item1 + " displays its own coordinates without previous engine area");
-            Check(Text("txtRadius") == item.Item4.ToString() && PlayerConfig.Get<int>("TNBot.Area.Radius") == item.Item4, "Profile " + item.Item1 + " load cannot overwrite its radius through TextChanged");
+            Check(Text("txtRadius") == item.Item4.ToString() && PlayerConfig.Get<int>("FunSro.Area.Radius") == item.Item4, "Profile " + item.Item1 + " load cannot overwrite its radius through TextChanged");
             Check(Text("txtRegion") == pos.Region.Id.ToString(), "Profile " + item.Item1 + " displays its own region");
             PlayerConfig.Save();
         }
         PlayerConfig.Load("SyntheticAreaA"); load.Invoke(view, null);
         Check(Text("txtRadius") == "15", "Reload A restores A independently of B");
-        PlayerConfig.Set("TNBot.Area.Radius", 27);
+        PlayerConfig.Set("FunSro.Area.Radius", 27);
         type.GetMethod("OnSetTrainingArea", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
-        Check(Text("txtRadius") == "27" && PlayerConfig.Get<int>("TNBot.Area.Radius") == 27, "Apply area display is independent of event subscriber order");
+        Check(Text("txtRadius") == "27" && PlayerConfig.Get<int>("FunSro.Area.Radius") == 27, "Apply area display is independent of event subscriber order");
         Console.WriteLine("PROFILE_AREA_PASS checks=" + checks); return 0;
     }
 
@@ -57,7 +57,7 @@ internal static class RouteStabilityProbe
         old.Movement.Source = pos;
         typeof(Game).GetProperty("Player").SetValue(null, old); typeof(Game).GetProperty("Ready").SetValue(null, true);
         ScriptManager.Initialize();
-        var move = ScriptManager.CommandHandlers.First(x => x.GetType().FullName == "TNBot.Core.Components.Scripting.Commands.MoveScriptCommand");
+        var move = ScriptManager.CommandHandlers.First(x => x.GetType().FullName == "FunSro.Core.Components.Scripting.Commands.MoveScriptCommand");
         ScriptManager.CommandHandlers.Clear(); ScriptManager.CommandHandlers.Add(move);
         var target = new Position(1020, 1000);
         var line = $"move {target.XOffset} {target.YOffset} 0 {target.Region.X} {target.Region.Y}";

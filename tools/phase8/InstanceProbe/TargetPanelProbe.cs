@@ -4,12 +4,12 @@ using System.Linq;
 using System.Reflection;
 using System.Drawing;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Objects;
-using TNBot.Core.Objects.Spawn;
-using TNBot.Core.Client;
-using TNBot.Core.Client.ReferenceObjects;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Objects;
+using FunSro.Core.Objects.Spawn;
+using FunSro.Core.Client;
+using FunSro.Core.Client.ReferenceObjects;
 
 namespace InstanceProbe;
 internal static class TargetPanelProbe
@@ -20,8 +20,8 @@ internal static class TargetPanelProbe
         Kernel.OfflineMode = true; Kernel.UserPath = Path.GetFullPath(args[1]); Directory.CreateDirectory(Kernel.UserPath);
         ProfileManager.Add("SyntheticTarget"); ProfileManager.SetSelectedProfile("SyntheticTarget"); GlobalConfig.Load();
         Game.ReferenceManager = new ReferenceManager();
-        var application = Assembly.LoadFrom(Path.Combine(args[0], "TNBot.dll"));
-        var type = application.GetType("TNBot.Views.Controls.Entity", true);
+        var application = Assembly.LoadFrom(Path.Combine(args[0], "FunSro.dll"));
+        var type = application.GetType("FunSro.Views.Controls.Entity", true);
         Kernel.Bot = new Bot();
         using var entity = (Control)Activator.CreateInstance(type);
         using var host = new Form { Text = "FunSRO target panel - OFFLINE", Width = 420, Height = 420 };
@@ -30,7 +30,7 @@ internal static class TargetPanelProbe
         var hp = entity.Controls.Find("progressHP", true).Single();
         var rarity = entity.Controls.Find("lblType", true).Single(); int checks = 0;
         void Check(bool pass, string text) { if(!pass) throw new Exception(text); checks++; Console.WriteLine("PASS " + text); }
-        using (var actual = (Form)Activator.CreateInstance(application.GetType("TNBot.Views.Main",true)))
+        using (var actual = (Form)Activator.CreateInstance(application.GetType("FunSro.Views.Main",true)))
         {
             var actualTarget=actual.Controls.Find("entity1",true).Single();
             var actualPets=actual.Controls.Find("cosController",true).Single();
@@ -54,12 +54,12 @@ internal static class TargetPanelProbe
         Check((long)hp.GetType().GetProperty("Value").GetValue(hp)==0,"Dead monster HP remains zero, never 100 percent");
         type.GetMethod("Clear", BindingFlags.Instance|BindingFlags.NonPublic).Invoke(entity,null);
         Check(!string.IsNullOrWhiteSpace(name.Text) && (long)hp.GetType().GetProperty("Value").GetValue(hp)==0,"No target clears name/HP state safely");
-        var petType=application.GetType("TNBot.Views.Controls.Cos.CosController",true);
+        var petType=application.GetType("FunSro.Views.Controls.Cos.CosController",true);
         using var pets=(Control)Activator.CreateInstance(petType);
         var body=pets.Controls.Find("panel",true).Single(); pets.Visible=true; host.Controls.Add(pets); pets.Dock=DockStyle.Top; pets.PerformLayout();
         Check(body.Height>=65,"Pet details have room for name and HP rows");
-        var mapAssembly=Assembly.LoadFrom(Path.Combine(args[0],"TNBot.Map.dll"));
-        var mapType=mapAssembly.GetType("TNBot.Map.Views.Main",true); using var map=(Control)Activator.CreateInstance(mapType);
+        var mapAssembly=Assembly.LoadFrom(Path.Combine(args[0],"FunSro.Map.dll"));
+        var mapType=mapAssembly.GetType("FunSro.Map.Views.Main",true); using var map=(Control)Activator.CreateInstance(mapType);
         host.Controls.Add(map); map.CreateControl(); var list=(ListView)map.Controls.Find("lvMonster",true).Single();
         var old=list.Items.Add("Attached before paint");
         mapType.GetMethod("AddGridItem",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(map,new object[]{"Replacement","Synthetic",(byte)1,new Position(1000,1000)});

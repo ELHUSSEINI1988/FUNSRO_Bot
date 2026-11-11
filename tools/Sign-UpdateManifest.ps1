@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Signs a TNBot update manifest (`latest.json`) with an ECDSA P-256 key.
+    Signs a FunSro update manifest (`latest.json`) with an ECDSA P-256 key.
 
 .DESCRIPTION
     The updater verifies `signature` over a canonical payload built from the manifest fields:

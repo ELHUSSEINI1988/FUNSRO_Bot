@@ -1,14 +1,21 @@
 # Third-party notices
 
-TNBot is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). It contains or
+FunSro is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). It contains or
 depends on the following third-party components.
 
 ## RSBot (upstream project)
 
 - Source: https://github.com/SDClowen/RSBot
 - License: GNU Affero General Public License v3.0
-- TNBot is a derivative work of RSBot. Large parts of `Application/`, `Botbases/`, `Library/` and
+- FunSro is a derivative work of RSBot. Large parts of `Application/`, `Botbases/`, `Library/` and
   `Plugins/` originate from that project and remain under the AGPL-3.0.
+
+## Intermediate upstream fork
+
+This repository continues the FunSRO Bot fork of RSBot. That fork was first published under the
+internal name `TNBot` (upstream commit `367c8ad687970636ee0ac91094876e1e33d70042`). The old name
+survives only in this notice and in the compatibility code that migrates files written by those
+builds; it is not the name of this product.
 
 ## SDUI (vendored UI toolkit)
 
@@ -19,7 +26,7 @@ depends on the following third-party components.
 
 ## Microsoft Detours
 
-- `Library/TNBot.Loader.Library/Detours/detours.lib` — function hooking library used by the native
+- `Library/FunSro.Loader.Library/Detours/detours.lib` — function hooking library used by the native
   loader.
 - License: MIT
 
@@ -65,7 +72,7 @@ The packages are restored by NuGet; their license files are part of the packages
 
 ## Game data
 
-TNBot does not include any Silkroad Online client files. The bot reads `media.pk2`, `data.pk2` and
+FunSro does not include any Silkroad Online client files. The bot reads `media.pk2`, `data.pk2` and
 related archives from a client installation owned by the user.
 
 ## Silkroad-NavLink navigation data v0.2.1

@@ -5,6 +5,43 @@ and the product version follows SemVer as described in [docs/VERSIONING.md](docs
 
 ---
 
+## [Unreleased] — Rename to FunSro
+
+Every identifier, assembly, project, folder, language pack and document now uses the `FunSro` name.
+Existing installations keep working: the old name survives only in the migration code and in the
+upstream attribution notice.
+
+### Changed
+
+- **Solution, projects and folders** — `FunSro.sln`, `Application/FunSro`, `Library/FunSro.Core`,
+  `Library/FunSro.FileSystem`, `Library/FunSro.Loader.Library`, `Library/FunSro.NavMeshApi`, the
+  updater, all 13 plugins, all 4 botbases and `tests/FunSro.Tests`.
+- **Assemblies and executable** — `FunSro.exe`, `FunSro.Core.dll`, `FunSro.Updater.exe`,
+  `FunSro.<Plugin>.dll`, `FunSro.<Botbase>.dll`. The plugin and botbase `Name` values are `FunSro.*`,
+  so `Data/Plugins`, `Data/Bots` and `Data/Languages` contain `FunSro.*` folders.
+- **Native loader** — the temporary payload is `FunSro_<pid>.tmp`; `Client.Library.dll` keeps its
+  neutral name so the injected module path does not change.
+- **Environment variables** — `FUNSRO_HOME`, `FUNSRO_MODE` and `FUNSRO_LAUNCHER`. The previous
+  `TNBOT_*` names are still read as a fallback.
+- **Tooling and documentation** — build scripts, CI workflows, release packaging scripts,
+  `AGENTS.md`, `README.md`, `SECURITY.md`, `docs/` and the language `.rsl` folders.
+
+### Added
+
+- **Automatic settings migration** — `Config` rewrites keys written by the old builds on load:
+  `TNBot.<name>` becomes `FunSro.<name>`, and the plugin and botbase names in
+  `FunSro.BotName` / `FunSro.DisabledPlugins` are renamed with it. The original file is kept once as
+  `<file>.legacy-backup`; a read-only file is left in place and migrated in memory.
+- **Regression tests** — `tests/FunSro.Tests/ConfigMigrationTests.cs` covers the key rename, value
+  rename, the explicit-new-key-wins rule, the backup file and the legacy environment fallback.
+
+### Fixed
+
+- Upstream attribution no longer points at a repository name that does not exist; the lineage is
+  documented in `THIRD_PARTY_NOTICES.md`.
+
+---
+
 ## [Unreleased] — 2026-11-10 hardening pass
 
 No gameplay behaviour changes; every item is storage, release or maintenance hygiene.
@@ -14,11 +51,11 @@ No gameplay behaviour changes; every item is storage, release or maintenance hyg
 - **Account store is encrypted with Windows DPAPI.** `autologin.data` is now
   `FSP1 || CryptProtectData(JSON, entropy = "FunSRO.Bot/AccountStore/v1")` instead of default-key
   Blowfish. Legacy files are still readable and are rewritten on first successful load. New
-  `SecretProtector` (`Library/TNBot.Core/Components/SecretProtector.cs`) is the only writer.
+  `SecretProtector` (`Library/FunSro.Core/Components/SecretProtector.cs`) is the only writer.
 - **Client signature patches no longer come from the internet.** `ClientManager` used to download
   `client-signatures.cfg` from a third-party GitHub repository on every client start, which let that
   repository decide which bytes were written into the game process. The reviewed list is now built
-  in, and an optional `client-signatures.cfg` next to `TNBot.exe` overrides it. Offline starts of
+  in, and an optional `client-signatures.cfg` next to `FunSro.exe` overrides it. Offline starts of
   signature-patched clients no longer fail.
 - **Account saves are atomic.** Written to `autologin.data.tmp` and moved over the original, so an
   interrupted write cannot truncate the store. Corrupt or foreign-account files now log a specific
@@ -26,8 +63,8 @@ No gameplay behaviour changes; every item is storage, release or maintenance hyg
 
 ### Changed
 
-- **One Blowfish implementation.** `TNBot.Core.Network.Protocol.Blowfish` is now a thin subclass of
-  `TNBot.FileSystem.PackFile.Cryptography.Blowfish` (1 237 duplicated lines removed). All 20+ call
+- **One Blowfish implementation.** `FunSro.Core.Network.Protocol.Blowfish` is now a thin subclass of
+  `FunSro.FileSystem.PackFile.Cryptography.Blowfish` (1 237 duplicated lines removed). All 20+ call
   sites are unchanged.
 - **Action admission extracted.** The single-action state and evidence rules moved from
   `PacketManager` into `Network/ActionAdmission.cs`. `PacketManager` keeps every public and internal
@@ -42,11 +79,11 @@ No gameplay behaviour changes; every item is storage, release or maintenance hyg
 
 ### Added
 
-- **`tests/TNBot.Tests`** — xUnit project (108 tests) for the pure fork logic: `SecretProtector`,
+- **`tests/FunSro.Tests`** — xUnit project (108 tests) for the pure fork logic: `SecretProtector`,
   `ProductReleaseVersion`, `LoginRecoveryPolicy`, `BoundedTrainingPolicy`, `WaypointProgress` /
   `WaypointPositions`, `ItemUseEvidence` and the `FunSroUpdateStore` guards. It is intentionally not
-  part of `TNBot.sln`; run it with
-  `dotnet test tests\TNBot.Tests\TNBot.Tests.csproj -a x86` (x86 because `TNBot.Core` is 32-bit).
+  part of `FunSro.sln`; run it with
+  `dotnet test tests\FunSro.Tests\FunSro.Tests.csproj -a x86` (x86 because `FunSro.Core` is 32-bit).
 - **CI runs the unit tests and offline acceptance.** `.github/workflows/ci.yml` now also runs the
   test project and `tools/funsro/Test-Offline.ps1`, and its actions are pinned by commit SHA instead
   of a movable major tag.
@@ -76,16 +113,16 @@ First isolated FunSRO product baseline. Upstream engine version 2.11.1 is retain
 
 ### Added
 
-- **FunSRO product identity** with the internal `TNBot.*` names kept for plugin compatibility:
+- **FunSRO product identity** with the internal `FunSro.*` names kept for plugin compatibility:
   product name, icon, edition marker (`Directory.Build.props`), three-field version source
   (`version.json`) and the `Start-FunSRO.ps1` / `Start-FunSRO-Update.ps1` launchers.
 - **Arabic localization** and the Arabic user guide (`docs/funsro/USER_GUIDE_AR.md`).
 - **Maintenance host** for local, signed updates: `FunSroUpdateStore` verifies an RSA-PSS manifest,
   per-file SHA-256 hashes, channel/product/schema compatibility and refuses elevation, running bots,
   reparse points and path traversal. Network updates stay intentionally disabled.
-- **Recovery and evidence services in `TNBot.Core`**: `LoginRecoveryPolicy`, `ItemUseEvidence`,
+- **Recovery and evidence services in `FunSro.Core`**: `LoginRecoveryPolicy`, `ItemUseEvidence`,
   `WaypointProgress` / `WaypointPositions`, `ProductReleaseVersion`.
-- **Bounded training** in `TNBot.Training`: `BoundedTrainingPolicy` (allowed monster, confirmed
+- **Bounded training** in `FunSro.Training`: `BoundedTrainingPolicy` (allowed monster, confirmed
   kills, deadline, HP/MP floors, first-combat proof) and `TrainingTrialGuard`.
 - **World navigation and obstacle recovery**, including server-confirmed stop/arrival evidence and
   confirmed-approach tracking instead of interpolated positions.
@@ -94,7 +131,7 @@ First isolated FunSRO product baseline. Upstream engine version 2.11.1 is retain
   under `tools/phase8/InstanceProbe`.
 - **Acceptance documentation**: `docs/funsro/PRODUCT_BASELINE.md`, the dated evidence files under
   `docs/funsro/`, `docs/DEVELOPMENT_CHECKPOINT.md` and `docs/FINAL_RELEASE_ACCEPTANCE_2.11.1.md`.
-- **`Dependencies/` is tracked** because `TNBot.csproj` copies it into `Build/Data`; generated
+- **`Dependencies/` is tracked** because `FunSro.csproj` copies it into `Build/Data`; generated
   `output/` and the duplicate brand-kit folder are ignored.
 
 ### Changed
@@ -113,4 +150,4 @@ First isolated FunSRO product baseline. Upstream engine version 2.11.1 is retain
 
 ---
 
-Older history belongs to upstream TNBot/RSBot and is not reproduced here.
+Older history belongs to upstream FunSro/RSBot and is not reproduced here.

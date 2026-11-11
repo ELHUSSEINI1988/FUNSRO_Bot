@@ -11,10 +11,10 @@ Version discovered: source version.json and newest independent build remain **2.
 
 ## Narrow changes
 
-- `Library/TNBot.Core/Objects/CharacterInventory.cs`: Sort atomic lease/finally, stop on lost session/Training/exchange/action/VIP activity, explicit outcome logs; merge calls opt into5000ms wait. Existing public3-argument MoveItem ABI/default500ms preserved. Matching B034 source/destination required; unrelated successful move responses ignored. No new opcode/schema.
-- `Library/TNBot.Core/Objects/InventoryStackSort.cs`: pure transaction loop reused by Sort. Fresh slot/item/count snapshots, quantity-based expected state verified after each successful ack; no optimistic mutation. At most2×capacity merges, each must eliminate source or fill destination. Stop on rejection/timeout/state mismatch/cancellation; no blind retry or success while mergeable pairs remain.
-- `Plugins/TNBot.Inventory/Subscriber/InventoryUpdateSubscriber.cs`: one queued background worker; finally releases queue lease, no packet-thread waiting. Reentrant update while sorting cannot create another active sort.
-- `Plugins/TNBot.Inventory/Views/Main.cs`: manual Sort refuses active SmartSort and captures original inventory rather than resolving a later session in worker.
+- `Library/FunSro.Core/Objects/CharacterInventory.cs`: Sort atomic lease/finally, stop on lost session/Training/exchange/action/VIP activity, explicit outcome logs; merge calls opt into5000ms wait. Existing public3-argument MoveItem ABI/default500ms preserved. Matching B034 source/destination required; unrelated successful move responses ignored. No new opcode/schema.
+- `Library/FunSro.Core/Objects/InventoryStackSort.cs`: pure transaction loop reused by Sort. Fresh slot/item/count snapshots, quantity-based expected state verified after each successful ack; no optimistic mutation. At most2×capacity merges, each must eliminate source or fill destination. Stop on rejection/timeout/state mismatch/cancellation; no blind retry or success while mergeable pairs remain.
+- `Plugins/FunSro.Inventory/Subscriber/InventoryUpdateSubscriber.cs`: one queued background worker; finally releases queue lease, no packet-thread waiting. Reentrant update while sorting cannot create another active sort.
+- `Plugins/FunSro.Inventory/Views/Main.cs`: manual Sort refuses active SmartSort and captures original inventory rather than resolving a later session in worker.
 - Existing packet receive handler remains responsible for actual inventory mutations; Proxy processes handler before callback. Protocol unchanged.
 
 ## Validation
@@ -33,4 +33,4 @@ Combat, Skills/Buffs, Loot, Protection, settings serialization, CombatEvidence, 
 
 User should choose a safe stopped-Training session, retain inventory screenshot/counts, run this test build only after deliberately closing the relevant app (no replacement of a running process), and approve one Sort. Observe >10 merges if such inventory is available, server acknowledgements/state, final remaining stack pairs and explicit outcome. Verify item totals and connection retained. Do not retry automatically on rejection/timeout; retain minimized slot-operation evidence. A login/restart is not authorized by this report.
 
-No reference TNBot/old FunSRO/client/server/SQL changes, no reset/clean/push, no version bump. Prior DPI150%/display restore and live release acceptance remain separate unfinished work; this task did not change Windows display settings.
+No reference FunSro/old FunSRO/client/server/SQL changes, no reset/clean/push, no version bump. Prior DPI150%/display restore and live release acceptance remain separate unfinished work; this task did not change Windows display settings.

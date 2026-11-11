@@ -21,7 +21,7 @@ Reference start-event revive/summon runs through the existing event sequence, wh
 Modified: Core Components/ItemUseEvidence.cs; Objects/Inventory/InventoryItem.cs; Network/Handler/Agent/Inventory/InventoryUpdateItemResponse.cs; Protection Components/Pet/AutoSummonAttackPet.cs; new FellowRevivalGate.cs; new tools/phase8/InstanceProbe/PetSummonDiagnosisProbe.cs and Program.cs command. CosReviveHandler delegates to existing coordinator and required no further change. No .csproj/.sln/Designer edits; no source reset/cleanup.
 
 ## Offline tests and build
-MSBuild complete TNBot.sln Release/x86 PASS, final probe build PASS; existing unrelated compiler warnings remain.
+MSBuild complete FunSro.sln Release/x86 PASS, final probe build PASS; existing unrelated compiler warnings remain.
 - PetSummonDiagnosis34/34: dead; revival accepted/rejected; state delayed or beforeACK; unversioned assignment refused; lateACK; accepted summon versus actual spawn; rejected summon with bounded raw failure detail; missing HP/revival supplies; Growth compatibility; disconnect/session/Stop; duplicate observation/reservation; exact native packet byte shapes; actual3040 parser; wrong slot; snapshot race; native InAction deferral; actual AwaitCallback cancellation.
 - Existing PetRecovery15/15 PASS.
 - ReverseFallback34/34 PASS (shared ItemUseEvidence changed).
@@ -34,6 +34,6 @@ No login, restart, Training, pet use, stone consumption, input or configuration 
 Future acceptance: in a separately safe verified session with an already-alive unsummoned pet, matching material, no pending item use and native action idle, allow ONE summon with new diagnostics. No revival stone needed. A rejected result stays blocked; capture opaque failure bytes and server state, then interpret against verified protocol/server evidence before retry. To prove complete automatic revival->spawn later requires naturally available dead pet and appropriate material authorization, not deliberately killing/consuming to create a case.
 
 ## Delivery and limits
-New independent candidate dist/FunSRO-Bot-v0.1.0-beta.3-PetSummonGuard-20261101, justified by actual guard/diagnostic fixes; no version increment or active-file replacement. Original NavigationPet-Validated folder remains rollback and active session base. Full AGPL/TNBot/RSBot notices, corresponding source and Arabic guide retained; public User empty; online updates disabled. Candidate requires .NET8 Desktop x86 and legally owned GameData, like prior build. SHA256/source/rollback verification in artifacts/PetSummonDiagnosis.
+New independent candidate dist/FunSRO-Bot-v0.1.0-beta.3-PetSummonGuard-20261101, justified by actual guard/diagnostic fixes; no version increment or active-file replacement. Original NavigationPet-Validated folder remains rollback and active session base. Full AGPL/FunSro/RSBot notices, corresponding source and Arabic guide retained; public User empty; online updates disabled. Candidate requires .NET8 Desktop x86 and legally owned GameData, like prior build. SHA256/source/rollback verification in artifacts/PetSummonDiagnosis.
 
 Status: BETA. Historical server rejection cause and successful live summon remain NOT PROVEN. This is a tested synchronization/diagnostic repair, not a claim that adding a timer fixed the real server rejection. No permanent server restriction asserted.

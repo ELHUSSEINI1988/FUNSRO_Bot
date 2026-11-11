@@ -3,9 +3,9 @@ using System.IO;
 using System.Text;
 using System.Linq;
 using System.ComponentModel;
-using TNBot.Core;
-using TNBot.Core.Client;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Client;
+using FunSro.Core.Components;
 namespace InstanceProbe;
 internal static class ShopReferenceProbe
 {
@@ -13,7 +13,7 @@ internal static class ShopReferenceProbe
  {
   Kernel.OfflineMode=true;Kernel.UserPath=Path.GetFullPath(args[1]);Directory.CreateDirectory(Kernel.UserPath);
   Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);ProfileManager.Add("ShopReference");ProfileManager.SetSelectedProfile("ShopReference");GlobalConfig.Load();
-  GlobalConfig.Set("TNBot.SilkroadDirectory",Path.GetFullPath(args[0]));Game.ClientType=GameClientType.Rigid;Game.ReferenceManager=new ReferenceManager();
+  GlobalConfig.Set("FunSro.SilkroadDirectory",Path.GetFullPath(args[0]));Game.ClientType=GameClientType.Rigid;Game.ReferenceManager=new ReferenceManager();
   if(!Game.InitializeArchiveFiles())throw new Exception("Owned archive unavailable");
   using var worker=new BackgroundWorker{WorkerReportsProgress=true};Game.ReferenceManager.Load(9,worker);
   var item=Game.ReferenceManager.ItemData[15];Console.WriteLine($"ITEM id=15;name={item.GetRealName()};code={item.CodeName};max={item.MaxStack};type={item.TypeID1}/{item.TypeID2}/{item.TypeID3}/{item.TypeID4}");

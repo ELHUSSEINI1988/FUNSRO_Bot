@@ -1,0 +1,37 @@
+DisplayName="Map"
+FunSro.Map.Main.label3="This function does not work while the bot is active.\n If you want the bot to auto attack while active,\n set Avoidance."
+FunSro.Map.Main.checkBoxAutoSelectUniques="Automatically select uniques"
+FunSro.Map.Main.label4="Show:"
+FunSro.Map.Main.lblRegion="Not in game"
+NoName="<No name>"
+NotConnected="Character is not connected"
+
+MapUnavailable="Map unavailable — no active character or map data."
+
+FunSro.Map.Main.TabControl.mapCanvas="Minimap"
+
+FunSro.Map.Main.TabControl.tabNavMeshViewer="NavMesh Viewer"
+
+FunSro.Map.Main.TabControl.TabPage.Panel.btnNvmResetToPlayer="Reset to player"
+
+FunSro.Map.Main.Panel.Panel.label4="Show:"
+
+FunSro.Map.Main.Panel.checkEnableCollisions="Enable collision detection"
+
+FunSro.Map.Main.Panel.label3="This function does not work while the bot is active.\n If you want the bot to auto attack while active,\n set Avoidance."
+
+FunSro.Map.Columns.lvMonster.0="Name"
+
+FunSro.Map.Columns.lvMonster.1="Type"
+
+FunSro.Map.Columns.lvMonster.2="Level"
+
+FunSro.Map.Columns.lvMonster.3="Position"
+
+ViewType.Monsters="Monsters"
+ViewType.Players="Players"
+ViewType.Party="Party"
+ViewType.NPCs="NPCs"
+ViewType.COS="COS"
+ViewType.Portals="Portals"
+ViewType.All="All"

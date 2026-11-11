@@ -1,7 +1,7 @@
-// LoaderProbe â€” runtime self-test for Client.Library.dll (TNBot.Loader.Library).
+// LoaderProbe â€” runtime self-test for Client.Library.dll (FunSro.Loader.Library).
 //
 // It loads the native loader into a 32-bit process, feeds it the same payload that
-// TNBot.Core/Components/ClientManager.cs writes to %TEMP%\TNBot_<pid>.tmp, and checks
+// FunSro.Core/Components/ClientManager.cs writes to %TEMP%\FunSro_<pid>.tmp, and checks
 // that the Detours hooks are actually installed:
 //
 //   1. CreateMutexA("Silkroad Online Launcher") gets a randomized name (multiclient).
@@ -52,7 +52,7 @@ std::string TemporaryPayloadPath()
         return std::string();
 
     char name[64] = { 0 };
-    _snprintf_s(name, sizeof(name), _TRUNCATE, "TNBot_%lu.tmp", GetCurrentProcessId());
+    _snprintf_s(name, sizeof(name), _TRUNCATE, "FunSro_%lu.tmp", GetCurrentProcessId());
 
     std::string path(directory);
     if (!path.empty() && path.back() != '\\')

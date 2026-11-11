@@ -1,7 +1,0 @@
-DisplayName="Log"
-TNBot.Log.Main.Panel.checkNormal="Normal"
-TNBot.Log.Main.Panel.checkError="Error"
-TNBot.Log.Main.Panel.checkWarning="Warning"
-TNBot.Log.Main.Panel.checkDebug="Debug"
-TNBot.Log.Main.Panel.btnReset="Clear"
-TNBot.Log.Main.Panel.checkEnabled="Enabled"

@@ -1,7 +1,7 @@
 # Sidebar restored / recovery scope closed / TrainingLoop preflight — 2026-10-30
 
 ## Proven Sidebar cause and resolution
-Current beta.3 artifact: artifacts/PersistentRecovery/Candidate, product0.1.0-beta.3 engine2.11.1.2. Actual ExpBase private global profile had TNBot.ShowSidebar{False}; original Build/Instances/ExpBase hasTrue. Main.ConfigureSidebar sets pSidebar.Visible=menuSidebar.Checked; Main_Load reads this exact saved key. beta.1 corresponding source has the same methods and dock-right273px sidebar containing entity1, cosController and pSidebarCustom. No SplitContainer/collapsed-panel migration, character-level cause, missing Map plugin or new layout regression proved.
+Current beta.3 artifact: artifacts/PersistentRecovery/Candidate, product0.1.0-beta.3 engine2.11.1.2. Actual ExpBase private global profile had FunSro.ShowSidebar{False}; original Build/Instances/ExpBase hasTrue. Main.ConfigureSidebar sets pSidebar.Visible=menuSidebar.Checked; Main_Load reads this exact saved key. beta.1 corresponding source has the same methods and dock-right273px sidebar containing entity1, cosController and pSidebarCustom. No SplitContainer/collapsed-panel migration, character-level cause, missing Map plugin or new layout regression proved.
 
 Restored the current private ExpBase preference through existing View > Sidebar. Target information, targetHP placeholder, actual Jangan Minimap and coordinates appeared immediately in the connected beta.3 session without replacing binaries/restarting/reconnecting. Toggled off/on once more for same-window evidence; finalTrue persisted. No target was selected; 'No entity selected' and0% targetHP is the correct state, not a failed target fetch. No test NPC/monster selection was sent merely to demonstrate the panel.
 

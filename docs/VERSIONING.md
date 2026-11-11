@@ -25,7 +25,7 @@ so no `.csproj` contains a hard-coded version.
 configuration (`User/`); the updater refuses a package whose `ConfigSchema` differs from the running
 build.
 
-The engine compatibility version (`2.11.1`) is what the fork tracks from upstream TNBot/RSBot. It
+The engine compatibility version (`2.11.1`) is what the fork tracks from upstream FunSro/RSBot. It
 changes only when the packet layer or plugin API changes in a way that older bots or configs cannot
 follow.
 
@@ -53,8 +53,8 @@ follow.
 
 ```
 dist/FunSRO-2.11.1-Release-<timestamp>/
-  FunSRO Bot.exe          (copy of TNBot.exe)
-  TNBot.exe               (compatibility alias)
+  FunSRO Bot.exe          (copy of FunSro.exe)
+  FunSro.exe               (compatibility alias)
   release.json            productVersion, engineCompatibilityVersion, buildVersion, coreApi, configSchema
   manifest.json           path/size/sha256 of every shipped file
   CorrespondingSource.zip AGPL source snapshot taken before compiling

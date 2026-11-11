@@ -1,12 +1,12 @@
 # Navigation link 22362 -> 22106 — investigation and validation
 
-2026-11-01, FunSRO Bot v0.1.0-beta.3 / TNBot engine compatibility 2.11.1.
+2026-11-01, FunSRO Bot v0.1.0-beta.3 / FunSro engine compatibility 2.11.1.
 
 ## Proven cause and narrow fix
 
 The disputed connection exists in native client data. Both outdoor NVMs are present and have reciprocal borders. Region22362 is nv_575A.nvm, region22106 is nv_565A.nvm. Their grid coordinates are (90,87) and (90,86); the shared world Y boundary is -960. Native local coordinates use 1920 units per region; world coordinates use 192 meters. Before/after crossing samples use worldY -959.5 / -960.5. No synthetic link, client edit or coordinate offset workaround was added.
 
-The Release-only defect is in Library/TNBot.NavMeshApi/Terrain/NavMeshTerrain.cs, ResolveCellAndHeight(ref Vector3). It called TryFindHeight(ref vPos) only as a Debug.Assert argument. The compiler removes the conditional assertion call AND argument evaluation in Release. Thus height remained the input (often zero), affecting terrain/object surface selection and local Raycasts.
+The Release-only defect is in Library/FunSro.NavMeshApi/Terrain/NavMeshTerrain.cs, ResolveCellAndHeight(ref Vector3). It called TryFindHeight(ref vPos) only as a Debug.Assert argument. The compiler removes the conditional assertion call AND argument evaluation in Release. Thus height remained the input (often zero), affecting terrain/object surface selection and local Raycasts.
 
 Owned-client reproduction: source world(-8521,-768.5), region22362, local(1190,1915), resolved terrain QC26. Before correction resolvedHeight=0 while explicit TryFindHeight returned -236.58542. After correction both equal -236.58542. The fix executes TryFindHeight unconditionally and returns null if height resolution fails. No collision/door/event guard was disabled. Read-only Oasis source has the same Debug.Assert pattern at its NavMeshTerrain.cs line202; it was not modified.
 

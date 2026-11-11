@@ -4,9 +4,9 @@
 
 ## النسخة والجلسة
 
-TheOnly تعمل من `dist/FunSRO-Bot-v0.1.0-beta.1/FunSRO Bot.exe`، PID25784، والعميل PID18672. تطابقت بصمات EXE وTNBot.dll وCore وSDUI مع manifest الإصدار. الواجهة تعرض `STOP BOT / Attacking`. لم نضغط Continue أو Quit أو Stop أو Sort، ولم نغلق الجلسة أو نسجل دخولًا جديدًا.
+TheOnly تعمل من `dist/FunSRO-Bot-v0.1.0-beta.1/FunSRO Bot.exe`، PID25784، والعميل PID18672. تطابقت بصمات EXE وFunSro.dll وCore وSDUI مع manifest الإصدار. الواجهة تعرض `STOP BOT / Attacking`. لم نضغط Continue أو Quit أو Stop أو Sort، ولم نغلق الجلسة أو نسجل دخولًا جديدًا.
 
-نافذة Overflow غير ظاهرة الآن. أكد المستخدم حدوثه أثناء تحميل الشخصية. ملفات Exceptions الموجودة آخرها قبل بدء العملية الحالية ولا تحتوي Overflow؛ أخطاء InvalidCast فيها تاريخية ولا تنسب لهذا الحادث. حدث Windows.NET1023 يتحدث عن غياب TNBot.dll عند تشغيل EXE من ZIP مؤقت، وهو سبب منفصل.
+نافذة Overflow غير ظاهرة الآن. أكد المستخدم حدوثه أثناء تحميل الشخصية. ملفات Exceptions الموجودة آخرها قبل بدء العملية الحالية ولا تحتوي Overflow؛ أخطاء InvalidCast فيها تاريخية ولا تنسب لهذا الحادث. حدث Windows.NET1023 يتحدث عن غياب FunSro.dll عند تشغيل EXE من ZIP مؤقت، وهو سبب منفصل.
 
 ## العيب المثبت والحدود
 
@@ -27,7 +27,7 @@ SDUI.Controls.ProgressBar.OnPaint(PaintEventArgs e)
 ## الإصلاح
 
 - `SDUI/Controls/ProgressBar.cs`: حساب نسبة الرسم بـdouble وتقييد عرض المسار بين0 وWidth. بيانات Value/Maximum الأصلية لا تتغير؛ لا تصفير للخبرة ولا catch عام.
-- `Application/TNBot/Views/Controls/Character.cs`: وضع Maximum قبل Value في OnExpUpdate.
+- `Application/FunSro/Views/Controls/Character.cs`: وضع Maximum قبل Value في OnExpUpdate.
 - `tools/phase8/InstanceProbe/OverflowProbe.cs`: إعادة الإنتاج واختبارات الحدود.
 - `version.json` و`build.ps1`: Product0.1.0-beta.2، وBuild/File2.11.1.1، مع Engine2.11.1 وAssembly2.11.1.0 وSchema1 محفوظة.
 

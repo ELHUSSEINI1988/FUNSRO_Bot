@@ -1,6 +1,6 @@
-# BUILD & VERIFY — TNBot
+# BUILD & VERIFY — FunSro
 
-Hướng dẫn build và kiểm chứng TNBot trên máy phát triển hiện tại.
+Hướng dẫn build và kiểm chứng FunSro trên máy phát triển hiện tại.
 
 ## 1. Môi trường
 
@@ -18,7 +18,7 @@ Hướng dẫn build và kiểm chứng TNBot trên máy phát triển hiện t�
 
 ## 2. Build (hai edition)
 
-TNBot có hai **edition** build từ cùng một mã nguồn:
+FunSro có hai **edition** build từ cùng một mã nguồn:
 
 | Edition | Nội dung | Khi nào |
 |---|---|---|
@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Edition Lite -Clean -DoNotSt
   coi hằng `LITE` là input của bước biên dịch (nếu không sẽ tái sử dụng DLL của edition trước).
 - `-Clean` **không** xoá `Build\User`, `Build\Data\Languages`, `Build\Data\Scripts` (đây là dữ liệu
   người dùng và dữ liệu source được track).
-- Kiểm tra nhanh edition trong `Build\`: `TNBot.Core.dll` chứa chuỗi `VipRepairMall` = Full.
+- Kiểm tra nhanh edition trong `Build\`: `FunSro.Core.dll` chứa chuỗi `VipRepairMall` = Full.
 
 ## 3. Build C# (23 project)
 
@@ -72,8 +72,8 @@ powershell -ExecutionPolicy Bypass -File tools\Build-Loader.ps1
 
 - Dò MSBuild: `-MSBuildPath` → `$env:MSBUILD_EXE` → `vswhere` → PATH.
 - Tự chọn toolset: nếu không có v143 nhưng có `VC\Tools\MSVC\14.5x` → dùng **v145**.
-- Build `Library\TNBot.Loader.Library\TNBot.Loader.Library.vcxproj` với
-  `Configuration=Release`, `Platform=x86`, `SolutionDir=<TNBot>/`.
+- Build `Library\FunSro.Loader.Library\FunSro.Loader.Library.vcxproj` với
+  `Configuration=Release`, `Platform=x86`, `SolutionDir=<FunSro>/`.
 - Kiểm tra output `Build\Client.Library.dll` tồn tại và PE machine `0x014C` (x86).
 
 Kết quả Phase 6: **271.360 bytes, x86, 0 warning**.
@@ -88,7 +88,7 @@ Nếu máy khác chưa có toolchain:
 - Hoặc build tay:
 
 ```powershell
-msbuild Library\TNBot.Loader.Library\TNBot.Loader.Library.vcxproj `
+msbuild Library\FunSro.Loader.Library\FunSro.Loader.Library.vcxproj `
   /p:Configuration=Release /p:Platform=x86 /p:SolutionDir="<thư mục repo>/" `
   /p:PlatformToolset=v145 /m
 ```
@@ -96,8 +96,8 @@ msbuild Library\TNBot.Loader.Library\TNBot.Loader.Library.vcxproj `
 Yêu cầu:
 
 - Build **Win32/x86** — game client 32-bit.
-- Output phải tên **`Client.Library.dll`** (không phải `TNBot.Loader.Library.dll`) và nằm cạnh
-  `TNBot.exe`; `ClientManager` tìm đúng tên này.
+- Output phải tên **`Client.Library.dll`** (không phải `FunSro.Loader.Library.dll`) và nằm cạnh
+  `FunSro.exe`; `ClientManager` tìm đúng tên này.
 
 ## 5. Build toàn solution
 
@@ -106,7 +106,7 @@ Yêu cầu:
 powershell -ExecutionPolicy Bypass -File build.ps1 -DoNotStart -Configuration Debug
 
 # Hoặc gọi trực tiếp
-msbuild TNBot.sln /restore /p:Configuration=Debug /p:Platform=x86 /p:PlatformToolset=v145 /m
+msbuild FunSro.sln /restore /p:Configuration=Debug /p:Platform=x86 /p:PlatformToolset=v145 /m
 ```
 
 `build.ps1` đã được sửa để:
@@ -115,7 +115,7 @@ msbuild TNBot.sln /restore /p:Configuration=Debug /p:Platform=x86 /p:PlatformToo
 - dùng `vswhere -latest -products *` (Build Tools không phải product mặc định);
 - thêm `/restore` (C# cần restore targeting pack);
 - tự chọn `v145` nếu không có v143;
-- đổi tên cũ `TNBot.exe`/`TNBot.sln` → `TNBot.exe`/`TNBot.sln`;
+- đổi tên cũ `FunSro.exe`/`FunSro.sln` → `FunSro.exe`/`FunSro.sln`;
 - thoát với mã lỗi khi build fail (trước đây vẫn chạy tiếp);
 - xoá `Build\Client.Library.lib/.exp` sau khi build thành công.
 
@@ -167,7 +167,7 @@ powershell -ExecutionPolicy Bypass -File tools\Build-SingleExe.ps1 -SkipBuild
 
 | Hạng mục | Kết quả đo (2026-10-25, Release) |
 |---|---|
-| `dist\TNBot.exe` (1 tệp, self-contained) | **65,3 MB** (payload `payload.zip` 65,2 MB) |
+| `dist\FunSro.exe` (1 tệp, self-contained) | **65,3 MB** (payload `payload.zip` 65,2 MB) |
 | `dist-portable\` (thư mục) | 160,3 MB / 646 tệp (ứng dụng đã bung + launcher 80 KB) |
 | Ứng dụng sau khi bung | 160,2 MB / 643 tệp; `Data\Plugins` 17 DLL, `Data\Bots` 7 DLL |
 | Giải nén lần đầu (`--extract-only`) | ~7 s |
@@ -183,5 +183,5 @@ Cấu hình nhiều nhân vật: [`MULTI_INSTANCE.md`](MULTI_INSTANCE.md).
 - `Build\` là output, không phải source; có thể xoá và build lại (trừ `Build\User` nếu muốn giữ cấu hình).
 - `Client.Library.lib` / `.exp` là linker artifact, không cần cho runtime; có thể xoá sau build.
 - Không sửa `.sln`, `.csproj`, `.Designer.cs`, `.resx` khi không có yêu cầu rõ ràng.
-- `TNBot/AGENTS.md` quy định MSBuild; cả `build.ps1` (MSBuild) và `tools/Build-All.ps1` (dotnet)
+- `FunSro/AGENTS.md` quy định MSBuild; cả `build.ps1` (MSBuild) và `tools/Build-All.ps1` (dotnet)
   đều cho kết quả 0 error trên máy này.

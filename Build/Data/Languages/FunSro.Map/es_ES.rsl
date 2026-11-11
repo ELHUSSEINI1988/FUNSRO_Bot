@@ -1,0 +1,9 @@
+DisplayName="Mapa"
+FunSro.Map.Main.label3="Esta opcion no funciona mientras el bot está activo.
+Si desea que el bot ataque automático mientras está activo,
+debe establecer en evitar."
+FunSro.Map.Main.checkEnableCollisions="Habilitar la detección de colisiones"
+FunSro.Map.Main.checkBoxAutoSelectUniques="Seleccionar únicos automáticamente"
+FunSro.Map.Main.label4="Ver:"
+FunSro.Map.Main.lblRegion="Desconectado"
+NoName="<No name>"

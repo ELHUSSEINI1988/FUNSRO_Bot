@@ -1,0 +1,40 @@
+DisplayName="Inventory"
+FunSro.Inventory.Main.Panel.buttonUseItem="Use"
+FunSro.Inventory.Main.Panel.label1="Inventory:"
+FunSro.Inventory.Main.Panel.label2="Free Slots:"
+FunSro.Inventory.UseItemDialog.label2="Item according to your own decision\n  you can use. A condition window will open\nand from there you can set the terms you want"
+FunSro.Inventory.UseItemDialog.label1="If you want to use the item directly,\n just click the button"
+FunSro.Inventory.UseItemDialog.buttonCancel="Use with conditions"
+FunSro.Inventory.UseItemDialog.buttonOk="Use Directly"
+
+FunSro.Inventory.Main.Panel.buttonSpecialty="Specialty"
+
+FunSro.Inventory.Main.Panel.buttonGuildStorage="Guild Storage"
+
+FunSro.Inventory.Main.Panel.buttonGrabpet="Grab Pet"
+
+FunSro.Inventory.Main.Panel.buttonInventory="Inventory"
+
+FunSro.Inventory.Main.Panel.buttonFellowPet="Fellow Pet"
+
+FunSro.Inventory.Main.Panel.buttonJobTransport="Job Transport"
+
+FunSro.Inventory.Main.Panel.buttonStorage="Storage"
+
+FunSro.Inventory.Main.Panel.buttonJobEquipment="Job Equipment"
+
+FunSro.Inventory.Main.Panel.buttonEquipment="Equipment"
+
+FunSro.Inventory.Main.Panel.buttonAvatars="Avatars"
+
+FunSro.Inventory.Main.Panel.checkAutoSort="Auto sort"
+
+FunSro.Inventory.Main.Panel.btnSort="Sort"
+
+FunSro.Inventory.Main.Panel.btnSmartSort="Group sort"
+
+FunSro.Inventory.Columns.listViewMain.0="Name"
+
+FunSro.Inventory.Columns.listViewMain.1="Amount"
+
+FunSro.Inventory.Columns.listViewMain.2="Rarity"

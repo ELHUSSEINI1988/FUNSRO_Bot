@@ -1,16 +1,16 @@
 using System;
 using System.IO;
 using System.Reflection;
-using TNBot.Core.Objects;
-using TNBot.NavMeshApi;
-using TNBot.NavMeshApi.Mathematics;
+using FunSro.Core.Objects;
+using FunSro.NavMeshApi;
+using FunSro.NavMeshApi.Mathematics;
 namespace InstanceProbe;
 internal static class NavigationDiagnosisProbe
 {
  public static int Run(string[] args)
  {
   ShopReferenceProbe.Run(args);
-  var type=Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "TNBot.Training.dll")).GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+  var type=Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
   int checks=0;
   void Check(bool ok,string name) {if(!ok)throw new Exception(name);Console.WriteLine("PASS "+name);checks++;}
   var target=new Position(-10362.5f,-3448.5f);
@@ -33,7 +33,7 @@ internal static class NavigationDiagnosisProbe
   finally { cache.Remove(missing); }
   var enabled=NavMeshManager.RegionManager.IsEnabled((RID)target.Region.Id);
   var file=@"navmesh\nv_4A51.nvm";
-  Console.WriteLine($"TARGET region={target.Region.Id};x={target.X};y={target.Y};localX={target.XOffset};localY={target.YOffset};MapInfoEnabled={enabled};DataPk2File={TNBot.Core.Game.DataPk2.TryGetFile(file,out _)}");
+  Console.WriteLine($"TARGET region={target.Region.Id};x={target.X};y={target.Y};localX={target.XOffset};localY={target.YOffset};MapInfoEnabled={enabled};DataPk2File={FunSro.Core.Game.DataPk2.TryGetFile(file,out _)}");
   var method=type.GetMethod("TryResolveEndpoint",BindingFlags.NonPublic|BindingFlags.Static);
   foreach(var entry in new[]{("Training",target),("Start",target),("Training",new Position(6473.1f,750.7f)),("Start",new Position(float.NaN,0))})
   {

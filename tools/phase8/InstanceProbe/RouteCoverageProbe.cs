@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
-using TNBot.Core.Objects;
+using FunSro.Core.Objects;
 
 namespace InstanceProbe;
 internal static class RouteCoverageProbe
@@ -15,8 +15,8 @@ internal static class RouteCoverageProbe
         ShopReferenceProbe.Run(args);
         var source=new Position(float.Parse(args[4],CultureInfo.InvariantCulture),float.Parse(args[5],CultureInfo.InvariantCulture));
         var goalRegion=ushort.Parse(args[6],CultureInfo.InvariantCulture);
-        var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data","Bots","TNBot.Training.dll"));
-        var graph=assembly.GetType("TNBot.Training.Bundle.Loop.NativeRegionGraph",true);
+        var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data","Bots","FunSro.Training.dll"));
+        var graph=assembly.GetType("FunSro.Training.Bundle.Loop.NativeRegionGraph",true);
         graph.GetMethod("EnsureLoaded",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null);
         var entries=(System.Collections.IDictionary)graph.GetField("_graph",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
         if(!entries.Contains(source.Region.Id))throw new Exception("No native departure region");
@@ -34,7 +34,7 @@ internal static class RouteCoverageProbe
             foreach(var point in route){length+=previous.DistanceTo(point);previous=point;}
             if(length>80||route.Count>8)continue;
             var path=Path.GetFullPath(args[3]);Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var formatter=assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder").GetMethod("ToMoveCommand");
+            var formatter=assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder").GetMethod("ToMoveCommand");
             File.WriteAllLines(Path.ChangeExtension(path,"rbs"),route.Select(p=>(string)formatter.Invoke(null,new object[]{p})));
             File.WriteAllText(path,JsonSerializer.Serialize(new{source=new{region=source.Region.Id,x=source.X,y=source.Y},destination=new{region=route.Last().Region.Id,x=route.Last().X,y=route.Last().Y,z=route.Last().ZOffset},length,waypoints=route.Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}),evidence="Native reciprocal portal plus local collision validation; NOT live movement"},new JsonSerializerOptions{WriteIndented=true}));
             Console.WriteLine($"PREPARED_NATIVE_ROUTE {source.Region.Id}->{route.Last().Region.Id};waypoints={route.Count};length={length:0.###}; {path}");return 0;
@@ -45,15 +45,15 @@ internal static class RouteCoverageProbe
     public static int Run(string[] args)
     {
         ShopReferenceProbe.Run(args);
-        var type = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "TNBot.Training.dll"))
-            .GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder", true);
+        var type = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "FunSro.Training.dll"))
+            .GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder", true);
         var results = new List<object>();
         int enabled=0,present=0,missing=0;
         for(int id=0;id<32768;id++)
         {
-            if(!TNBot.NavMeshApi.NavMeshManager.RegionManager.IsEnabled((TNBot.NavMeshApi.Mathematics.RID)(ushort)id))continue;
+            if(!FunSro.NavMeshApi.NavMeshManager.RegionManager.IsEnabled((FunSro.NavMeshApi.Mathematics.RID)(ushort)id))continue;
             enabled++;
-            if(TNBot.Core.Game.DataPk2.FileExists($@"navmesh\nv_{id:X4}.nvm"))present++;else missing++;
+            if(FunSro.Core.Game.DataPk2.FileExists($@"navmesh\nv_{id:X4}.nvm"))present++;else missing++;
         }
         results.Add(new { mapInfoEnabledOutdoorRegions=enabled, enabledRegionsWithNvm=present, enabledRegionsMissingNvm=missing, evidence="File availability, NOT traversability or region connectivity" });
         Console.WriteLine($"NAVMESH_COVERAGE enabled={enabled}; present={present}; missing={missing}; not connectivity proof"); var anchors = new List<(string file, Position start)>();
@@ -79,7 +79,7 @@ internal static class RouteCoverageProbe
         object[] desert = { anchors[0].start, new Position(-10362.5f,-3448.5f), null, null };
         var desertOk=(bool)type.GetMethod("TryBuild").Invoke(null,desert);
         results.Add(new { townScript=anchors[0].file, destination="Previously observed Phantom Desert training centre", verifiedOffline=desertOk, reason=(string)desert[3], note="Offline only; no teleport link inferred from mesh availability" });
-        var native=type.Assembly.GetType("TNBot.Training.Bundle.Loop.NativeRegionGraph",true);
+        var native=type.Assembly.GetType("FunSro.Training.Bundle.Loop.NativeRegionGraph",true);
         var ensure=native.GetMethod("EnsureLoaded",BindingFlags.NonPublic|BindingFlags.Static);ensure.Invoke(null,null);
         int Metric(string name)=>(int)native.GetProperty(name,BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
         Console.WriteLine($"NATIVE_GRAPH regions={Metric("Regions")};links={Metric("Links")};invalid={Metric("InvalidFiles")};unmatched={Metric("UnmatchedEdges")}");
@@ -142,7 +142,7 @@ internal static class RouteCoverageProbe
         }
         object[] noMove={anchors[0].start,anchors[0].start,null,null};
         Check((bool)type.GetMethod("TryBuild").Invoke(null,noMove),"Identical already-resolved endpoints do not fail on native empty ray");
-        var refs=TNBot.Core.Game.ReferenceManager;
+        var refs=FunSro.Core.Game.ReferenceManager;
         var teleportLinks=refs.TeleportLinks.Where(l=>l.Owner!=null&&l.Target!=null).Select(l=>new{from=l.OwnerTeleport,to=l.TargetTeleport,sourceRegion=l.Owner.GenRegionID,targetRegion=l.Target.GenRegionID,sourceCode=l.Owner.CodeName,targetCode=l.Target.CodeName,npc=l.Owner.Character?.CodeName,fee=l.Fee,restriction1=l.Restrict1,restriction2=l.Restrict2,restriction3=l.Restrict3,restriction4=l.Restrict4,restriction5=l.Restrict5,sourceX=l.Owner.GetPosition().X,sourceY=l.Owner.GetPosition().Y,targetX=l.Target.GetPosition().X,targetY=l.Target.GetPosition().Y}).ToArray();
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[3])),"native-teleport-links.json"),JsonSerializer.Serialize(teleportLinks,new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"NATIVE_LINK_TESTS {assertions}/{assertions}; TeleportData={refs.TeleportData.Count}; TeleportLinks={teleportLinks.Length}; metadata only, no teleport executed");

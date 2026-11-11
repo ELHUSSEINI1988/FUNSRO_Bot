@@ -49,7 +49,7 @@ The older sections below describe the earlier blocked state and are superseded w
 
 ## إصلاح مثبت واحد
 
-`Library/TNBot.Core/Client/ReferenceObjects/RefTeleport.cs::Load` كان يحاول قراءة Region السالب الأصلي مباشرة إلى ushort ويتجاهل فشل التحويل، فيصبح0. أُعيد إنتاج العطل مع Core السابقة عند-32768. يوجد **110 مرجعًا مفعّلًا** بهذه الصيغة السالبة. الإصلاح يحفظ نمط16bit بعد قبول المدى[-32768,65535] ويرفض القيم التالفة/المتجاوزة؛ لا تغيير لمحرك الحركة أو Raycast أو البروتوكول.
+`Library/FunSro.Core/Client/ReferenceObjects/RefTeleport.cs::Load` كان يحاول قراءة Region السالب الأصلي مباشرة إلى ushort ويتجاهل فشل التحويل، فيصبح0. أُعيد إنتاج العطل مع Core السابقة عند-32768. يوجد **110 مرجعًا مفعّلًا** بهذه الصيغة السالبة. الإصلاح يحفظ نمط16bit بعد قبول المدى[-32768,65535] ويرفض القيم التالفة/المتجاوزة؛ لا تغيير لمحرك الحركة أو Raycast أو البروتوكول.
 
 بعد الإصلاح تتطابق المناطق ومعرفات الكائنات والإحداثيات الأفقية لكل322 بوابة. بقيت أربعة اختلافات بيانات أصلية في الارتفاع للمعرفات364..367: SQL148،Client149. لم تُصحح قسرًا ولم تدخل في مسار القبول. البوابات175/176/248/253/254 متطابقة تمامًا. هذا الإصلاح **لا يفسر غياب175**؛ منطقتها23088 كانت تُقرأ بصورة صحيحة أصلًا.
 
@@ -72,7 +72,7 @@ Oasis يستخدم المسار الموجود نفسه: اختيار الكائ
 - Candidate واحدة: `dist/FunSRO-Bot-v0.1.0-beta.3-GateRegion-RC-20261103`؛ Core SHA256 `48D8EB90017C6237914720622648C39598ACBBD4159C4BFE240420904BAAD4E6`. EXE: `FunSRO Bot.exe`. لم تُشغّل المرشحة أو تُستبدل ملفات جلسة نشطة.
 - Daily RC الحالية AttackTargetRace والاختصارات والمرشحة TownLoop السابقة محفوظة؛ إعدادات User الأصلية0تغييرات بصمات. عمليتا الاختبار12744/25356 بقيتا موجودتين دون تدخل. Ready/TrainingSTOPPED هو آخر تحقق واجهة سابق، وليس ادعاء تحقق واجهة جديد اليوم.
 - الرجوع: استخدام Daily RC المحفوظة مع User الأصلي، بعد إغلاق جلسة TheOnly المرشحة لتجنب جلسة مكررة. لا حذف/دمج لإعدادات الشخصيات.
-- الترخيص AGPL وإسناد TNBot/RSBot والمصدر المطابق محفوظة. لا تعديل Pet/Recovery/Sort/Training UI ولا Candidate متعددة.
+- الترخيص AGPL وإسناد FunSro/RSBot والمصدر المطابق محفوظة. لا تعديل Pet/Recovery/Sort/Training UI ولا Candidate متعددة.
 
 الأدلة: `artifacts/AlexandriaServerLink20261103/{server-gate-catalog.json,client-gate-catalog.json,client-server-comparison.json,remaining-reference-differences.json,before-regression.log,packaged-catalog.log,release-audit.log,settings-verification.json}`. الفهرسان مرجعيان فقط وغير محملين تلقائيًا في المخطط. الإصدار يبقى Beta؛ لم تُنجز مرحلة اكتشاف البوابة الحية أو اعتماد الملاحة العامة/الدورة الكاملة.
 
@@ -83,6 +83,6 @@ Previous session closed by user. One isolated TheOnly login reached Ready (bot17
 New-source Offline check PASS97165ms, 3 walks/2 gates against unchanged GateApproach packaged binaries; sourceZ0 was a test seed, not live evidence. See artifacts/BaghdadMongLive20261103/ActualAlexandria/full-route-geometry.json. Native PK2/NavMesh already loaded; no extraction/new engine/build/Candidate. Live gate175 result above is not repeated. Kark live UID, full suffix travel/training and town loop remain unproven. First blocker is verified runtime test-config activation and actual-source preflight, not a demonstrated new geometry defect. Daily RC/rollback retained; TheOnly left Connected–Ready, Training stopped.
 ## Native activation solved / actual live suffix failure — 2026-11-03 13:17
 
-Native configuration selector Home/End committed through SelectedIndexChanged/PlayerConfig.SelectConfiguration, verified selected.config + log13:14:28 + real UI. Inactive private validation file corrected legacy BotName TNBot.Default to actual TNBot.Training; fee10000, Reversefalse, AutomaticRoute true, goalPhantom19025/radius20. No runtime code change/new package or original settings edit.
+Native configuration selector Home/End committed through SelectedIndexChanged/PlayerConfig.SelectConfiguration, verified selected.config + log13:14:28 + real UI. Inactive private validation file corrected legacy BotName FunSro.Default to actual FunSro.Training; fee10000, Reversefalse, AutomaticRoute true, goalPhantom19025/radius20. No runtime code change/new package or original settings edit.
 
 One native Start13:14:52; runtime actual-source full Preflight5stages/fee10000 PASS13:16:27. Existing executor walked3points, submitted175->248 once13:16:29 with current UID10, and confirmed actual Ready22618(-8532.811,-735.77563)13:16:41. Continued toward Kark automatically. Baghdad4points reported reached using native-engine evidence; line5 target(-8690,-820) halted at13:17:01 after15063ms StuckOrMissingEngineProgress. Automatic Stop, no retry/Reverse. Real UI stop(-8642.2,-743.5), connected/START BOT; both processes responding. Runtime progress mismatch, precise collision/root cause not yet proven. No Kark/Mong/Phantom/combat/town-loop success claim. First blocker is this Baghdad local segment, not UI/config. No loosening guards/guessed waypoints. Evidence artifacts/BaghdadMongLive20261103/LiveAttempt. Daily RC/rollback retained; same GateApproach Candidate, still Beta.

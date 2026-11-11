@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Objects;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Objects;
 namespace InstanceProbe;
 internal static class ShoppingProbe
 {

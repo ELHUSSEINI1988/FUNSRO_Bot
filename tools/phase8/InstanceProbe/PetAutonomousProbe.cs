@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Reflection;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Event;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Event;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
 namespace InstanceProbe;
 internal static class PetAutonomousProbe
 {
@@ -18,7 +18,7 @@ internal static class PetAutonomousProbe
   var admitted=PacketManager.SendObservedItemUse(blockedPacket,null,null,blockedCallback,new Player(0),default,()=>{admissionCalls++;return true;});
   if(admitted||admissionCalls!=0||ItemUseEvidence.For(blockedPacket)!=null)throw new Exception("Unsent/Offline item use consumed pet reservation");
   Console.WriteLine("PASS Atomic admission rejects Offline before reserving pet or registering a request");
-  var assembly=Assembly.LoadFrom(Path.Combine(args[0],"TNBot.Protection.dll"));var auto=assembly.GetType("TNBot.Protection.Components.Pet.AutoSummonAttackPet",true);
+  var assembly=Assembly.LoadFrom(Path.Combine(args[0],"FunSro.Protection.dll"));var auto=assembly.GetType("FunSro.Protection.Components.Pet.AutoSummonAttackPet",true);
   var decide=auto.GetMethod("Decide",BindingFlags.NonPublic|BindingFlags.Static);int n=0;
   void Check(bool yes,string label){if(!yes)throw new Exception(label);n++;Console.WriteLine("PASS "+label);}
   var collection=typeof(PickupManager).GetMethod("CanSummonCollectionPet",BindingFlags.NonPublic|BindingFlags.Static);
@@ -38,8 +38,8 @@ internal static class PetAutonomousProbe
   Check(!Stalled(18000,recovered:true),"A stalled action cannot trigger a second cancellation");
   if(args.Length>1)
   {
-      var training=Assembly.LoadFrom(Path.Combine(args[1],"TNBot.Training.dll"));
-      var drift=training.GetType("TNBot.Training.Bootstrap",true)
+      var training=Assembly.LoadFrom(Path.Combine(args[1],"FunSro.Training.dll"));
+      var drift=training.GetType("FunSro.Training.Bootstrap",true)
           .GetMethod("HasUnboundedAngleDrift",BindingFlags.NonPublic|BindingFlags.Static);
       var runaway=new Position(20059,-103661,-290000,0);
       bool Drift(bool moving,bool hasDestination,Position source)
@@ -82,7 +82,7 @@ internal static class PetAutonomousProbe
   Check(Choose(InventoryItemState.Active,hp:false,fellow:false)=="summon","Growth retains native material rules");
   var first=Choose(InventoryItemState.Dead,revive:true,rescue:false);var second=Choose(InventoryItemState.Dead,revive:true,rescue:true);
   Check(first=="MissingRevivalItem"&&second=="revive","Ineligible first dead pet does not mask a second pet with compatible material");
-  var policyType=assembly.GetType("TNBot.Protection.Components.Pet.AttackPetRecoveryPolicy",true);var owner=new object();
+  var policyType=assembly.GetType("FunSro.Protection.Components.Pet.AttackPetRecoveryPolicy",true);var owner=new object();
   var apply=typeof(InventoryItem).GetMethod("ApplyServerState",BindingFlags.NonPublic|BindingFlags.Instance);
   var item=new InventoryItem{Slot=55,ItemId=41181,State=InventoryItemState.Active};
   long lifecycleTick=0;
@@ -126,11 +126,11 @@ internal static class PetAutonomousProbe
   cooldownTick=31000;Check(CoolReserve("summon",3),"Exact cooldown expiry permits fresh single summon reservation");
   Check(!CoolReserve("summon",3),"Cooldown expiry never retries unchanged reserved summon");
   var otherFellow=new InventoryItem{Slot=57,ItemId=61181,State=InventoryItemState.Active};
-  Game.ReferenceManager.ItemData[61181]=new TNBot.Core.Client.ReferenceObjects.RefObjItem{ID=61181,TypeID1=3,TypeID2=2,TypeID3=1,TypeID4=3};
+  Game.ReferenceManager.ItemData[61181]=new FunSro.Core.Client.ReferenceObjects.RefObjItem{ID=61181,TypeID1=3,TypeID2=2,TypeID3=1,TypeID4=3};
   policyType.GetMethod("ObserveServerState").Invoke(cooldownPolicy,new object[]{owner,otherFellow,otherFellow.CaptureServerState()});
   Check((long)policyType.GetMethod("SummonWait").Invoke(cooldownPolicy,new object[]{owner,(byte)57,(uint)61181})==30000,"Switching Fellow slots cannot evade character summon sickness spacing");
   var growthPolicy=Policy();var growthItem=new InventoryItem{Slot=56,ItemId=51181,State=InventoryItemState.Active};
-  Game.ReferenceManager.ItemData[51181]=new TNBot.Core.Client.ReferenceObjects.RefObjItem{ID=51181,TypeID1=3,TypeID2=2,TypeID3=1,TypeID4=1};
+  Game.ReferenceManager.ItemData[51181]=new FunSro.Core.Client.ReferenceObjects.RefObjItem{ID=51181,TypeID1=3,TypeID2=2,TypeID3=1,TypeID4=1};
   policyType.GetMethod("ObserveServerState").Invoke(growthPolicy,new object[]{owner,growthItem,growthItem.CaptureServerState()});
   Check((bool)policyType.GetMethod("Reserve").Invoke(growthPolicy,new object[]{owner,(byte)56,(uint)51181,3,"summon"}),"Growth reservation remains available");
   Check((long)policyType.GetMethod("SummonWait").Invoke(growthPolicy,new object[]{owner,(byte)56,(uint)51181})==0,"Fellow sickness cooldown does not change Growth policy");
@@ -155,12 +155,12 @@ internal static class PetAutonomousProbe
   bool Confirmed()=>(bool)pendingType.GetField("Confirmed").GetValue(attempt);
   var response=new Packet(0xB04C);response.WriteByte(1);response.WriteByte(55);response.WriteUShort(1);response.Lock();ItemUseEvidence.Response(owner,response);
   confirm.Invoke(null,new object[]{owner,player});Check(!Confirmed(),"ACK alone is not autonomous summon success");
-  apply.Invoke(item,new object[]{InventoryItemState.Summoned,owner});player.Fellow=new TNBot.Core.Objects.Cos.Fellow{Id=41225,UniqueId=9001,OwnerUniqueId=player.UniqueId};
+  apply.Invoke(item,new object[]{InventoryItemState.Summoned,owner});player.Fellow=new FunSro.Core.Objects.Cos.Fellow{Id=41225,UniqueId=9001,OwnerUniqueId=player.UniqueId};
   confirm.Invoke(null,new object[]{owner,player});Check(Confirmed(),"Matching actual spawn + state + ACK confirms autonomous action");
   var match=auto.GetMethod("MatchesSpawn",BindingFlags.NonPublic|BindingFlags.Static);
-  bool Matches(TNBot.Core.Objects.Cos.Cos value)=>(bool)match.Invoke(null,new object[]{player,item,value});
+  bool Matches(FunSro.Core.Objects.Cos.Cos value)=>(bool)match.Invoke(null,new object[]{player,item,value});
   player.Fellow.OwnerUniqueId=0;Check(Matches(player.Fellow),"Native Fellow30C8 binding confirms without inventing absent owner field");
-  var other=new TNBot.Core.Objects.Cos.Fellow{Id=41225,UniqueId=9002};Check(!Matches(other),"Unbound same-model pet cannot confirm another player's action");
+  var other=new FunSro.Core.Objects.Cos.Fellow{Id=41225,UniqueId=9002};Check(!Matches(other),"Unbound same-model pet cannot confirm another player's action");
   player.Fellow.OwnerUniqueId=999;Check(!Matches(player.Fellow),"Explicit conflicting owner is rejected");
   player.Fellow.OwnerUniqueId=0;auto.GetMethod("CosChanged",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{player.Fellow});
   Check((string)auto.GetField("_trigger",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null)=="CosState","Native Fellow spawn event reevaluates without absent owner field");

@@ -11,16 +11,16 @@ belongs. It is a map, not a tutorial; each section names the files worth reading
 sro_client.exe  ──injected──▶  Client.Library.dll (x86, C++)
                                    │  proxies the game sockets
                                    ▼
-TNBot.exe (WinForms, x86)  ──▶  TNBot.Core (net8.0-windows)
+FunSro.exe (WinForms, x86)  ──▶  FunSro.Core (net8.0-windows)
                                    ├── Data/Plugins/*.dll   (IPlugin)
                                    └── Data/Bots/*.dll      (IBotbase)
 ```
 
-- **`Application/TNBot`** is the shell: main window, dialogs, menu, profile selection, update
+- **`Application/FunSro`** is the shell: main window, dialogs, menu, profile selection, update
   coordinator. It owns the UI thread and nothing else.
-- **`Library/TNBot.Core`** is the engine: networking, packet handling, the game object model,
+- **`Library/FunSro.Core`** is the engine: networking, packet handling, the game object model,
   configuration, logging and the fork-specific policies.
-- **`Library/TNBot.Loader.Library`** is the native DLL injected into the client. It is what makes
+- **`Library/FunSro.Loader.Library`** is the native DLL injected into the client. It is what makes
   `Kernel.Proxy` able to see the client's traffic. It must stay **x86** and keep the name
   `Client.Library.dll` (the client manager looks for exactly that name).
 - **`SDUI`** is the vendored UI toolkit; treat it as a third-party dependency.
@@ -49,13 +49,13 @@ game client ──▶ Client socket ──▶ Proxy.HandleReceivedPacket
 
 | File | Responsibility |
 |---|---|
-| `Library/TNBot.Core/Network/Socket/Proxy.cs` | Owns the client side and the gateway/agent connections; decides the destination of each packet |
-| `Library/TNBot.Core/Network/Socket/Server.cs` | The upstream socket; `Send` is the only way to reach the game server |
-| `Library/TNBot.Core/Network/Protocol/SecurityProtocol.cs` | Key exchange, Blowfish setup, framing |
-| `Library/TNBot.Core/Network/PacketManager.cs` | Public façade: handlers, hooks, callbacks, admission API |
-| `Library/TNBot.Core/Network/ActionAdmission.cs` | The single-action admission state and its evidence rules |
-| `Library/TNBot.Core/Network/Handler/**` | One class per server opcode |
-| `Library/TNBot.Core/Event/**` | Event bus used by plugins (`EventManager.FireEvent`) |
+| `Library/FunSro.Core/Network/Socket/Proxy.cs` | Owns the client side and the gateway/agent connections; decides the destination of each packet |
+| `Library/FunSro.Core/Network/Socket/Server.cs` | The upstream socket; `Send` is the only way to reach the game server |
+| `Library/FunSro.Core/Network/Protocol/SecurityProtocol.cs` | Key exchange, Blowfish setup, framing |
+| `Library/FunSro.Core/Network/PacketManager.cs` | Public façade: handlers, hooks, callbacks, admission API |
+| `Library/FunSro.Core/Network/ActionAdmission.cs` | The single-action admission state and its evidence rules |
+| `Library/FunSro.Core/Network/Handler/**` | One class per server opcode |
+| `Library/FunSro.Core/Event/**` | Event bus used by plugins (`EventManager.FireEvent`) |
 
 Two rules matter when touching this layer:
 
@@ -77,7 +77,7 @@ stalled action may be retried, using an optional confirmed-approach sample
 
 ## 3. Game state
 
-`Library/TNBot.Core/Game.cs` is the live snapshot: `Player`, `SelectedEntity`, `Party`, the PK2
+`Library/FunSro.Core/Game.cs` is the live snapshot: `Player`, `SelectedEntity`, `Party`, the PK2
 file systems, and `Ready`. Everything under `Objects/` is a typed view over that snapshot:
 
 | Area | Examples |
@@ -95,12 +95,12 @@ remove it as "redundant" — it is what prevents sending during a loading screen
 
 ## 4. Bot loop
 
-`Kernel.Bot` (`Library/TNBot.Core/Bot.cs`) owns one `IBotbase`, one `CancellationTokenSource` and
+`Kernel.Bot` (`Library/FunSro.Core/Bot.cs`) owns one `IBotbase`, one `CancellationTokenSource` and
 one background task. `Bot.Start()` refuses to run twice or while offline; `StopByUser` bumps a stop
 revision so a stale UI click cannot restart a run the user already stopped.
 
-A botbase (`Botbases/TNBot.Training`, `Alchemy`, `Lure`, `Trade`) implements `IBotbase.Tick()`,
-which runs bundles in priority order. In `TNBot.Training`:
+A botbase (`Botbases/FunSro.Training`, `Alchemy`, `Lure`, `Trade`) implements `IBotbase.Tick()`,
+which runs bundles in priority order. In `FunSro.Training`:
 
 ```
 Tick()
@@ -125,7 +125,7 @@ the cancellation is not confirmed. It never resubmits a skill whose outcome is u
 
 ## 5. Extensions
 
-`Library/TNBot.Core/Plugins/ExtensionManager.cs` scans `Data/Plugins` for `IPlugin` and
+`Library/FunSro.Core/Plugins/ExtensionManager.cs` scans `Data/Plugins` for `IPlugin` and
 `Data/Bots` for `IBotbase`, instantiates every public non-abstract implementation, and registers any
 `IPacketHandler` / `IPacketHook` it finds. Disabled plugins are recorded in the profile and are
 instantiated but not enabled.
@@ -145,7 +145,7 @@ Consequences:
 
 | Store | Type | Where |
 |---|---|---|
-| Global config | `TNBot.Key{Value}` text | `User/<profile>/<name>.rs` |
+| Global config | `FunSro.Key{Value}` text | `User/<profile>/<name>.rs` |
 | Player config | key/value | `User/<profile>/Config/…` |
 | Saved accounts | DPAPI-protected JSON | `User/<profile>/autologin.data` |
 | Instance home | directory + locks | `Instances/<name>/`, `.instance.lock` |
@@ -159,7 +159,7 @@ Consequences:
 
 ---
 
-## 7. Fork services in `TNBot.Core`
+## 7. Fork services in `FunSro.Core`
 
 These exist only in this fork and are where most recent behaviour lives:
 
@@ -174,7 +174,7 @@ These exist only in this fork and are where most recent behaviour lives:
 | `Update/ProductReleaseVersion.cs` | SemVer ordering for the product version |
 | `Log.cs` | One logger; `Log.Error(object)` for messages, `Log.Fatal(Exception)` for exceptions |
 
-The first five are pure enough to unit test without a game client; see `tests/TNBot.Tests`.
+The first five are pure enough to unit test without a game client; see `tests/FunSro.Tests`.
 
 ---
 
@@ -197,13 +197,13 @@ bug: it should be an engine method instead.
 
 | Change | Location |
 |---|---|
-| New server opcode | `Library/TNBot.Core/Network/Handler/<area>/<Name>Response.cs` |
+| New server opcode | `Library/FunSro.Core/Network/Handler/<area>/<Name>Response.cs` |
 | New game object field | the matching `Objects/` type and the handler that reads it |
-| New training decision | a bundle under `Botbases/TNBot.Training/Bundle/` guarded by an existing policy |
-| New user-facing feature | a plugin under `Plugins/TNBot.<Name>` |
-| New UI | `Application/TNBot/Views` (or `SDUI` for a reusable control) |
-| New pure rule | a small class in `TNBot.Core/Components` plus a test in `tests/TNBot.Tests` |
+| New training decision | a bundle under `Botbases/FunSro.Training/Bundle/` guarded by an existing policy |
+| New user-facing feature | a plugin under `Plugins/FunSro.<Name>` |
+| New UI | `Application/FunSro/Views` (or `SDUI` for a reusable control) |
+| New pure rule | a small class in `FunSro.Core/Components` plus a test in `tests/FunSro.Tests` |
 | New build/verification step | `tools/<phase>/` and `.github/workflows/ci.yml` |
 
-Do not edit `TNBot.sln`, `*.csproj`, `*.Designer.cs` or `*.resx` for a normal change; these files are
+Do not edit `FunSro.sln`, `*.csproj`, `*.Designer.cs` or `*.resx` for a normal change; these files are
 generated or define the shipping layout, and a change there needs its own review.

@@ -4,11 +4,11 @@
 
 ## ما ثبت
 
-الجلسة الظاهرة هي TheOnly في FunSRO، PID20520، من `dist/FunSRO-2.11.1-Release/FunSRO Bot.exe`، وليست TNBot المرجعية. توجد ExpBase منفصلة على InventorySort-Test، ولم نستخدمها بدل TheOnly.
+الجلسة الظاهرة هي TheOnly في FunSRO، PID20520، من `dist/FunSRO-2.11.1-Release/FunSRO Bot.exe`، وليست FunSro المرجعية. توجد ExpBase منفصلة على InventorySort-Test، ولم نستخدمها بدل TheOnly.
 
 فُحصت بصمات Core مقابل manifest كل حزمة، ثم روجع المصدر المقابل المرفق بها:
 
-| النسخة | SHA256 لـTNBot.Core.dll | إصلاح Sort |
+| النسخة | SHA256 لـFunSro.Core.dll | إصلاح Sort |
 |---|---|---|
 | TheOnly الحالية 2.11.1-Release | B381D4455482F1B110BEC4C48971103200D35B9A7A4A76BC322BB8BFB4E8259F | غير موجود؛ maxIterations=10 |
 | InventorySort-Test | A1BFBD372C094EEA468424BF278120806077B283B1F85F0C9ADBCCE20D636E6F | موجود |
@@ -30,7 +30,7 @@
 
 قُرئت نقطة الاستئناف وتقاريرSort/Baseline، وحُفظ git status/diff-stat دونReset/Clean/Push. ثُبتت سلامة Core/source ووجود الإصلاح فيbeta.1. فحص مصدرTray فيbeta.1 يؤكد كتابة النص المترجم وقت التشغيل؛ ظهور إشعارWindows بصريًا ما زال غير مثبت، ولا تستبدله هذه المراجعة.
 
-حُفظت أدلة15/15Sort و21/21ProductBaseline السابقة ولم تُكرر بلا تغيير. لا خلل برمجي جديد يستدعي بناءً آخر. الإصدارالتأسيسي والrollback والإعدادات والجلسات بقيت كماهي. لا تعامل معTNBot المرجعية أوOldFunSRO أوSQL أوسيرفر/عميلأصلي.
+حُفظت أدلة15/15Sort و21/21ProductBaseline السابقة ولم تُكرر بلا تغيير. لا خلل برمجي جديد يستدعي بناءً آخر. الإصدارالتأسيسي والrollback والإعدادات والجلسات بقيت كماهي. لا تعامل معFunSro المرجعية أوOldFunSRO أوSQL أوسيرفر/عميلأصلي.
 
 ## حالة beta.2 ومسار المتابعة
 

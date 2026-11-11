@@ -378,10 +378,10 @@ FodyWeavers.xsd
 # JetBrains Rider
 .idea/
 
-!TNBot.Log
+!FunSro.Log
 
 temp
-# --- TNBot build & packaging output -----------------------------------------
+# --- FunSro build & packaging output -----------------------------------------
 # Build/ is deliberately NOT ignored as a whole: Build/Data/Languages and
 # Build/Data/Scripts/Towns are tracked source data (see the rules above).
 dist/
@@ -389,7 +389,7 @@ dist-portable*/
 packaging/
 tools/phase8/bin/
 build.log
-TNBot-bootstrap-error.log
+FunSro-bootstrap-error.log
 
 # --- Internal documents (kept on the developer machine, never published) -----
 # The porting notes describe decompiled third-party code, docs/strings contains

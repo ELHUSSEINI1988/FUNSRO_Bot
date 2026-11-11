@@ -135,7 +135,7 @@ if ($rebuildSolution) {
     $buildArguments += "/t:Rebuild"
 }
 
-$buildArguments += "TNBot.sln"
+$buildArguments += "FunSro.sln"
 
 Write-Output "Version: $version (from version.json)"
 
@@ -178,6 +178,6 @@ if ($Clean) {
 }
 
 if (!$DoNotStart) {
-    Write-Output "Starting TNBot..."
-    & ".\Build\TNBot.exe"
+    Write-Output "Starting FunSro..."
+    & ".\Build\FunSro.exe"
 }

@@ -2,8 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Globalization;
-using TNBot.Core.Components;
-using TNBot.Core.Objects;
+using FunSro.Core.Components;
+using FunSro.Core.Objects;
 
 namespace InstanceProbe;
 internal static class RecordedWalkProbe

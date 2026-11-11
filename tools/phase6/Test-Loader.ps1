@@ -4,12 +4,12 @@
 
 .DESCRIPTION
     The probe loads the native loader into a 32-bit process with the same payload that
-    ClientManager writes to %TEMP%\TNBot_<pid>.tmp and verifies that the Detours hooks
+    ClientManager writes to %TEMP%\FunSro_<pid>.tmp and verifies that the Detours hooks
     are installed (multiclient mutex rename, gateway connect redirect, bind suppression).
     A second run without a payload verifies that the DLL stays inert.
 
 .PARAMETER DllPath
-    Client.Library.dll to test. Defaults to TNBot\Build\Client.Library.dll.
+    Client.Library.dll to test. Defaults to FunSro\Build\Client.Library.dll.
 
 .PARAMETER VcVars
     vcvars32.bat of an x86 MSVC installation.

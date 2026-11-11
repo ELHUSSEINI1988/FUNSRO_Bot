@@ -1,11 +1,12 @@
 # FunSRO Bot
 
-Local derivative of [TNBot](https://github.com/ncthi33/TNBot), upstream commit
-`367c8ad687970636ee0ac91094876e1e33d70042`, modified 2026-10-28. Preserves TNBot/RSBot authorship,
+Local derivative of the FunSRO Bot fork of RSBot, upstream commit
+`367c8ad687970636ee0ac91094876e1e33d70042`, modified 2026-10-28. Preserves FunSro/RSBot authorship,
 AGPL-3.0 and `THIRD_PARTY_NOTICES.md`. The source is this checkout.
 
-WinForms / .NET 8 Windows x86. Internal TNBot names are retained for plugin compatibility. The
-visible product is FunSRO Bot.
+WinForms / .NET 8 Windows x86. Assembly, namespace and plugin names are `FunSro.*`; settings and
+profiles written by earlier builds are migrated automatically on first start. The visible product is
+FunSRO Bot.
 
 - Build: `build.ps1 -DoNotStart -Configuration Release`
 - Offline acceptance: `tools/funsro/Test-Offline.ps1 -GameDirectory <client>`

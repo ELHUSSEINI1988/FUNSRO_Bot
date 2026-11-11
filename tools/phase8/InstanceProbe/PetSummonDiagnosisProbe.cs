@@ -2,21 +2,21 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Linq;
-using TNBot.Core;
-using TNBot.Core.Client;
-using TNBot.Core.Client.ReferenceObjects;
-using TNBot.Core.Components;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
+using FunSro.Core;
+using FunSro.Core.Client;
+using FunSro.Core.Client.ReferenceObjects;
+using FunSro.Core.Components;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
 namespace InstanceProbe;
 internal static class PetSummonDiagnosisProbe
 {
  public static int Run(string[] args)
  {
   Kernel.OfflineMode=true;Kernel.UserPath=Path.GetFullPath(Path.Combine(args[0],"SyntheticUser"));Directory.CreateDirectory(Kernel.UserPath);Game.ClientType=GameClientType.Rigid;Game.ReferenceManager=new ReferenceManager();
-  var assembly=Assembly.LoadFrom(Path.Combine(args[0],"TNBot.Protection.dll"));
-  var gateType=assembly.GetType("TNBot.Protection.Components.Pet.FellowRevivalGate",true);
-  var coordinator=assembly.GetType("TNBot.Protection.Components.Pet.AutoSummonAttackPet",true);
+  var assembly=Assembly.LoadFrom(Path.Combine(args[0],"FunSro.Protection.dll"));
+  var gateType=assembly.GetType("FunSro.Protection.Components.Pet.FellowRevivalGate",true);
+  var coordinator=assembly.GetType("FunSro.Protection.Components.Pet.AutoSummonAttackPet",true);
   var stateApply=typeof(InventoryItem).GetMethod("ApplyServerState",BindingFlags.NonPublic|BindingFlags.Instance);
   int n=0;void Check(bool ok,string name){if(!ok)throw new Exception(name);n++;Console.WriteLine("PASS "+name);}
   InventoryItem Pet(byte slot=55)=>new InventoryItem{Slot=slot,ItemId=41181,Amount=1,State=InventoryItemState.Dead};
@@ -66,12 +66,12 @@ internal static class PetSummonDiagnosisProbe
   var inventoryPacket=new Packet(0);inventoryPacket.WriteByte(96);inventoryPacket.WriteByte(0);inventoryPacket.Lock();
   var player=new Player(1){Inventory=new CharacterInventory(inventoryPacket)};typeof(Game).GetProperty("Player").SetValue(null,player);
   pet=Pet();player.Inventory.Add(pet);Game.ReferenceManager.ItemData[pet.ItemId]=new RefObjItem{ID=pet.ItemId,TypeID1=3,TypeID2=2,TypeID3=1,TypeID4=3};
-  var handler=(IPacketHandler)Activator.CreateInstance(typeof(PacketManager).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Inventory.InventoryUpdateItemResponse",true));
+  var handler=(IPacketHandler)Activator.CreateInstance(typeof(PacketManager).Assembly.GetType("FunSro.Core.Network.Handler.Agent.Inventory.InventoryUpdateItemResponse",true));
   var update=new Packet(0x3040);update.WriteByte(55);update.WriteByte(64);update.WriteByte((byte)InventoryItemState.Active);update.Lock();handler.Invoke(update);
   Check(pet.State==InventoryItemState.Active&&pet.CaptureServerState().Revision==1,"Actual3040 handler records confirmed state revision");
   var other=new Packet(0x3040);other.WriteByte(54);other.WriteByte(64);other.WriteByte(1);other.Lock();handler.Invoke(other);
   Check(pet.CaptureServerState().Revision==1,"Wrong pet slot cannot change destination revision");
-  var policy=assembly.GetType("TNBot.Protection.Components.Pet.AttackPetRecoveryPolicy",true);var reservation=Activator.CreateInstance(policy);var reserve=policy.GetMethod("Reserve");
+  var policy=assembly.GetType("FunSro.Protection.Components.Pet.AttackPetRecoveryPolicy",true);var reservation=Activator.CreateInstance(policy);var reserve=policy.GetMethod("Reserve");
   Check((bool)reserve.Invoke(reservation,new object[]{owner,(byte)55,(uint)41181,3,"summon"})&&!(bool)reserve.Invoke(reservation,new object[]{owner,(byte)55,(uint)41181,3,"summon"}),"Rejected/unknown unchanged summon remains single attempt");
   owner=new object();var traced=Build(55,pet.Record.Tid,true,null);var wire=traced.GetBytes();ItemUseEvidence.TracePetUse(traced,pet);traced.Lock();ItemUseEvidence.Request(owner,traced);
   Check(traced.GetBytes().SequenceEqual(wire),"Manual pet trace does not modify native request bytes");

@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.ComponentModel;
 using System.Text;
-using TNBot.Core.Client;
+using FunSro.Core.Client;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Components;
 
 namespace InstanceProbe;
 
@@ -35,8 +35,8 @@ internal static class LocalizationUiProbe
         ProfileManager.Add("LocalizationReview"); ProfileManager.SetSelectedProfile("LocalizationReview"); GlobalConfig.Load();
         Kernel.Bot = new Bot();
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        GlobalConfig.Set("TNBot.SilkroadDirectory", Path.GetFullPath(args[2]));
-        GlobalConfig.Set("TNBot.Game.ClientType", GameClientType.Rigid);
+        GlobalConfig.Set("FunSro.SilkroadDirectory", Path.GetFullPath(args[2]));
+        GlobalConfig.Set("FunSro.Game.ClientType", GameClientType.Rigid);
         Game.ClientType = GameClientType.Rigid;
         Game.ReferenceManager = new ReferenceManager();
         if (!Game.InitializeArchiveFiles()) throw new Exception("Read-only reference archives unavailable");
@@ -53,13 +53,13 @@ internal static class LocalizationUiProbe
         var englishColumns = new Dictionary<string, string>();
         var views = new List<(string group, Type type)>();
         foreach (var folder in new[] { "Plugins", "Bots" })
-        foreach (var file in Directory.GetFiles(Path.Combine(release, "Data", folder), "TNBot.*.dll"))
+        foreach (var file in Directory.GetFiles(Path.Combine(release, "Data", folder), "FunSro.*.dll"))
         {
             var assembly = Assembly.LoadFrom(file);
             var view = assembly.GetType(assembly.GetName().Name + ".Views.Main");
             if (view != null && typeof(Control).IsAssignableFrom(view)) views.Add((assembly.GetName().Name, view));
-            if (assembly.GetName().Name == "TNBot.Statistics")
-                assembly.GetType("TNBot.Statistics.Stats.CalculatorRegistry").GetMethod("Initialize").Invoke(null, null);
+            if (assembly.GetName().Name == "FunSro.Statistics")
+                assembly.GetType("FunSro.Statistics.Stats.CalculatorRegistry").GetMethod("Initialize").Invoke(null, null);
         }
         CommandManager.Initialize(); // Discover commands after loading plugin assemblies.
         int shown = 0, checkCount = 0;
@@ -72,10 +72,10 @@ internal static class LocalizationUiProbe
             view.Dock = DockStyle.Fill; host.Controls.Add(view);
             LanguageManager.Translate(view, "en_US");
             Console.WriteLine("SHOW " + definition.group);
-            if (definition.group == "TNBot.Statistics" || definition.group == "TNBot.Training") { host.Show(); host.Update(); }
+            if (definition.group == "FunSro.Statistics" || definition.group == "FunSro.Training") { host.Show(); host.Update(); }
             else view.CreateControl();
             Console.WriteLine("READY " + definition.group); // Load executes: dynamic Statistics checkboxes must exist.
-            if (definition.group == "TNBot.General")
+            if (definition.group == "FunSro.General")
             {
                 // Synthetic populated selectors expose runtime placeholder translation after initialization.
                 var account = (ComboBox)view.Controls.Find("comboAccounts", true).Single();
@@ -92,7 +92,7 @@ internal static class LocalizationUiProbe
                 Kernel.Language = language;
                 LanguageManager.Translate(view, language);
                 view.GetType().GetMethod("RefreshLocalization")?.Invoke(view, null);
-                if (definition.group == "TNBot.General")
+                if (definition.group == "FunSro.General")
                 {
                     foreach (var selectorName in new[] { "comboAccounts", "comboCharacter" })
                     {
@@ -103,7 +103,7 @@ internal static class LocalizationUiProbe
                             failures.Add("General selector localization changed selection or retained stale language: " + selectorName);
                     }
                 }
-                if (definition.group == "TNBot.Training")
+                if (definition.group == "FunSro.Training")
                 {
                     var panels = new[] { "groupBoxArea", "groupBoxWalkback", "groupBoxBerserk", "groupBoxAdvanced" }
                         .Select(n => view.Controls.Find(n, true).Single()).ToArray();
@@ -143,7 +143,7 @@ internal static class LocalizationUiProbe
                         findings.Add(new { group = definition.group, language, key = definition.group + "." + string.Join(".", ancestors) + "." + c.Name, control = c.Name, text = c.Text, visible = c.Visible, width = c.Width, height = c.Height });
                         if (Regex.IsMatch(c.Text, "[\u1ea0-\u1ef9\u0103\u0111\u01a1\u01b0]")) failures.Add(definition.group + ": Vietnamese text " + c.Name);
                         if (language == "en_US") englishCaptions[c] = c.Text;
-                        else if (englishCaptions.TryGetValue(c, out var english) && c.Text == english && Regex.IsMatch(english, "[A-Za-z]{3}") && !Regex.IsMatch(english, "^(EXP|STR|INT|HP|MP|SP|NPC|ID|IP|FunSRO Bot|NavMesh|Zoom|TNBot|RSBot)[ :0-9%/]*$"))
+                        else if (englishCaptions.TryGetValue(c, out var english) && c.Text == english && Regex.IsMatch(english, "[A-Za-z]{3}") && !Regex.IsMatch(english, "^(EXP|STR|INT|HP|MP|SP|NPC|ID|IP|FunSRO Bot|NavMesh|Zoom|FunSro|RSBot)[ :0-9%/]*$"))
                             failures.Add(definition.group + ": untranslated Arabic caption " + c.Name + " = " + english);
                     }
                     if (c is System.Windows.Forms.CheckBox cb)
@@ -153,7 +153,7 @@ internal static class LocalizationUiProbe
                     }
                 }
                 if (!checks.Select(c => c.Checked).SequenceEqual(initialChecks)) failures.Add(definition.group + ": translation changed settings");
-                if (definition.group == "TNBot.Map")
+                if (definition.group == "FunSro.Map")
                 {
                     var filter = (ComboBox)view.Controls.Find("comboViewType", true).Single();
                     foreach (string option in filter.Items)
@@ -162,7 +162,7 @@ internal static class LocalizationUiProbe
                         if (language == "ar_AR" && option != "COS" && displayed == option) failures.Add("Untranslated Map option " + option);
                     }
                 }
-                if (definition.group == "TNBot.Statistics")
+                if (definition.group == "FunSro.Statistics")
                 {
                     var list = Walk(view).OfType<ListView>().Single();
                     var rows = list.Items.Cast<ListViewItem>().Select(i => i.Text).ToArray();

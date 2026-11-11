@@ -5,11 +5,11 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
-using TNBot.NavMeshApi;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
+using FunSro.NavMeshApi;
 
 namespace InstanceProbe;
 
@@ -18,8 +18,8 @@ internal static class LocalObstacleProbe
     public static int NormalPatrolGuard(string build)
     {
         Kernel.EnableCollisionDetection = true; // Probe's isolated configuration only.
-        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/TNBot.Training.dll"));
-        var canWalk = assembly.GetType("TNBot.Training.Bundle.Movement.MovementBundle", true)
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var canWalk = assembly.GetType("FunSro.Training.Bundle.Movement.MovementBundle", true)
             .GetMethod("CanWalkDirectly", BindingFlags.Static | BindingFlags.NonPublic);
         bool Clear(Position start, Position goal) => (bool)canWalk.Invoke(null, new object[] { start, goal });
         var spawn = new Position(-8387, -2539) { ZOffset = -444.39905f };
@@ -55,9 +55,9 @@ internal static class LocalObstacleProbe
     public static int ReturnRadiusIntegration(string build)
     {
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/TNBot.Training.dll"));
-        var needsReturn = assembly.GetType("TNBot.Training.Bootstrap", true).GetMethod("NeedsWalkback", flags);
-        var cancelReturn = assembly.GetType("TNBot.Training.Bundle.Loop.LoopBundle", true).GetMethod("CanCancelDistanceReturn", flags);
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var needsReturn = assembly.GetType("FunSro.Training.Bootstrap", true).GetMethod("NeedsWalkback", flags);
+        var cancelReturn = assembly.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true).GetMethod("CanCancelDistanceReturn", flags);
         bool Needs(double distance, int radius, bool town = false)
             => (bool)needsReturn.Invoke(null, new object[] { distance, radius, town });
         bool Cancel(string reason, bool independent, bool stopped, double distance, int radius = 100)
@@ -86,10 +86,10 @@ internal static class LocalObstacleProbe
     public static int ReturnCorrection(string build, string output)
     {
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/TNBot.Training.dll"));
-        var needsReturn = assembly.GetType("TNBot.Training.Bootstrap", true).GetMethod("NeedsWalkback", flags);
-        var canResume = assembly.GetType("TNBot.Training.Bundle.Loop.LoopBundle", true).GetMethod("CanResumeCorrectedWalk", flags);
-        var planner = assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder", true);
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var needsReturn = assembly.GetType("FunSro.Training.Bootstrap", true).GetMethod("NeedsWalkback", flags);
+        var canResume = assembly.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true).GetMethod("CanResumeCorrectedWalk", flags);
+        var planner = assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder", true);
         var resolve = planner.GetMethod("TryResolveEndpoint", flags);
         var plan = planner.GetMethod("TryBuildLocal", flags);
         var session = new object();
@@ -164,10 +164,10 @@ internal static class LocalObstacleProbe
     public static int Run(string build, string output)
     {
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/TNBot.Training.dll"));
-        var runner = assembly.GetType("TNBot.Training.Bundle.Movement.LocalObstacleRecovery", true);
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var runner = assembly.GetType("FunSro.Training.Bundle.Movement.LocalObstacleRecovery", true);
         var confirmed = runner.GetMethod("ConfirmedLeg", flags);
-        var planner = assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder", true);
+        var planner = assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder", true);
         var plan = planner.GetMethod("TryBuildObstacleDetour", flags);
         var retreatPlan = planner.GetMethod("TryBuildObstacleRetreat", flags);
         var resolve = planner.GetMethod("TryResolveEndpoint", flags);

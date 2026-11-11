@@ -1,4 +1,4 @@
-# TNBot
+# FunSro
 
 This repository contains an automation software (bot) for the game "Silkroad Online".
 
@@ -9,7 +9,7 @@ The project is built using `MSBuild`.
 - Generic path: `C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe`.
 - Debug flags: `/p:Configuration=Debug /p:Platform=x86`
 - Release flags: `/p:Configuration=Release /p:Platform=x86`
-- Solution to build: `.\TNBot.sln`
+- Solution to build: `.\FunSro.sln`
 
 - Use `.\build.ps1` to take builds.
 - For execution policy issues use with `powershell.exe -ExecutionPolicy Bypass .\build.ps1`
@@ -28,31 +28,31 @@ Project has a modular structure.
 
 | Name             | Directory                        | Description                                                          |
 | ---------------- | -------------------------------- | -------------------------------------------------------------------- |
-| `TNBot`          | `.\Application\TNBot`            | Main application                                                     |
-| `Alchemy`        | `.\Botbases\TNBot.Alchemy`       | Handles in-game alchemy tasks                                        |
-| `Lure`           | `.\Botbases\TNBot.Lure`          | Manages luring monsters                                              |
-| `Trade`          | `.\Botbases\TNBot.Trade`         | Automates trading activities                                         |
-| `Training`       | `.\Botbases\TNBot.Training`      | Default botbase, controls the character's training area and behavior |
+| `FunSro`          | `.\Application\FunSro`            | Main application                                                     |
+| `Alchemy`        | `.\Botbases\FunSro.Alchemy`       | Handles in-game alchemy tasks                                        |
+| `Lure`           | `.\Botbases\FunSro.Lure`          | Manages luring monsters                                              |
+| `Trade`          | `.\Botbases\FunSro.Trade`         | Automates trading activities                                         |
+| `Training`       | `.\Botbases\FunSro.Training`      | Default botbase, controls the character's training area and behavior |
 | `Languages`      | `.\Dependencies\Languages`       | Translations                                                         |
 | `Scripts`        | `.\Dependencies\Scripts`         | Contains the scripts used for townloops                              |
 | `Docs`           | `.\docs`                         | Documentation for the bot that is hosted via `github.io`             |
-| `Core`           | `.\Library\TNBot.Core`           | Core functionalities of the bot                                      |
-| `FileSystem`     | `.\Library\TNBot.FileSystem`     | Manages file system operations                                       |
-| `Loader.Library` | `.\Library\TNBot.Loader.Library` | A C++ library for loading the bot (x86)                              |
-| `NavMeshApi`     | `.\Library\TNBot.NavMeshApi`     | Provides navigation mesh functionalities                             |
-| `Chat`           | `.\Plugins\TNBot.Chat`           | Manages in-game chat                                                 |
-| `CommandCenter`  | `.\Plugins\TNBot.CommandCenter`  | A central command center for the bot                                 |
-| `General`        | `.\Plugins\TNBot.General`        | General purpose functionalities                                      |
-| `Inventory`      | `.\Plugins\TNBot.Inventory`      | Manages the character's inventory                                    |
-| `Items`          | `.\Plugins\TNBot.Items`          | Handles item-related operations                                      |
-| `Log`            | `.\Plugins\TNBot.Log`            | Provides logging capabilities                                        |
-| `Map`            | `.\Plugins\TNBot.Map`            | Displays the in-game map and related information                     |
-| `Party`          | `.\Plugins\TNBot.Party`          | Manages party-related activities                                     |
-| `Protection`     | `.\Plugins\TNBot.Protection`     | Implements protection mechanisms                                     |
-| `Quest`          | `.\Plugins\TNBot.Quest`          | Automates questing                                                   |
-| `ServerInfo`     | `.\Plugins\TNBot.ServerInfo`     | Retrieves and displays server information                            |
-| `Skills`         | `.\Plugins\TNBot.Skills`         | Manages character skills                                             |
-| `Statistics`     | `.\Plugins\TNBot.Statistics`     | Collects and displays statistics                                     |
+| `Core`           | `.\Library\FunSro.Core`           | Core functionalities of the bot                                      |
+| `FileSystem`     | `.\Library\FunSro.FileSystem`     | Manages file system operations                                       |
+| `Loader.Library` | `.\Library\FunSro.Loader.Library` | A C++ library for loading the bot (x86)                              |
+| `NavMeshApi`     | `.\Library\FunSro.NavMeshApi`     | Provides navigation mesh functionalities                             |
+| `Chat`           | `.\Plugins\FunSro.Chat`           | Manages in-game chat                                                 |
+| `CommandCenter`  | `.\Plugins\FunSro.CommandCenter`  | A central command center for the bot                                 |
+| `General`        | `.\Plugins\FunSro.General`        | General purpose functionalities                                      |
+| `Inventory`      | `.\Plugins\FunSro.Inventory`      | Manages the character's inventory                                    |
+| `Items`          | `.\Plugins\FunSro.Items`          | Handles item-related operations                                      |
+| `Log`            | `.\Plugins\FunSro.Log`            | Provides logging capabilities                                        |
+| `Map`            | `.\Plugins\FunSro.Map`            | Displays the in-game map and related information                     |
+| `Party`          | `.\Plugins\FunSro.Party`          | Manages party-related activities                                     |
+| `Protection`     | `.\Plugins\FunSro.Protection`     | Implements protection mechanisms                                     |
+| `Quest`          | `.\Plugins\FunSro.Quest`          | Automates questing                                                   |
+| `ServerInfo`     | `.\Plugins\FunSro.ServerInfo`     | Retrieves and displays server information                            |
+| `Skills`         | `.\Plugins\FunSro.Skills`         | Manages character skills                                             |
+| `Statistics`     | `.\Plugins\FunSro.Statistics`     | Collects and displays statistics                                     |
 | `SDUI`           | `.\SDUI`                         | User interface library                                               |
 
 UI is handled by the submodule `.\SDUI`. If you encounter any issues where it doesn't exist, the build script should automatically resolve it.
@@ -61,7 +61,7 @@ UI is handled by the submodule `.\SDUI`. If you encounter any issues where it do
 
 | Name        | Directory           | Description                                                         |
 | ----------- | ------------------- | ------------------------------------------------------------------- |
-| `TNBot.exe` | `.\Build\TNBot.exe` | Main application executable                                         |
+| `FunSro.exe` | `.\Build\FunSro.exe` | Main application executable                                         |
 | `Data`      | `.\Build\Data`      | Where dependencies, botbases, plugins, townscripts etc. goes        |
 | `User`      | `.\Build\User`      | Autologin info, user configs and available profiles                 |
 | `Logs`      | `.\Build\User\Logs` | Logs for each character and environment stored in a ISO dated file. |

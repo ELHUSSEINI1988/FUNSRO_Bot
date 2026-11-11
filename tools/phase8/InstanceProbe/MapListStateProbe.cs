@@ -3,8 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Components;
 namespace InstanceProbe;
 internal static class MapListStateProbe
 {
@@ -15,7 +15,7 @@ internal static class MapListStateProbe
         ProfileManager.Add("MapFixture"); ProfileManager.SetSelectedProfile("MapFixture"); GlobalConfig.Load();
         PlayerConfig.Load("SyntheticMap"); Kernel.Bot = new Bot();
         Assembly.LoadFrom(Path.Combine(AppContext.BaseDirectory, "SDUI.dll"));
-        var type = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "Data", "Plugins", "TNBot.Map.dll")).GetType("TNBot.Map.Views.Main", true);
+        var type = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "Data", "Plugins", "FunSro.Map.dll")).GetType("FunSro.Map.Views.Main", true);
         using var view = (Control)Activator.CreateInstance(type);
         var list = (ListView)view.Controls.Find("lvMonster", true).Single();
         var restore = type.GetMethod("RestoreMonsterListView", BindingFlags.Instance | BindingFlags.NonPublic);

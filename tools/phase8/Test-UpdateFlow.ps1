@@ -3,7 +3,7 @@
     Verifies the release updater end to end against a local HTTP feed.
 
 .DESCRIPTION
-    Builds tools\phase8\InstanceProbe and drives TNBot.Core.Update.UpdateService:
+    Builds tools\phase8\InstanceProbe and drives FunSro.Core.Update.UpdateService:
 
       * reads latest-<edition>.json from a local HTTP feed,
       * compares the version and rejects a manifest of the other edition,
@@ -143,7 +143,7 @@ Write-Host ("  probe: {0}" -f $script:probe)
 # ---------------------------------------------------------------------------------------------
 # Fixtures: fake release assets, a manifest and a small HTTP server
 # ---------------------------------------------------------------------------------------------
-$script:scratch = Join-Path $env:TEMP ("tnbot-update-" + [guid]::NewGuid().ToString('N'))
+$script:scratch = Join-Path $env:TEMP ("funsro-update-" + [guid]::NewGuid().ToString('N'))
 $feed = Join-Path $script:scratch "feed"
 $homeSingle = Join-Path $script:scratch "home-single"
 $homePortable = Join-Path $script:scratch "home-portable"
@@ -151,11 +151,11 @@ $appStaging = Join-Path $script:scratch "app-staging"
 
 New-Item -ItemType Directory -Path $feed, $homeSingle, $homePortable, $appStaging -Force | Out-Null
 
-$newLauncher = Join-Path $feed "TNBot-full-9.9.9.exe"
+$newLauncher = Join-Path $feed "FunSro-full-9.9.9.exe"
 [IO.File]::WriteAllText($newLauncher, "NEW-LAUNCHER", [Text.Encoding]::ASCII)
 
-[IO.File]::WriteAllText((Join-Path $appStaging "TNBot.exe"), "NEW-APP", [Text.Encoding]::ASCII)
-$newAppZip = Join-Path $feed "TNBot-full-9.9.9-app.zip"
+[IO.File]::WriteAllText((Join-Path $appStaging "FunSro.exe"), "NEW-APP", [Text.Encoding]::ASCII)
+$newAppZip = Join-Path $feed "FunSro-full-9.9.9-app.zip"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($appStaging, $newAppZip, [IO.Compression.CompressionLevel]::Optimal, $false)
 
@@ -192,7 +192,7 @@ using System.IO;
 using System.Net;
 using System.Threading;
 
-public static class TNBotMiniFeed
+public static class FunSroMiniFeed
 {
     private static HttpListener _listener;
     private static string _root;
@@ -251,16 +251,16 @@ public static class TNBotMiniFeed
 }
 '@
 
-[TNBotMiniFeed]::Start($prefix, $feed)
+[FunSroMiniFeed]::Start($prefix, $feed)
 Write-Host ("  feed: {0}latest-full.json" -f $prefix)
 
 try {
     # -----------------------------------------------------------------------------------------
     Step "1. Single file: check, download, verify and replace the launcher"
     # -----------------------------------------------------------------------------------------
-    [IO.File]::WriteAllText((Join-Path $homeSingle "TNBot.exe"), "OLD-LAUNCHER", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $homeSingle "FunSro.exe"), "OLD-LAUNCHER", [Text.Encoding]::ASCII)
     New-Item -ItemType Directory -Path (Join-Path $homeSingle "Instances\TN3") -Force | Out-Null
-    [IO.File]::WriteAllText((Join-Path $homeSingle "Instances\TN3\Profiles.rs"), "TNBot.Profiles{TN3}", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $homeSingle "Instances\TN3\Profiles.rs"), "FunSro.Profiles{TN3}", [Text.Encoding]::ASCII)
 
     $result = Invoke-Probe @(
         'update', '--home', $homeSingle,
@@ -275,21 +275,21 @@ try {
     Assert ($values.VERSION -eq '9.9.9') 'manifest version is 9.9.9'
     Assert ($values.APPLIED -eq '9.9.9') 'the package was applied'
 
-    $launcherText = [IO.File]::ReadAllText((Join-Path $homeSingle "TNBot.exe"))
+    $launcherText = [IO.File]::ReadAllText((Join-Path $homeSingle "FunSro.exe"))
     Assert ($launcherText -eq 'NEW-LAUNCHER') 'the launcher was replaced'
 
-    $backup = Join-Path $homeSingle ("update\backup\TNBot-2.11.0.exe")
+    $backup = Join-Path $homeSingle ("update\backup\FunSro-2.11.0.exe")
     Assert (Test-Path -LiteralPath $backup) 'the previous launcher is backed up'
     Assert (([IO.File]::ReadAllText($backup)) -eq 'OLD-LAUNCHER') 'the backup holds the old launcher'
     Assert (Test-Path -LiteralPath (Join-Path $homeSingle "Instances\TN3\Profiles.rs")) 'Instances are not touched'
-    Assert (-not (Test-Path -LiteralPath (Join-Path $homeSingle "update\TNBot-full-9.9.9.exe"))) 'the downloaded package is removed after apply'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $homeSingle "update\FunSro-full-9.9.9.exe"))) 'the downloaded package is removed after apply'
 
     # -----------------------------------------------------------------------------------------
     Step "2. Folder distribution: extract App\<id>"
     # -----------------------------------------------------------------------------------------
-    [IO.File]::WriteAllText((Join-Path $homePortable "TNBot.exe"), "TINY", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $homePortable "FunSro.exe"), "TINY", [Text.Encoding]::ASCII)
     New-Item -ItemType Directory -Path (Join-Path $homePortable "App\old") -Force | Out-Null
-    [IO.File]::WriteAllText((Join-Path $homePortable "App\old\TNBot.exe"), "OLD-APP", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $homePortable "App\old\FunSro.exe"), "OLD-APP", [Text.Encoding]::ASCII)
     [IO.File]::WriteAllText((Join-Path $homePortable "App\old\.payload"), "old", [Text.Encoding]::ASCII)
 
     $result = Invoke-Probe @(
@@ -302,10 +302,10 @@ try {
     $newApp = Join-Path $homePortable ("App\" + $appId)
 
     Assert ($result.ExitCode -eq 0) 'portable update succeeds'
-    Assert (Test-Path -LiteralPath (Join-Path $newApp "TNBot.exe")) 'the new App\<id> contains the executable'
-    Assert (([IO.File]::ReadAllText((Join-Path $newApp "TNBot.exe"))) -eq 'NEW-APP') 'the extracted executable is the new one'
+    Assert (Test-Path -LiteralPath (Join-Path $newApp "FunSro.exe")) 'the new App\<id> contains the executable'
+    Assert (([IO.File]::ReadAllText((Join-Path $newApp "FunSro.exe"))) -eq 'NEW-APP') 'the extracted executable is the new one'
     Assert (([IO.File]::ReadAllText((Join-Path $newApp ".payload"))) -eq $appId) 'the payload marker matches the folder id'
-    Assert (([IO.File]::ReadAllText((Join-Path $homePortable "TNBot.exe"))) -eq 'TINY') 'the portable launcher is not replaced'
+    Assert (([IO.File]::ReadAllText((Join-Path $homePortable "FunSro.exe"))) -eq 'TINY') 'the portable launcher is not replaced'
 
     # -----------------------------------------------------------------------------------------
     Step "3. Up to date and edition mismatch"
@@ -331,7 +331,7 @@ try {
     # -----------------------------------------------------------------------------------------
     Step "4. A wrong checksum must not touch the launcher"
     # -----------------------------------------------------------------------------------------
-    $before = [IO.File]::ReadAllText((Join-Path $homeSingle "TNBot.exe"))
+    $before = [IO.File]::ReadAllText((Join-Path $homeSingle "FunSro.exe"))
 
     $result = Invoke-Probe @(
         'update', '--home', $homeSingle,
@@ -340,7 +340,7 @@ try {
         '--current', '2.11.0', '--apply'
     )
 
-    $after = [IO.File]::ReadAllText((Join-Path $homeSingle "TNBot.exe"))
+    $after = [IO.File]::ReadAllText((Join-Path $homeSingle "FunSro.exe"))
 
     Assert ($result.ExitCode -ne 0) 'a wrong SHA-256 fails the update'
     Assert ($result.Error -match 'SHA-256') 'the failure mentions the checksum'
@@ -358,7 +358,7 @@ try {
     Assert ($result.ExitCode -ne 0) 'a missing manifest fails with an error'
 }
 finally {
-    [TNBotMiniFeed]::Stop()
+    [FunSroMiniFeed]::Stop()
 
     if ($KeepTemp) {
         Write-Host ""

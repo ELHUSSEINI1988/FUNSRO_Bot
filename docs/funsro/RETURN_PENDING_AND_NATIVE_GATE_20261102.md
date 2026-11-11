@@ -17,7 +17,7 @@ MSBuild كامل للمرشح:0errors/222warnings موجودة؛ البناء ا
 
 LIVE علىTheOnly: المرشح النهائيPID4152/client21760، RigidReady14:56:45، الخيارانTrue ظاهران فيواجهةTraining. START14:58:04؛ طلبReverse واحد14:58:06، B04CACK؛ انتقال واستهلاك لفافة واحدة والوصول لمنطقةالتدريب14:58:10؛ ثم هجوم nativeمقبول. STOP14:59 تقريبًا، START BOT/Ready مؤكدة بصريًا14:59:14، العمليتانResponding=True والجلسة محفوظة. لم يُستدعGlobal أوWalkscript في هذه التجربة لأنReverse نجح. مساراتlateACK وmanual fallback عندGlobalUnavailable مختبرةOffline، وليست إثبات رحلةWalkscript حية جديدة. لا تجربةBaghdad طويلة ولا اختباراستقرار30/60دقيقة.
 
-الأدلة: artifacts/ReturnPending/return-live-evidence.log، artifacts/returnfix-final-regression.log، artifacts/returnfix-final-build.log، OriginalSettingsBeforeLive. ملفTheOnlyLiveUser خاص ولا يدخل الحزمة العامة. لا جلسة ثانية أو تغييرSQL/الخادم/العميل الأصلي/مرجعTNBot.
+الأدلة: artifacts/ReturnPending/return-live-evidence.log، artifacts/returnfix-final-regression.log، artifacts/returnfix-final-build.log، OriginalSettingsBeforeLive. ملفTheOnlyLiveUser خاص ولا يدخل الحزمة العامة. لا جلسة ثانية أو تغييرSQL/الخادم/العميل الأصلي/مرجعFunSro.
 
 ## تقدم الملاحة المحفوظ
 RefOptionalTeleport كان يتجاهل الإحداثيات والشروط. صُحح تحميل39صفًا أصليًا بوحداتها المحلية وترتيبX/Z/Y؛ التطابق معTeleportDataلبغداد أكدالارتفاع والوحدات، مع رفضNaN/صفناقص/Regionتالف. هذه وجهاتReverse فيOasis/FunSRO، وليست وصلاتNPC مستقلة.

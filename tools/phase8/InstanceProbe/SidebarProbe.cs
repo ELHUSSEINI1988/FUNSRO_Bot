@@ -4,8 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Components;
 namespace InstanceProbe;
 internal static class SidebarProbe
 {
@@ -18,22 +18,22 @@ internal static class SidebarProbe
         foreach (var folder in new[] { "Languages", "Branding" })
         foreach (var file in Directory.GetFiles(Path.Combine(release, "Data", folder), "*", SearchOption.AllDirectories))
         { var dest = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", folder, Path.GetRelativePath(Path.Combine(release, "Data", folder), file)); Directory.CreateDirectory(Path.GetDirectoryName(dest)); File.Copy(file, dest, true); }
-        var app = Assembly.LoadFrom(Path.Combine(release, "TNBot.dll"));
-        var map = Assembly.LoadFrom(Path.Combine(release, "Data", "Plugins", "TNBot.Map.dll"));
+        var app = Assembly.LoadFrom(Path.Combine(release, "FunSro.dll"));
+        var map = Assembly.LoadFrom(Path.Combine(release, "Data", "Plugins", "FunSro.Map.dll"));
         int checks = 0;
         void Check(bool ok, string label) { if (!ok) throw new Exception(label); checks++; Console.WriteLine("PASS " + label); }
         foreach (var profile in new[] { "SyntheticHidden", "SyntheticVisible" })
         foreach (var scale in new[] { 1f, 1.25f, 1.5f })
         {
             ProfileManager.Add(profile); ProfileManager.SetSelectedProfile(profile); GlobalConfig.Load();
-            bool visible = profile == "SyntheticVisible"; GlobalConfig.Set("TNBot.ShowSidebar", visible); GlobalConfig.Save(); GlobalConfig.Load();
-            Check(GlobalConfig.Get("TNBot.ShowSidebar", !visible) == visible, profile + " saved preference reload");
-            using var main = (Form)Activator.CreateInstance(app.GetType("TNBot.Views.Main", true));
+            bool visible = profile == "SyntheticVisible"; GlobalConfig.Set("FunSro.ShowSidebar", visible); GlobalConfig.Save(); GlobalConfig.Load();
+            Check(GlobalConfig.Get("FunSro.ShowSidebar", !visible) == visible, profile + " saved preference reload");
+            using var main = (Form)Activator.CreateInstance(app.GetType("FunSro.Views.Main", true));
             var flags = BindingFlags.NonPublic | BindingFlags.Instance;
             var menu = (ToolStripMenuItem)main.GetType().GetField("menuSidebar", flags).GetValue(main);
-            menu.Checked = GlobalConfig.Get("TNBot.ShowSidebar", true);
+            menu.Checked = GlobalConfig.Get("FunSro.ShowSidebar", true);
             main.GetType().GetMethod("ConfigureSidebar", flags).Invoke(main, null);
-            using var mini = (Control)Activator.CreateInstance(map.GetType("TNBot.Map.Views.SidebarMiniMap", true), true);
+            using var mini = (Control)Activator.CreateInstance(map.GetType("FunSro.Map.Views.SidebarMiniMap", true), true);
             main.GetType().GetMethod("OnAddSidebarElement", flags).Invoke(main, new object[] { mini });
             // Show an Offline host only: no plugin connection/start or game operations.
             main.Show(); Application.DoEvents();

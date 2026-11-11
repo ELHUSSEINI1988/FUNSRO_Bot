@@ -22,7 +22,7 @@
 
 .PARAMETER ArchiveRoot
     Destination for archived folders. It must be outside the repository. Defaults to
-    <parent of the repository>\_archive\FunSRO_TNBot_Fork.
+    <parent of the repository>\_archive\FunSRO_FunSro_Fork.
 
 .PARAMETER ArtifactCutoff
     artifacts\ entries last written before this date are archived. Defaults to 2026-11-08.
@@ -59,7 +59,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-if (-not $ArchiveRoot) { $ArchiveRoot = Join-Path (Split-Path -Parent $root) '_archive\FunSRO_TNBot_Fork' }
+if (-not $ArchiveRoot) { $ArchiveRoot = Join-Path (Split-Path -Parent $root) '_archive\FunSRO_FunSro_Fork' }
 $ArchiveRoot = [IO.Path]::GetFullPath($ArchiveRoot)
 if (($ArchiveRoot.TrimEnd('\') + '\').StartsWith($root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
     throw "ArchiveRoot must be outside the repository: $ArchiveRoot"

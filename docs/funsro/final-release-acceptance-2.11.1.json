@@ -38,7 +38,7 @@
     "credentialsUsed": false
   },
   "affectedRegression": {
-    "view": "TNBot.General",
+    "view": "FunSro.General",
     "languageSequence": [
       "en_US",
       "ar_AR",

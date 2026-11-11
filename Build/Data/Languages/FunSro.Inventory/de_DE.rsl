@@ -1,0 +1,11 @@
+DisplayName="Inventar"
+FunSro.Inventory.Main.Panel.buttonUseItem="Benutzen"
+FunSro.Inventory.Main.Panel.label1="Inventar:"
+FunSro.Inventory.Main.Panel.label2="Freie Plätze:"
+FunSro.Inventory.UseItemDialog.label2="Artikel nach Ihrer eigenen Entscheidung
+  können Sie verwenden. Es öffnet sich ein Konditionsfenster
+und von dort aus können Sie die gewünschten Bedingungen festlegen"
+FunSro.Inventory.UseItemDialog.label1="Wenn Sie den Artikel direkt verwenden möchten,
+ klicken Sie einfach auf den Button"
+FunSro.Inventory.UseItemDialog.buttonCancel="Verwendung mit Bedingungen"
+FunSro.Inventory.UseItemDialog.buttonOk="Direkt verwenden"

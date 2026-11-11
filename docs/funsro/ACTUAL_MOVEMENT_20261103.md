@@ -12,7 +12,7 @@ Strict ExecuteConfirmedMove now always uses packet-derived Observe; engine timer
 
 Existing WaypointPositions opt-in TraceMovement metadata: monotonic tick, session hash, local sequence, B021Source/B021DestinationAccepted/3028Source/B023StopPosition, region/XYZ, target/distance, last confirmed fix, engine-before-state, moving/mounted. At most64events/waypoint and120seconds; scoped disposal stops logging. No packet dumps, credentials or authentication capture. Enabled ONLY in independent test User, not original settings. Existing requested/completion/failure/Stop logs supply command and terminal reason.
 
-Files: Library/TNBot.Core/Components/WaypointProgress.cs; Components/Scripting/Commands/MoveScriptCommand.cs; Network/Handler/Agent/Entity/{EntityUpdateMovementResponse,EntityUpdatePositionResponse,EntitySourcePositionUpdate}.cs; tools/phase8/InstanceProbe/WalkProbe.cs.
+Files: Library/FunSro.Core/Components/WaypointProgress.cs; Components/Scripting/Commands/MoveScriptCommand.cs; Network/Handler/Agent/Entity/{EntityUpdateMovementResponse,EntityUpdatePositionResponse,EntitySourcePositionUpdate}.cs; tools/phase8/InstanceProbe/WalkProbe.cs.
 
 ## Offline/build/package
 

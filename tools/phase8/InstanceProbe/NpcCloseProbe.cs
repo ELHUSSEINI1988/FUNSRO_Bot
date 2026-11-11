@@ -1,11 +1,11 @@
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
-using TNBot.Core;
-using TNBot.Core.Client;
-using TNBot.Core.Objects;
-using TNBot.Core.Objects.Spawn;
-using TNBot.Core.Network;
+using FunSro.Core;
+using FunSro.Core.Client;
+using FunSro.Core.Objects;
+using FunSro.Core.Objects.Spawn;
+using FunSro.Core.Network;
 
 namespace InstanceProbe;
 internal static class NpcCloseProbe
@@ -19,8 +19,8 @@ internal static class NpcCloseProbe
         var npc = new SpawnedNpc(0) { UniqueId = 123 };
         var pending = typeof(DialogState).GetField("RequestedCloseNpcId", BindingFlags.Instance | BindingFlags.NonPublic);
         var asm = typeof(Game).Assembly;
-        var request = (IPacketHandler)Activator.CreateInstance(asm.GetType("TNBot.Core.Network.Handler.Agent.Action.ActionDeselectRequest", true));
-        var response = (IPacketHandler)Activator.CreateInstance(asm.GetType("TNBot.Core.Network.Handler.Agent.Action.ActionDeselectResponse", true));
+        var request = (IPacketHandler)Activator.CreateInstance(asm.GetType("FunSro.Core.Network.Handler.Agent.Action.ActionDeselectRequest", true));
+        var response = (IPacketHandler)Activator.CreateInstance(asm.GetType("FunSro.Core.Network.Handler.Agent.Action.ActionDeselectResponse", true));
         int checks = 0;
         void Check(bool ok, string message) { if (!ok) throw new Exception(message); checks++; Console.WriteLine("PASS " + message); }
         DialogState Open() { var d = new DialogState { Npc = npc }; player.State.DialogState = d; return d; }

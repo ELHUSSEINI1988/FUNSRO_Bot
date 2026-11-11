@@ -1,0 +1,18 @@
+DisplayName="Commands"
+FunSro.CommandCenter.Main.TabControl.TabPage.label1="Type these commands in game chat"
+FunSro.CommandCenter.Main.TabControl.TabPage.label2="Coming soon"
+FunSro.CommandCenter.Main.TabControl.tabPage1="Emote commands"
+FunSro.CommandCenter.Main.TabControl.tabPage2="Chat commands"
+FunSro.CommandCenter.Main.TabControl.tabPage3="Notifications"
+FunSro.CommandCenter.Main.btnSave="Save"
+FunSro.CommandCenter.Main.btnResetToDefaults="Restore defaults"
+FunSro.CommandCenter.Main.checkEnable="Enable Command Center"
+
+Command.none="No action"
+
+Command.area="Set the training area"
+Command.buff="Cast all buffs"
+Command.show="Show the bot window"
+Command.start="Start the bot"
+Command.here="Set training area and start bot"
+Command.stop="Stop the bot"

@@ -9,10 +9,10 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace TNBot.Bootstrapper
+namespace FunSro.Bootstrapper
 {
     /// <summary>
-    ///     Starts TNBot from a single file.
+    ///     Starts FunSro from a single file.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -32,10 +32,10 @@ namespace TNBot.Bootstrapper
         private const string PayloadResourceName = "payload.zip";
         private const string MarkerFileName = ".payload";
         private const string ApplicationDirectoryName = "App";
-        private const string ApplicationExecutableName = "TNBot.exe";
-        private const string HomeVariable = "TNBOT_HOME";
-        private const string ModeVariable = "TNBOT_MODE";
-        private const string LauncherVariable = "TNBOT_LAUNCHER";
+        private const string ApplicationExecutableName = "FunSro.exe";
+        private const string HomeVariable = "FUNSRO_HOME";
+        private const string ModeVariable = "FUNSRO_MODE";
+        private const string LauncherVariable = "FUNSRO_LAUNCHER";
 
         private const uint MessageBoxIconError = 0x00000010;
         private const uint MessageBoxIconInformation = 0x00000040;
@@ -110,9 +110,9 @@ namespace TNBot.Bootstrapper
             if (existing == null)
                 throw new DirectoryNotFoundException(
                     "Không tìm thấy thư mục ứng dụng.\n\n" +
-                    "Hãy dùng bản TNBot.exe một tệp (có payload), hoặc giữ đúng cấu trúc:\n" +
-                    "  TNBot.exe\n" +
-                    "  App\\<id>\\TNBot.exe\n\n" +
+                    "Hãy dùng bản FunSro.exe một tệp (có payload), hoặc giữ đúng cấu trúc:\n" +
+                    "  FunSro.exe\n" +
+                    "  App\\<id>\\FunSro.exe\n\n" +
                     "Đã tìm trong: " + Path.Combine(home, ApplicationDirectoryName)
                 );
 
@@ -189,7 +189,7 @@ namespace TNBot.Bootstrapper
         /// </summary>
         private static void StartApplication(string home, string applicationDirectory, string executable, List<string> arguments)
         {
-            // The application derives its user directory from TNBOT_HOME, so a bot started from the
+            // The application derives its user directory from FUNSRO_HOME, so a bot started from the
             // extracted folder never writes into the folder that an update replaces.
             Environment.SetEnvironmentVariable(HomeVariable, home, EnvironmentVariableTarget.Process);
 
@@ -451,7 +451,7 @@ namespace TNBot.Bootstrapper
             {
                 var home = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? ".";
                 File.AppendAllText(
-                    Path.Combine(home, "TNBot-bootstrap-error.log"),
+                    Path.Combine(home, "FunSro-bootstrap-error.log"),
                     DateTime.Now.ToString("s") + Environment.NewLine + exception + Environment.NewLine,
                     new UTF8Encoding(false)
                 );
@@ -463,8 +463,8 @@ namespace TNBot.Bootstrapper
 
             MessageBoxW(
                 IntPtr.Zero,
-                message + "\n\nChi tiết: TNBot-bootstrap-error.log",
-                "TNBot - không khởi động được",
+                message + "\n\nChi tiết: FunSro-bootstrap-error.log",
+                "FunSro - không khởi động được",
                 MessageBoxIconError
             );
         }

@@ -7,9 +7,9 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using TNBot.Core;
-using TNBot.Core.Update;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Update;
+using FunSro.Core.Components;
 namespace InstanceProbe;
 internal static class ProductBaselineProbe
 {
@@ -27,7 +27,7 @@ internal static class ProductBaselineProbe
   File.WriteAllText(Path.Combine(data,"EuropeanWizard.rs"),"Training{30}\nSkills{10001}\nLanguage{en_US}\n");
   using var key=RSA.Create(2048);var store=new FunSroUpdateStore(Path.Combine(output,"Store"),key.ExportSubjectPublicKeyInfoPem(),"Beta");
   var zip=Path.Combine(output,"fixture.zip");
-  var files=new Dictionary<string,string>{{"FunSRO Bot.exe","SYNTHETIC NONEXECUTABLE"},{"TNBot.Core.dll","SYNTHETIC CORE"}};
+  var files=new Dictionary<string,string>{{"FunSRO Bot.exe","SYNTHETIC NONEXECUTABLE"},{"FunSro.Core.dll","SYNTHETIC CORE"}};
   using(var z=ZipFile.Open(zip,ZipArchiveMode.Create))foreach(var file in files){using var writer=new StreamWriter(z.CreateEntry(file.Key).Open());writer.Write(file.Value);}
   var manifest=new FunSroUpdateManifest{Version="0.1.0-beta.1",Channel="Beta",PackageBytes=new FileInfo(zip).Length,PackageSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))),Files=files.ToDictionary(f=>f.Key,f=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(f.Value)))),RequiredFiles=files.Keys.ToArray()};
   FunSroUpdatePointer Apply(Action<string,int,int> migration=null){var bytes=JsonSerializer.SerializeToUtf8Bytes(manifest);return store.ApplyLocal(bytes,key.SignData(bytes,HashAlgorithmName.SHA256,RSASignaturePadding.Pss),zip,data,"0.1.0-beta.0",migration);}
@@ -36,22 +36,22 @@ internal static class ProductBaselineProbe
   try{Apply((_,_,_)=>throw new IOException("Synthetic failure"));throw new Exception("accepted migration");}catch(IOException){Check(store.VerifiedCurrent().Version==first.Version,"Failed update retains active baseline");}
   var next=Apply();Check(store.VerifiedCurrent().Version==manifest.Version,"Next beta activated");
   foreach(var file in new[]{"ChineseBow.rs","EuropeanWizard.rs"})Check(File.ReadAllBytes(Path.Combine(data,file)).SequenceEqual(File.ReadAllBytes(Path.Combine(next.UserDataPath,file))),"Settings unchanged "+file);
-  var originalCore=File.ReadAllText(Path.Combine(first.ApplicationPath,"TNBot.Core.dll"));
-  File.AppendAllText(Path.Combine(first.ApplicationPath,"TNBot.Core.dll"),"broken rollback");
+  var originalCore=File.ReadAllText(Path.Combine(first.ApplicationPath,"FunSro.Core.dll"));
+  File.AppendAllText(Path.Combine(first.ApplicationPath,"FunSro.Core.dll"),"broken rollback");
   try{store.Rollback();throw new Exception("accepted broken rollback");}catch(CryptographicException){Check(store.Current().Version==next.Version,"Damaged rollback target rejected before pointer commit");}
-  File.WriteAllText(Path.Combine(first.ApplicationPath,"TNBot.Core.dll"),originalCore);
+  File.WriteAllText(Path.Combine(first.ApplicationPath,"FunSro.Core.dll"),originalCore);
   store.Rollback();Check(store.VerifiedCurrent().Version==first.Version,"Rollback app and config");
   File.WriteAllText(Path.Combine(first.ApplicationPath,"Extra.dll"),"unlisted");
   try{store.VerifiedCurrent();throw new Exception("accepted unlisted");}catch(InvalidDataException){Check(true,"Extra installed DLL rejected");}
   File.Move(Path.Combine(first.ApplicationPath,"Extra.dll"),Path.Combine(output,"rejected-extra.fixture"));
-  File.AppendAllText(Path.Combine(first.ApplicationPath,"TNBot.Core.dll"),"tamper");
+  File.AppendAllText(Path.Combine(first.ApplicationPath,"FunSro.Core.dll"),"tamper");
   try{store.VerifiedCurrent();throw new Exception("accepted tamper");}catch(CryptographicException){Check(true,"Tampered installed file rejected");}
-  var languages=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data","Languages","TNBot");Directory.CreateDirectory(languages);
-  foreach(var lang in new[]{"en_US","ar_AR"}) File.Copy(Path.Combine(release,"Data","Languages","TNBot",lang+".rsl"),Path.Combine(languages,lang+".rsl"),true);
-  var app=Assembly.LoadFrom(Path.Combine(release,"TNBot.dll"));
+  var languages=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data","Languages","FunSro");Directory.CreateDirectory(languages);
+  foreach(var lang in new[]{"en_US","ar_AR"}) File.Copy(Path.Combine(release,"Data","Languages","FunSro",lang+".rsl"),Path.Combine(languages,lang+".rsl"),true);
+  var app=Assembly.LoadFrom(Path.Combine(release,"FunSro.dll"));
   using var releaseMetadata=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(release,"release.json")));
   Check(app.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion==releaseMetadata.RootElement.GetProperty("version").GetString(),"Built product informational version matches release metadata");
-  using var view=(System.Windows.Forms.Form)Activator.CreateInstance(app.GetType("TNBot.Views.Main",true));
+  using var view=(System.Windows.Forms.Form)Activator.CreateInstance(app.GetType("FunSro.Views.Main",true));
   var icon=(System.Windows.Forms.NotifyIcon)view.GetType().GetField("notifyIcon",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(view);
   foreach(var lang in new[]{"en_US","ar_AR"})
   {

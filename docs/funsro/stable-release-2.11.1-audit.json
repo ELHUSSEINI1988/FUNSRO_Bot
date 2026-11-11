@@ -27,32 +27,32 @@
   "productionUpdateLauncherIntegrated": false,
   "protectedCombatSources": [
     {
-      "file": "Library/TNBot.Core/Components/CombatEvidence.cs",
+      "file": "Library/FunSro.Core/Components/CombatEvidence.cs",
       "unchangedFromAccepted2110": true,
       "sha256Normalized": "e25985f62f480f20fc596cdf73294fc12f801b41bae68f3f03725c3cae370ff3"
     },
     {
-      "file": "Botbases/TNBot.Training/Bundle/Target/TargetBundle.cs",
+      "file": "Botbases/FunSro.Training/Bundle/Target/TargetBundle.cs",
       "unchangedFromAccepted2110": true,
       "sha256Normalized": "0a95064bbc3e78b6608632c7ef2a5ee549c8b0b0f16ac7ed3449c7c0e7452afe"
     },
     {
-      "file": "Botbases/TNBot.Training/Bundle/Attack/AttackBundle.cs",
+      "file": "Botbases/FunSro.Training/Bundle/Attack/AttackBundle.cs",
       "unchangedFromAccepted2110": true,
       "sha256Normalized": "63ecaffd59ea7d855926335c67d4eb20d645e4c0d480f5b435fdbadde9cfafdf"
     },
     {
-      "file": "Plugins/TNBot.Statistics/Stats/Calculators/Static/Kills.cs",
+      "file": "Plugins/FunSro.Statistics/Stats/Calculators/Static/Kills.cs",
       "unchangedFromAccepted2110": true,
       "sha256Normalized": "c62adeedb3f456e8d1f9e681b48a4078017bf26aae71b4c6b5725c37d8efb97b"
     },
     {
-      "file": "Plugins/TNBot.Statistics/Stats/Calculators/Static/PlayerKillsCredited.cs",
+      "file": "Plugins/FunSro.Statistics/Stats/Calculators/Static/PlayerKillsCredited.cs",
       "unchangedFromAccepted2110": true,
       "sha256Normalized": "84729bf4d0690b784266383b7e6cf365f5b8a71ab1a4e42ae2ba2db201209229"
     },
     {
-      "file": "Plugins/TNBot.Statistics/Stats/Calculators/Live/KillsPerHour.cs",
+      "file": "Plugins/FunSro.Statistics/Stats/Calculators/Live/KillsPerHour.cs",
       "unchangedFromAccepted2110": true,
       "sha256Normalized": "6ee3d3ad3abe366dff4522e73b8327bfdcc923a17b29c12e84bc1ff941d9ecd4"
     }
@@ -64,13 +64,13 @@
     "textFilesScanned": 1130,
     "privateDataFindings": 0,
     "literalAssignmentCandidateFiles": [
-      "Data/Languages/TNBot.General/ar_AR.rsl",
-      "Data/Languages/TNBot.General/de_DE.rsl",
-      "Data/Languages/TNBot.General/en_US.rsl",
-      "Data/Languages/TNBot.General/es_ES.rsl",
-      "Data/Languages/TNBot.General/ru_RU.rsl",
-      "Data/Languages/TNBot.General/tr_TR.rsl",
-      "Data/Languages/TNBot.General/vn_VN.rsl"
+      "Data/Languages/FunSro.General/ar_AR.rsl",
+      "Data/Languages/FunSro.General/de_DE.rsl",
+      "Data/Languages/FunSro.General/en_US.rsl",
+      "Data/Languages/FunSro.General/es_ES.rsl",
+      "Data/Languages/FunSro.General/ru_RU.rsl",
+      "Data/Languages/FunSro.General/tr_TR.rsl",
+      "Data/Languages/FunSro.General/vn_VN.rsl"
     ],
     "literalCandidatesReviewed": "RSL localization keys for password captions, not credential assignments"
   },

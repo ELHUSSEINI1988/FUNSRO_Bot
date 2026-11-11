@@ -22,7 +22,7 @@
 
 ## دليل المخزون وقرار عدم تنفيذ Sort
 
-أضيف تسجيل اختياري للقراءة فقط في `Plugins/TNBot.Inventory/Subscriber/InventoryUpdateSubscriber.cs`، عبر `RecordValidationSnapshot` عند OnLoadCharacter وOnInventoryUpdate. يتطلب `FunSRO.Diagnostics.InventoryCharacter` مطابقًا تمامًا لاسم الشخصية القادم من الحالة الداخلية. يسجل Slot / ItemID / Count / MaxStack وحالتي Training وIsSorting؛ لا يسجل حمولات أو أسرارًا، ولا يرسل أوامر. معطل افتراضيًا لجميع المستخدمين.
+أضيف تسجيل اختياري للقراءة فقط في `Plugins/FunSro.Inventory/Subscriber/InventoryUpdateSubscriber.cs`، عبر `RecordValidationSnapshot` عند OnLoadCharacter وOnInventoryUpdate. يتطلب `FunSRO.Diagnostics.InventoryCharacter` مطابقًا تمامًا لاسم الشخصية القادم من الحالة الداخلية. يسجل Slot / ItemID / Count / MaxStack وحالتي Training وIsSorting؛ لا يسجل حمولات أو أسرارًا، ولا يرسل أوامر. معطل افتراضيًا لجميع المستخدمين.
 
 المخزون: 56 خانة مشغولة و40 فارغة. كميات الصفوف الـ56 المعروضة Runtime تطابق اللقطة المحملة من السيرفر. IsSorting=False وTraining=False.
 
@@ -57,4 +57,4 @@
 
 يلزم مخزون طبيعي يحتوي أكوامًا جزئية متعددة من ItemID نفسه لإجراء اختبار الدمج المصرح به مع مقارنة الكميات وتأكيدي السيرفر والحالة النهائية. لم يُصطنع هذا الشرط ولم يُجرَ Sort غير مفيد. لا يلزم تعديل إضافي في المحرك استنادًا إلى الحالة الحالية. قبول الدمج الحي وStable باقيان غير مثبتين.
 
-مشروعا TNBot المرجعي وFunSRO القديم والسيرفر وSQL وملفات العميل دون تعديل. baseline 2593e8e والعمل السابق محفوظان. عدادات Clientless: Gateway 24/24، Agent 14/14، Authentication 46/46 دون تغيير.
+مشروعا FunSro المرجعي وFunSRO القديم والسيرفر وSQL وملفات العميل دون تعديل. baseline 2593e8e والعمل السابق محفوظان. عدادات Clientless: Gateway 24/24، Agent 14/14، Authentication 46/46 دون تغيير.

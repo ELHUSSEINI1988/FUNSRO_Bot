@@ -24,7 +24,7 @@ Items loaded settings only on OnEnterGame, while native profile switching raises
 
 ShoppingManager previously decremented planned purchases without checking inventory progress and could retry failed merges indefinitely. ShoppingSupply uses actual post-response quantities, bounded operations and explicit failure outcomes. Existing InventoryStackSort handles merges with the existing timed MoveItem path. BuyScriptCommand requires LastRunSucceeded; finally releases busy state even on failure. Public three-argument MoveItem ABI, Automated Login, packet opcodes and combat algorithms are preserved.
 
-Files: Library/TNBot.Core/Components/{ShoppingSupply.cs,ShoppingManager.cs,PickupManager.cs,Scripting/Commands/BuyScriptCommand.cs}; Library/TNBot.Core/Objects/CharacterInventory.cs; Plugins/TNBot.Items/Views/Main.cs. Focused probe sources in tools/phase8/InstanceProbe.
+Files: Library/FunSro.Core/Components/{ShoppingSupply.cs,ShoppingManager.cs,PickupManager.cs,Scripting/Commands/BuyScriptCommand.cs}; Library/FunSro.Core/Objects/CharacterInventory.cs; Plugins/FunSro.Items/Views/Main.cs. Focused probe sources in tools/phase8/InstanceProbe.
 
 ## Offline verification
 

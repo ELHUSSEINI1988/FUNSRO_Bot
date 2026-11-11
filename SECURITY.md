@@ -72,12 +72,12 @@ Consequences you must plan for:
    of every DPAPI-based store (browsers included). The protection is against file copying and other
    users, not against malware in your own session.
 
-`TNBot.General.EnableAutomatedLogin` defaults to `False` in the shipped profile; saved credentials
+`FunSro.General.EnableAutomatedLogin` defaults to `False` in the shipped profile; saved credentials
 are only used when you enable automatic login.
 
 ### Profile files (`.rs`) are plain text
 
-`User/<profile>/<name>.rs` is a `TNBot.Key{Value}` text file. It contains the game directory, client
+`User/<profile>/<name>.rs` is a `FunSro.Key{Value}` text file. It contains the game directory, client
 type, language, botbase, training area, and general settings. It does **not** contain account
 passwords, but it does contain your local paths and the character's routine. Treat it as private:
 
@@ -156,7 +156,7 @@ suspected to be compromised, publish a new key and a new release; there is no re
 
 The cipher, archive reader and native loader are vendored under `Library/`; authorship and licences
 are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The protocol `Blowfish` type is a
-thin subclass of the single audited implementation in `TNBot.FileSystem`, so a cipher fix only has
+thin subclass of the single audited implementation in `FunSro.FileSystem`, so a cipher fix only has
 to be made in one place.
 
 ---
@@ -166,5 +166,5 @@ to be made in one place.
 - A game server that considers automation a violation of its terms of service. That is a policy
   question, not a software one; see the disclaimer in [README.md](README.md).
 - Malware already running as your Windows user.
-- A modified `TNBot.exe` or `Client.Library.dll` that you were given by a third party. Download only
+- A modified `FunSro.exe` or `Client.Library.dll` that you were given by a third party. Download only
   from a source you trust and compare the hash you were given with the file you have.

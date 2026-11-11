@@ -4,8 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Components;
 
 namespace InstanceProbe;
 
@@ -30,17 +30,17 @@ internal static class ProductUiProbe
             Directory.CreateDirectory(Path.GetDirectoryName(destination)); File.Copy(file, destination, true);
         }
         int count = 0;
-        foreach (var definition in new[] { (folder: "Plugins", type: typeof(TNBot.Core.Plugins.IPlugin), expected: 13), (folder: "Bots", type: typeof(TNBot.Core.Plugins.IBotbase), expected: 4) })
+        foreach (var definition in new[] { (folder: "Plugins", type: typeof(FunSro.Core.Plugins.IPlugin), expected: 13), (folder: "Bots", type: typeof(FunSro.Core.Plugins.IBotbase), expected: 4) })
         {
             var found = Directory.GetFiles(Path.Combine(release, "Data", definition.folder), "*.dll")
                 .SelectMany(p => Assembly.LoadFrom(p).GetTypes()).Where(t => t.IsClass && !t.IsAbstract && definition.type.IsAssignableFrom(t)).Distinct().ToArray();
             if (found.Length != definition.expected) throw new Exception("Unexpected discovery count: " + definition.folder + "=" + found.Length);
             Console.WriteLine("DISCOVERY " + definition.folder + "=" + found.Length);
         }
-        var application = Assembly.LoadFrom(Path.Combine(release, "TNBot.dll"));
-        using (var main = (Form)Activator.CreateInstance(application.GetType("TNBot.Views.Main", true)))
-        using (var splash = (Form)Activator.CreateInstance(application.GetType("TNBot.Views.SplashScreen", true), main))
-        using (var about = (Form)Activator.CreateInstance(application.GetType("TNBot.Views.AboutDialog", true), true))
+        var application = Assembly.LoadFrom(Path.Combine(release, "FunSro.dll"));
+        using (var main = (Form)Activator.CreateInstance(application.GetType("FunSro.Views.Main", true)))
+        using (var splash = (Form)Activator.CreateInstance(application.GetType("FunSro.Views.SplashScreen", true), main))
+        using (var about = (Form)Activator.CreateInstance(application.GetType("FunSro.Views.AboutDialog", true), true))
         {
             var splashImage = (PictureBox)splash.Controls.Find("pictureBox", true).Single();
             var logo = (PictureBox)about.Controls.Find("pictureBox1", true).Single();
@@ -51,7 +51,7 @@ internal static class ProductUiProbe
         foreach (float scale in new[] { 1F, 1.25F, 1.5F })
         {
             Kernel.Language = language;
-            using var main = (Form)Activator.CreateInstance(application.GetType("TNBot.Views.Main", true));
+            using var main = (Form)Activator.CreateInstance(application.GetType("FunSro.Views.Main", true));
             LanguageManager.Translate(main, language);
             var stopMethod = main.GetType().GetMethod("OnStopBot", BindingFlags.Instance | BindingFlags.NonPublic);
             stopMethod.Invoke(main, null);
@@ -67,15 +67,15 @@ internal static class ProductUiProbe
         foreach (var name in new[] { "Training", "Skills", "Statistics", "Protection" })
         {
             var folder = name == "Training" ? "Bots" : "Plugins";
-            var assembly = Assembly.LoadFrom(Path.Combine(release, "Data", folder, "TNBot." + name + ".dll"));
-            if (name == "Statistics") assembly.GetType("TNBot.Statistics.Stats.CalculatorRegistry", true).GetMethod("Initialize").Invoke(null, null);
+            var assembly = Assembly.LoadFrom(Path.Combine(release, "Data", folder, "FunSro." + name + ".dll"));
+            if (name == "Statistics") assembly.GetType("FunSro.Statistics.Stats.CalculatorRegistry", true).GetMethod("Initialize").Invoke(null, null);
             foreach (string language in new[] { "en_US", "ar_AR" })
             foreach (float scale in new[] { 1F, 1.25F, 1.5F })
             {
-                using var view = (Control)Activator.CreateInstance(assembly.GetType("TNBot." + name + ".Views.Main", true));
+                using var view = (Control)Activator.CreateInstance(assembly.GetType("FunSro." + name + ".Views.Main", true));
                 if (name == "Training")
                 {
-                    using var host = (Form)Activator.CreateInstance(application.GetType("TNBot.Views.Main", true));
+                    using var host = (Form)Activator.CreateInstance(application.GetType("FunSro.Views.Main", true));
                     var protectedLabel = view.Controls.Find("label2", true).First();
                     protectedLabel.Text = "Plugin-owned value";
                     host.Controls.Add(view);
@@ -93,7 +93,7 @@ internal static class ProductUiProbe
         foreach (var language in new[] { "en_US", "ar_AR", "unsupported_locale" })
         {
             Kernel.Language = language;
-            using var dialog = (Form)Activator.CreateInstance(application.GetType("TNBot.Views.Dialog.DonationReminderDialog", true));
+            using var dialog = (Form)Activator.CreateInstance(application.GetType("FunSro.Views.Dialog.DonationReminderDialog", true));
             dialog.GetType().GetMethod("ApplyTranslations", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(dialog, null); // Same callback used by Load; no donation action is invoked.
             var message = dialog.Controls.Find("lblMessage", true).Single().Text;
             if (string.IsNullOrWhiteSpace(message) || System.Text.RegularExpressions.Regex.IsMatch(message, "[\u1ea0-\u1ef9\u0103\u0111\u01a1\u01b0]")) throw new Exception("Modal language fallback failed");
@@ -101,13 +101,13 @@ internal static class ProductUiProbe
             count++;
         }
         Kernel.Language = "en_US";
-        var statistics = Assembly.LoadFrom(Path.Combine(release, "Data", "Plugins", "TNBot.Statistics.dll"));
-        var registry = statistics.GetType("TNBot.Statistics.Stats.CalculatorRegistry", true);
+        var statistics = Assembly.LoadFrom(Path.Combine(release, "Data", "Plugins", "FunSro.Statistics.dll"));
+        var registry = statistics.GetType("FunSro.Statistics.Stats.CalculatorRegistry", true);
         registry.GetField("_active", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, true);
-        var kills = Activator.CreateInstance(statistics.GetType("TNBot.Statistics.Stats.Calculators.Static.Kills", true), true);
-        var rate = Activator.CreateInstance(statistics.GetType("TNBot.Statistics.Stats.Calculators.Live.KillsPerHour", true), true);
+        var kills = Activator.CreateInstance(statistics.GetType("FunSro.Statistics.Stats.Calculators.Static.Kills", true), true);
+        var rate = Activator.CreateInstance(statistics.GetType("FunSro.Statistics.Stats.Calculators.Live.KillsPerHour", true), true);
         foreach (var calculator in new[] { kills, rate }) calculator.GetType().GetMethod("Initialize").Invoke(calculator, null);
-        TNBot.Core.Event.EventManager.FireEvent("OnTargetDefeated", (uint)7);
+        FunSro.Core.Event.EventManager.FireEvent("OnTargetDefeated", (uint)7);
         if ((int)kills.GetType().GetMethod("GetValue").Invoke(kills, null) != 0) throw new Exception("Disconnected counter must not display live data");
         if ((int)kills.GetType().GetField("_lastTickValue", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(kills) != 1 ||
             (int)rate.GetType().GetField("_killCount", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(rate) != 1) throw new Exception("Counters disagree");

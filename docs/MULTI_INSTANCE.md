@@ -1,6 +1,6 @@
-# NHIỀU INSTANCE / NHIỀU NHÂN VẬT — TNBot
+# NHIỀU INSTANCE / NHIỀU NHÂN VẬT — FunSro
 
-Chạy nhiều bot cùng lúc cho nhiều nhân vật: **không cần clone thư mục bot**. TNBot đã tách cấu
+Chạy nhiều bot cùng lúc cho nhiều nhân vật: **không cần clone thư mục bot**. FunSro đã tách cấu
 hình theo profile và theo nhân vật; chỉ cần cho mỗi bot một thư mục cấu hình riêng bằng
 `--instance <tên>`.
 
@@ -9,8 +9,8 @@ hình theo profile và theo nhân vật; chỉ cần cho mỗi bot một thư m�
 ## 1. TL;DR
 
 ```powershell
-TNBot.exe --instance TN_SiKuLa__3
-TNBot.exe --instance TN_SiKuLa__4
+FunSro.exe --instance TN_SiKuLa__3
+FunSro.exe --instance TN_SiKuLa__4
 ```
 
 - Mỗi instance có `Instances\<tên>\` riêng: profile, cấu hình nhân vật, `autologin.data`, log.
@@ -51,17 +51,17 @@ Trong bảng trên `<Tên>` là **tên instance** (cũng là tên profile).
 
 ```powershell
 # Bản 1 tệp hoặc bản thư mục đều dùng chung cú pháp
-.\TNBot.exe --instance TN_SiKuLa__3
-.\TNBot.exe --instance TN_SiKuLa__4
+.\FunSro.exe --instance TN_SiKuLa__3
+.\FunSro.exe --instance TN_SiKuLa__4
 
 # Kèm tự mở game client và chọn nhân vật theo tên
-.\TNBot.exe --instance TN_SiKuLa__3 --launch-client -c TN_SiKuLa__3
+.\FunSro.exe --instance TN_SiKuLa__3 --launch-client -c TN_SiKuLa__3
 ```
 
 Tạo shortcut cho từng nhân vật (chuột phải → New → Shortcut):
 
 ```
-"D:\TNBot\TNBot.exe" --instance TN_SiKuLa__3
+"D:\FunSro\FunSro.exe" --instance TN_SiKuLa__3
 ```
 
 ### Cách 2 — bản thư mục có sẵn `Launch.cmd`
@@ -71,17 +71,17 @@ Launch.cmd TN_SiKuLa__3
 Launch.cmd TN_SiKuLa__4
 ```
 
-`Launch.cmd` gọi `TNBot.exe --instance <tên>`; không truyền tên thì chạy như bản một bot.
+`Launch.cmd` gọi `FunSro.exe --instance <tên>`; không truyền tên thì chạy như bản một bot.
 
 ### Cách 3 — script khởi động tất cả
 
 ```powershell
-# Start-All.ps1 đặt cạnh TNBot.exe
+# Start-All.ps1 đặt cạnh FunSro.exe
 $root = Split-Path $MyInvocation.MyCommand.Path
 $characters = 'TN_SiKuLa__1', 'TN_SiKuLa__3', 'TN_SiKuLa__4'
 
 foreach ($name in $characters) {
-    Start-Process -FilePath (Join-Path $root 'TNBot.exe') -ArgumentList '--instance', $name
+    Start-Process -FilePath (Join-Path $root 'FunSro.exe') -ArgumentList '--instance', $name
     Start-Sleep -Seconds 3   # giãn cách để tránh tranh chấp tài nguyên lúc khởi động
 }
 ```
@@ -105,7 +105,7 @@ Khi `Instances\<tên>\` chưa tồn tại, bot tự tạo và **seed** cấu hì
 Ví dụ chuyển từ bản cũ (đang dùng `User\TN_3.rs`) sang instance:
 
 ```powershell
-.\TNBot.exe --instance TN_3 --copy-from TN_3
+.\FunSro.exe --instance TN_3 --copy-from TN_3
 ```
 
 Sau đó mọi thay đổi nằm trong `Instances\TN_3\`; `User\` cũ không còn được đọc (có thể giữ làm
@@ -129,9 +129,9 @@ backup rồi xoá).
 | Việc | Cách làm |
 |---|---|
 | Backup 1 nhân vật | Copy `Instances\<tên>\` (vài chục KB – vài MB; log nằm trong `Logs\`) |
-| Nhân bản sang nhân vật khác | `TNBot.exe --instance Mới --copy-from Cũ` |
+| Nhân bản sang nhân vật khác | `FunSro.exe --instance Mới --copy-from Cũ` |
 | Xoá 1 nhân vật | Đóng bot của nhân vật đó rồi xoá `Instances\<tên>\` |
-| Chuyển sang máy khác | Copy `TNBot.exe` + `Instances\<tên>\` (bản 1 tệp) hoặc cả `dist-portable\` |
+| Chuyển sang máy khác | Copy `FunSro.exe` + `Instances\<tên>\` (bản 1 tệp) hoặc cả `dist-portable\` |
 
 ---
 
@@ -140,7 +140,7 @@ backup rồi xoá).
 - Mỗi instance là một tiến trình .NET WinForms: ~150–300 MB RAM; mỗi game client thêm ~0,5–1 GB.
   4 nhân vật ≈ 4–6 GB RAM.
 - Proxy nội bộ của mỗi bot tự chọn cổng trống trong `33673–39999` (`Game.Start`), nên không đụng nhau.
-- Tệp tạm của loader đặt theo PID game (`%TEMP%\TNBot_<pid>.tmp`), không đụng nhau.
+- Tệp tạm của loader đặt theo PID game (`%TEMP%\FunSro_<pid>.tmp`), không đụng nhau.
 - `Data\` (plugins, botbases, languages, scripts) là **chỉ đọc** khi chạy: nhiều instance dùng chung
   an toàn.
 - Log của mỗi instance tách theo `UserPath`, không còn ghi chung một tệp.
@@ -158,8 +158,8 @@ backup rồi xoá).
 | `-c, --character <tên>` | Chọn nhân vật trước khi đăng nhập |
 | `--launch-client` / `--launch-clientless` | Chạy kèm game client / chỉ clientless |
 
-`<home>` là thư mục chứa `TNBot.exe` (và `App\`); bootstrapper truyền nó qua biến môi trường
-`TNBOT_HOME`. Nếu chạy thẳng `App\<id>\TNBot.exe`, bot tự suy ra `<home>` từ vị trí thư mục.
+`<home>` là thư mục chứa `FunSro.exe` (và `App\`); bootstrapper truyền nó qua biến môi trường
+`FUNSRO_HOME`. Nếu chạy thẳng `App\<id>\FunSro.exe`, bot tự suy ra `<home>` từ vị trí thư mục.
 
 ---
 
@@ -169,6 +169,6 @@ backup rồi xoá).
 |---|---|
 | "Thư mục cấu hình đang được một instance khác sử dụng" | Đang có bot cùng tên; đổi `--instance` hoặc đóng bot kia |
 | Hai bot cùng đăng nhập một nhân vật | Mỗi nhân vật chỉ nên một instance; log sẽ ghi chung tệp và hành vi game xung đột |
-| Hộp chọn profile vẫn hiện dù đã dùng `--instance` | Kiểm tra `Instances\<tên>\Profiles.rs` có `TNBot.ShowProfileDialog{False}`; nếu không, sửa hoặc xoá tệp để bot seed lại |
+| Hộp chọn profile vẫn hiện dù đã dùng `--instance` | Kiểm tra `Instances\<tên>\Profiles.rs` có `FunSro.ShowProfileDialog{False}`; nếu không, sửa hoặc xoá tệp để bot seed lại |
 | Đổi tên instance | Đổi tên **và** đổi tên thư mục `Instances\<cũ>` → `<mới>`, cùng tệp `<cũ>.rs` → `<mới>.rs`; hoặc tạo mới bằng `--copy-from` |
 | Quên mật khẩu auto login | `autologin.data` nằm trong `Instances\<tên>\`; xoá để nhập lại |

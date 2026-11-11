@@ -1,8 +1,8 @@
-# Build and package TNBot.
+# Build and package FunSro.
 #
 # Produces two distributions that share one code base:
 #
-#   dist\TNBot.exe        single file (~65 MB): a bootstrapper with a self-contained application
+#   dist\FunSro.exe        single file (~65 MB): a bootstrapper with a self-contained application
 #                         payload. First start extracts App\<payload-id>\ and creates
 #                         Instances\<name>\ for the per-instance configuration.
 #   dist-portable\        folder distribution: small bootstrapper + App\<payload-id>\ already
@@ -25,7 +25,7 @@
 #   -KeepWork             Keep the packaging intermediate files (publish\, app\, payload.zip).
 #
 # Output:
-#   dist\TNBot-<edition>.exe          single file distribution for the edition
+#   dist\FunSro-<edition>.exe          single file distribution for the edition
 #   dist-portable-<edition>\          folder distribution for the edition
 #
 # This script is pure ASCII: Windows PowerShell 5.1 reads BOM-less scripts as ANSI, so multi-byte
@@ -73,8 +73,8 @@ $publishDirectory = Join-Path $workDirectory "publish"
 $stagingDirectory = Join-Path $workDirectory "app"
 $payloadPath = Join-Path $workDirectory "payload.zip"
 $distDirectory = Join-Path $root "dist"
-$singleFilePath = Join-Path $distDirectory "TNBot-$editionName-$version.exe"
-$appZipPath = Join-Path $distDirectory "TNBot-$editionName-$version-app.zip"
+$singleFilePath = Join-Path $distDirectory "FunSro-$editionName-$version.exe"
+$appZipPath = Join-Path $distDirectory "FunSro-$editionName-$version-app.zip"
 $manifestPath = Join-Path $distDirectory "latest-$editionName.json"
 $portableDirectory = Join-Path $root "dist-portable-$editionName"
 
@@ -161,7 +161,7 @@ else {
         }
     }
 
-    $buildArguments += "TNBot.sln"
+    $buildArguments += "FunSro.sln"
 
     & $msbuild $buildArguments /nologo /v:m /m > $buildLog
     Assert-LastExit "solution build"
@@ -179,7 +179,7 @@ else {
 
 $buildDirectory = Join-Path $root "Build"
 
-foreach ($required in @("TNBot.exe", "TNBot.Core.dll", "SDUI.dll", "Client.Library.dll", "Data\Plugins")) {
+foreach ($required in @("FunSro.exe", "FunSro.Core.dll", "SDUI.dll", "Client.Library.dll", "Data\Plugins")) {
     if (-not (Test-Path (Join-Path $buildDirectory $required))) {
         throw "Build\ is missing '$required'. Build again (remove -SkipBuild)."
     }
@@ -187,7 +187,7 @@ foreach ($required in @("TNBot.exe", "TNBot.Core.dll", "SDUI.dll", "Client.Libra
 
 # The plugin and botbase DLLs are copied from Build\, so it has to be the requested edition.
 # The Item Mall type name only exists in the Full build (the Lite build compiles it out).
-$coreBinary = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $buildDirectory "TNBot.Core.dll")))
+$coreBinary = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $buildDirectory "FunSro.Core.dll")))
 $coreHasMall = $coreBinary.Contains("VipRepairMall")
 
 if ($Edition -eq "Lite" -and $coreHasMall) {
@@ -236,22 +236,22 @@ $publishArguments = @(
 
 $publishLog = Join-Path $workDirectory "publish.log"
 
-& $msbuild "Application\TNBot\TNBot.csproj" $publishArguments > $publishLog
-Assert-LastExit "publishing TNBot"
+& $msbuild "Application\FunSro\FunSro.csproj" $publishArguments > $publishLog
+Assert-LastExit "publishing FunSro"
 
 # The updater is a separate executable; publish it with the same runtime so the payload stays
 # runnable on a machine without a .NET installation.
-$updaterProject = "Application\TNBot.Updater\TNBot.Updater.csproj"
+$updaterProject = "Application\FunSro.Updater\FunSro.Updater.csproj"
 if (Test-Path $updaterProject) {
     & $msbuild $updaterProject $publishArguments > (Join-Path $workDirectory "publish-updater.log")
     if ($LASTEXITCODE -ne 0) {
-        Write-Warning "TNBot.Updater could not be published; the copy from Build\ is used instead."
-        Copy-Item (Join-Path $buildDirectory "TNBot.Updater.*") $publishDirectory -Force -ErrorAction SilentlyContinue
+        Write-Warning "FunSro.Updater could not be published; the copy from Build\ is used instead."
+        Copy-Item (Join-Path $buildDirectory "FunSro.Updater.*") $publishDirectory -Force -ErrorAction SilentlyContinue
     }
 }
 
-if (-not (Test-Path (Join-Path $publishDirectory "TNBot.exe"))) {
-    throw "Publishing did not produce TNBot.exe in $publishDirectory"
+if (-not (Test-Path (Join-Path $publishDirectory "FunSro.exe"))) {
+    throw "Publishing did not produce FunSro.exe in $publishDirectory"
 }
 
 # Publishing with a RuntimeIdentifier makes MSBuild write the build output to Build\win-x86 as well.
@@ -277,7 +277,7 @@ if (Test-Path (Join-Path $buildDirectory "Data")) {
     Assert-Robocopy "copy Data"
 }
 
-# Native loader: injected into the game client, it has to be a real file next to TNBot.exe.
+# Native loader: injected into the game client, it has to be a real file next to FunSro.exe.
 Copy-Item (Join-Path $buildDirectory "Client.Library.dll") $stagingDirectory -Force
 
 # Empty directories the application expects to exist.
@@ -315,7 +315,7 @@ if (-not $NoPayload) {
 }
 else {
     # Identifier of the extracted folder for the folder distribution.
-    $payloadId = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stagingDirectory "TNBot.exe")).Hash.ToLowerInvariant().Substring(0, 8)
+    $payloadId = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stagingDirectory "FunSro.exe")).Hash.ToLowerInvariant().Substring(0, 8)
     $payloadSize = 0
     Write-Host ("    payload skipped (NoPayload), id {0}" -f $payloadId)
 }
@@ -339,7 +339,7 @@ Write-Host ("    release asset: {0:N1} MB" -f ((Get-Item -LiteralPath $appZipPat
 # ---------------------------------------------------------------------------------------------
 Write-Step "Building the bootstrapper"
 
-$bootstrapperProject = Join-Path $toolsDirectory "bootstrapper\TNBot.Bootstrapper.csproj"
+$bootstrapperProject = Join-Path $toolsDirectory "bootstrapper\FunSro.Bootstrapper.csproj"
 $bootstrapperOutput = Join-Path $workDirectory "bootstrapper"
 $portableBootstrapper = Join-Path $workDirectory "bootstrapper-portable"
 
@@ -368,10 +368,10 @@ if (-not $NoPayload) {
     & $msbuild $bootstrapperProject $singleFileArguments > (Join-Path $workDirectory "bootstrapper.log")
     Assert-LastExit "building the bootstrapper (single file)"
 
-    Copy-Item (Join-Path $bootstrapperOutput "TNBot.exe") $singleFilePath -Force
+    Copy-Item (Join-Path $bootstrapperOutput "FunSro.exe") $singleFilePath -Force
 }
 else {
-    Write-Host "    single file TNBot.exe skipped (-NoPayload)"
+    Write-Host "    single file FunSro.exe skipped (-NoPayload)"
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -391,13 +391,13 @@ Assert-Robocopy "copy app -> dist-portable"
 
 Set-Content -LiteralPath (Join-Path $portableApp ".payload") -Value $payloadId -NoNewline -Encoding ascii
 
-# Small launcher without payload; it only starts App\<id>\TNBot.exe.
+# Small launcher without payload; it only starts App\<id>\FunSro.exe.
 $portableArguments = $bootstrapperBaseArguments + @("/p:OutputPath=$portableBootstrapper")
 
 & $msbuild $bootstrapperProject $portableArguments > (Join-Path $workDirectory "bootstrapper-portable.log")
 Assert-LastExit "building the bootstrapper (folder)"
 
-Copy-Item (Join-Path $portableBootstrapper "TNBot.exe") (Join-Path $portableDirectory "TNBot.exe") -Force
+Copy-Item (Join-Path $portableBootstrapper "FunSro.exe") (Join-Path $portableDirectory "FunSro.exe") -Force
 
 New-Item -ItemType Directory -Path (Join-Path $portableDirectory "Instances") -Force | Out-Null
 
@@ -408,9 +408,9 @@ rem     Launch.cmd TN_SiKuLa__3
 rem Every instance gets its own configuration in Instances\<name>.
 setlocal
 if "%~1"=="" (
-    "%~dp0TNBot.exe"
+    "%~dp0FunSro.exe"
 ) else (
-    "%~dp0TNBot.exe" --instance %*
+    "%~dp0FunSro.exe" --instance %*
 )
 endlocal
 '@
@@ -418,19 +418,19 @@ endlocal
 Set-Content -LiteralPath (Join-Path $portableDirectory "Launch.cmd") -Value $launchScript -Encoding ascii
 
 $readme = @'
-TNBot - folder distribution
+FunSro - folder distribution
 ===========================
 
 Layout
-  TNBot.exe      bootstrapper (starts App\<id>\TNBot.exe)
+  FunSro.exe      bootstrapper (starts App\<id>\FunSro.exe)
   App\<id>\      application, replaced on update
   Instances\     one folder per character (profiles, configuration, logs, autologin)
   Launch.cmd     starts an instance by name
 
 Run
-  Double click TNBot.exe           -> uses the shared User\ directory
+  Double click FunSro.exe           -> uses the shared User\ directory
   Launch.cmd TN_SiKuLa__3          -> isolated instance "TN_SiKuLa__3"
-  TNBot.exe --instance TN3 --launch-client
+  FunSro.exe --instance TN3 --launch-client
 
 Notes
   * Nothing is written into App\; an update only replaces that folder.

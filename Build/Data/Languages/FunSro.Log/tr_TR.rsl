@@ -1,0 +1,7 @@
+DisplayName="Log"
+FunSro.Log.Main.Panel.checkNormal="Normal"
+FunSro.Log.Main.Panel.checkError="Error"
+FunSro.Log.Main.Panel.checkWarning="Warning"
+FunSro.Log.Main.Panel.checkDebug="Debug"
+FunSro.Log.Main.Panel.btnReset="Clear"
+FunSro.Log.Main.Panel.checkEnabled="Enabled"

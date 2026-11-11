@@ -4,8 +4,8 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Components;
 namespace InstanceProbe;
 internal static class OwnedShutdownProbe
 {
@@ -20,12 +20,12 @@ internal static class OwnedShutdownProbe
     public static int Run()
     {
         Kernel.OfflineMode = true;
-        TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => Console.WriteLine(message)));
+        FunSro.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => Console.WriteLine(message)));
         int checks = 0;
         void Check(bool value, string text) { if (!value) throw new Exception(text); checks++; Console.WriteLine("PASS " + text); }
         var owner = Guid.NewGuid();
         var capture = typeof(ClientRecoveryOwnership).GetMethod("Capture", BindingFlags.NonPublic | BindingFlags.Static, null, new[] { typeof(int), typeof(Guid) }, null);
-        var close = typeof(ClientManager).Assembly.GetType("TNBot.Core.Components.OwnedClientShutdown", true).GetMethod("Close", BindingFlags.NonPublic | BindingFlags.Static);
+        var close = typeof(ClientManager).Assembly.GetType("FunSro.Core.Components.OwnedClientShutdown", true).GetMethod("Close", BindingFlags.NonPublic | BindingFlags.Static);
         foreach (var mode in new[] { "graceful", "ignore", "hung" })
         {
             var start = new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false, CreateNoWindow = true };

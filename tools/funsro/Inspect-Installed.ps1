@@ -1,18 +1,29 @@
-param([string]$InstalledDirectory = 'E:\SRO\TNBot-full-2.11.0-app')
+param([string]$InstalledDirectory = $env:FUNSRO_INSPECT_DIR)
 $ErrorActionPreference = 'Stop'
+
+if ([string]::IsNullOrWhiteSpace($InstalledDirectory)) {
+    throw 'Pass -InstalledDirectory <installed app folder> or set FUNSRO_INSPECT_DIR.'
+}
+
 # Read only global configuration, extracting this explicit non-secret whitelist.
 # Never open autologin.data, account stores, or per-character configuration directories.
-$safeKeys = @('TNBot.Game.ClientType', 'TNBot.SilkroadDirectory',
-    'TNBot.SilkroadExecutable', 'TNBot.DivisionIndex', 'TNBot.GatewayIndex')
+# Keys are matched by suffix so both the current prefix and the legacy one are read.
+$safeKeySuffixes = @('Game.ClientType', 'SilkroadDirectory', 'SilkroadExecutable',
+    'DivisionIndex', 'GatewayIndex')
+
 $settings = @(
     Get-ChildItem -LiteralPath (Join-Path $InstalledDirectory 'User') -Force -Filter '*.rs' -File |
         Where-Object { $_.Name -ne 'Profiles.rs' } |
         ForEach-Object {
             foreach ($line in [IO.File]::ReadLines($_.FullName)) {
                 $separator = $line.IndexOf('{')
-                if ($separator -gt 0 -and $safeKeys -contains $line.Substring(0, $separator)) {
+                if ($separator -le 0) { continue }
+
+                $key = $line.Substring(0, $separator)
+                $parts = $key -split '\.', 2
+                if ($parts.Count -eq 2 -and $safeKeySuffixes -contains $parts[1]) {
                     [pscustomobject]@{
-                        Key = $line.Substring(0, $separator)
+                        Key = $key
                         Value = $line.Substring($separator + 1).TrimEnd('}')
                     }
                 }

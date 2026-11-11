@@ -1,1000 +1,1000 @@
 [
   {
-    "file": "Application\\TNBot\\Program.cs",
+    "file": "Application\\FunSro\\Program.cs",
     "key": "Legacy.Program.53ef202690",
     "original": "[Instance] Đã tạo thư mục cấu hình mới: ",
     "english": "[Instance] Created configuration directory: ",
     "arabic": "[Instance] أُنشئ مجلد إعدادات جديد: "
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.06f0465caf",
     "original": "{serverName}: ● Ngoại tuyến",
     "english": "{0}: ● Offline",
     "arabic": "{0}: ● غير متصل"
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.3a5a257367",
     "original": "{serverName}: ● Đang bảo trì",
     "english": "{0}: ● Maintenance",
     "arabic": "{0}: ● قيد الصيانة"
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.750520e5c0",
     "original": "{serverName}: ● Trực tuyến  |  {currentCapacity:N0}/{maxCapacity:N0}",
     "english": "{0}: ● Online / {1:N0}/{2:N0}",
     "arabic": "{0}: ● متصل / {1:N0}/{2:N0}"
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.130d39ca02",
     "original": "Cập nhật lúc {updatedAt:HH:mm:ss}",
     "english": "Updated at {0:HH:mm:ss}",
     "arabic": "آخر تحديث {0:HH:mm:ss}"
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.4ce74d912a",
     "original": "[Đổi cấu hình] Không thể đổi cấu hình vì nhân vật chưa sẵn sàng.",
     "english": "[Configuration] Character not ready; cannot switch.",
     "arabic": "[الإعدادات] الشخصية غير جاهزة؛ تعذر التبديل."
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.ee17740af8",
     "original": "[Đổi cấu hình] Không thể tải cấu hình [{configuration}]; bot vẫn dừng.",
     "english": "[Configuration] Cannot load [{0}]; Training remains stopped.",
     "arabic": "[الإعدادات] تعذر تحميل [{0}]؛ التدريب متوقف."
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.8369fd95b1",
     "original": "[Đổi cấu hình] Không thể kích hoạt chế độ của cấu hình [{configuration}]; bot vẫn dừng.",
     "english": "[Configuration] Cannot activate [{0}]; Training remains stopped.",
     "arabic": "[الإعدادات] تعذر تفعيل [{0}]؛ التدريب متوقف."
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.0665201bc6",
     "original": "[Đổi cấu hình] Đã chuyển sang cấu hình [{configuration}] và tiếp tục hoạt động.",
     "english": "[Configuration] Switched to [{0}] and resumed.",
     "arabic": "[الإعدادات] تم الانتقال إلى [{0}] واستئناف التشغيل."
   },
   {
-    "file": "Application\\TNBot\\Views\\Main.cs",
+    "file": "Application\\FunSro\\Views\\Main.cs",
     "key": "Legacy.Main.749bf695fa",
     "original": "[Đổi cấu hình] Đã tải cấu hình [{configuration}] nhưng bot không thể khởi động lại.",
     "english": "[Configuration] Loaded [{0}] but Training could not restart.",
     "arabic": "[الإعدادات] تم تحميل [{0}] لكن تعذر استئناف التدريب."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.b15d190cda",
     "original": "Danh sách lấy từ Item Mall (F10) của client đang dùng. ",
     "english": "Products come from the current client's Item Mall (F10). ",
     "arabic": "العناصر من متجر Item Mall ‏(F10) للعميل الحالي. "
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.2b2cf69f02",
     "original": "Bấm vào ô vuông hoặc tên món để chọn món cần tự mua, đặt số gói cho mỗi đợt (1-10). ",
     "english": "Select items and packages per batch (1–10). ",
     "arabic": "اختر العناصر وعدد الحزم لكل دفعة (1–10). "
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.ca4b2db11b",
     "original": "Bot chỉ mua khi món đó đã hết trong túi và bot đang chạy.",
     "english": "Purchase only when depleted and Training is running.",
     "arabic": "الشراء فقط عند نفاد العنصر وأثناء التدريب."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.86abfccfcd",
     "original": "Bật tự mua",
     "english": "Enable auto purchase",
     "arabic": "تفعيل الشراء التلقائي"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.f1a0b4c800",
     "original": "Dừng",
     "english": "Stop",
     "arabic": "إيقاف"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.51a5bf4ff0",
     "original": "Tải lại F10",
     "english": "Reload F10",
     "arabic": "إعادة تحميل F10"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.26b507287e",
     "original": "Chọn",
     "english": "Select",
     "arabic": "اختيار"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.a62825ae69",
     "original": "Tên vật phẩm",
     "english": "Item name",
     "arabic": "اسم العنصر"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.e031e170d9",
     "original": "Số gói",
     "english": "Packages",
     "arabic": "الحزم"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.3dff4a537f",
     "original": "Đánh dấu món này là vé Thượng hạng (x2HH) của server; chỉ chọn 1 món.",
     "english": "Mark as the server's premium ticket (x2HH); select one only.",
     "arabic": "تحديد تذكرة الاشتراك المميز (x2HH) للسيرفر؛ اختر واحدة فقط."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.70797456ca",
     "original": "{product.Name}: {product.BundleSize} vật phẩm mỗi gói.",
     "english": "{0}: {1} items per package.",
     "arabic": "{0}: ‏{1} عنصر لكل حزمة."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.8bc6d77503",
     "original": "Đang là vé Thượng hạng (x2HH): dùng trước, mỗi đợt chỉ mua 1 gói.",
     "english": "Premium ticket (x2HH): use first; buy one package per batch.",
     "arabic": "تذكرة مميزة (x2HH): تستخدم أولًا؛ حزمة واحدة لكل دفعة."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.e47f0bb148",
     "original": "Đã cập nhật lựa chọn Item Mall; tự mua sẽ bật lại khi bot chạy.",
     "english": "Item Mall selection updated; auto purchase resumes with Training.",
     "arabic": "تم تحديث عناصر Item Mall؛ يستأنف الشراء مع التدريب."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.45eb34e1f7",
     "original": "Đã đổi vé Thượng hạng; tự mua sẽ bật lại khi bot chạy.",
     "english": "Premium ticket changed; auto purchase resumes with Training.",
     "arabic": "تغيرت التذكرة المميزة؛ يستأنف الشراء مع التدريب."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.ba06baa5d2",
     "original": "Hãy chọn ít nhất một món cần tự mua.",
     "english": "Select at least one item for auto purchase.",
     "arabic": "اختر عنصرًا واحدًا على الأقل للشراء التلقائي."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.d86fa58c33",
     "original": "Bật tự mua các món sau?{Environment.NewLine}{Environment.NewLine}{summary}",
     "english": "Enable auto purchase for these items?{0}{1}{2}",
     "arabic": "تفعيل الشراء التلقائي لهذه العناصر؟{0}{1}{2}"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.c7912f7856",
     "original": "{Environment.NewLine}{Environment.NewLine}Bot sẽ mua khi món đã hết trong túi và bot đang chạy.",
     "english": "{0}{1}Purchase only when depleted and Training is running.",
     "arabic": "{0}{1}الشراء فقط عند نفاد العنصر وأثناء التدريب."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.56b8c4af04",
     "original": "Không bật được tự mua.{Environment.NewLine}{Environment.NewLine}{VipRepairMall.Status}",
     "english": "Cannot enable auto purchase.{0}{1}{2}",
     "arabic": "تعذر تفعيل الشراء التلقائي.{0}{1}{2}"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.2d012ee312",
     "original": "Đã dừng tự mua theo yêu cầu.",
     "english": "Auto purchase stopped by request.",
     "arabic": "تم إيقاف الشراء التلقائي حسب الطلب."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.ce91a8560e",
     "original": "Không đọc được dữ liệu Item Mall của client này; xem log [ItemMall] để biết lý do.",
     "english": "Cannot read Item Mall data; see [ItemMall] log.",
     "arabic": "تعذرت قراءة بيانات Item Mall؛ راجع السجل."
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.a276ce6360",
     "original": "Không dùng được",
     "english": "Unavailable",
     "arabic": "غير متاح"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.418786bb12",
     "original": "Không phù hợp",
     "english": "Incompatible",
     "arabic": "غير متوافق"
   },
   {
-    "file": "Plugins\\TNBot.Items\\Views\\VipMallView.cs",
+    "file": "Plugins\\FunSro.Items\\Views\\VipMallView.cs",
     "key": "Legacy.VipMallView.b4bd82ce7c",
     "original": "Đang bật",
     "english": "Enabled",
     "arabic": "مفعّل"
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.9681f8b64e",
     "original": "[Hết giờ train] Đã sang Giờ Đen; dừng bot và chuẩn bị về thành.",
     "english": "[Fatigue] Black time reached; stopping Training and preparing return.",
     "arabic": "[الإجهاد] انتهى وقت التدريب؛ الإيقاف والاستعداد للعودة."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.cb82a8d81c",
     "original": "[Hết giờ train] Nhân vật đang ở thành; bot đã dừng.",
     "english": "[Fatigue] Character in town; Training stopped.",
     "arabic": "[الإجهاد] الشخصية في المدينة؛ التدريب متوقف."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.7fb0c4ab10",
     "original": "[Hết giờ train] Đã về thành; bot đang dừng.",
     "english": "[Fatigue] Returned to town; Training stopped.",
     "arabic": "[الإجهاد] تمت العودة للمدينة؛ التدريب متوقف."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.50de3fa60a",
     "original": "[Hết giờ train] Quá thời gian chờ về thành; bot vẫn dừng tại chỗ.",
     "english": "[Fatigue] Return timed out; Training remains stopped in place.",
     "arabic": "[الإجهاد] انتهت مهلة العودة؛ التدريب متوقف في مكانه."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.19441d34c4",
     "original": "[Hết giờ train] Đã dùng phù về thành; đang chờ dịch chuyển hoàn tất.",
     "english": "[Fatigue] Return scroll used; waiting for teleport.",
     "arabic": "[الإجهاد] استُخدمت لفافة العودة؛ انتظار الانتقال."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.682cc1d687",
     "original": "[Hết giờ train] Không thể dùng phù về thành sau 3 lần thử; bot vẫn dừng tại chỗ.",
     "english": "[Fatigue] Return scroll failed after 3 attempts; Training stopped.",
     "arabic": "[الإجهاد] فشلت لفافة العودة بعد 3 محاولات؛ التدريب متوقف."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.76b8f7949e",
     "original": "[Hết giờ train] Chưa thể dùng phù về thành; sẽ thử lại ({_returnAttempts}/{MaxReturnAttempts}).",
     "english": "[Fatigue] Return unavailable; retry pending ({0}/{1}).",
     "arabic": "[الإجهاد] العودة غير متاحة؛ محاولة معلقة ({0}/{1})."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.6e2336f8e2",
     "original": "[Hết giờ train] Cấu hình chuyển đổi không còn tồn tại; bot đã dừng.",
     "english": "[Fatigue] Configuration missing; Training stopped.",
     "arabic": "[الإجهاد] الإعداد مفقود؛ التدريب متوقف."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.4a86cae1cd",
     "original": "[Hết giờ train] Cấu hình đích đang được sử dụng; bot đã dừng để tránh tiếp tục train.",
     "english": "[Fatigue] Destination configuration in use; Training stopped.",
     "arabic": "[الإجهاد] إعداد الوجهة مستخدم؛ التدريب متوقف."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.21be610d3c",
     "original": "[Hết giờ train] Đang chuyển sang cấu hình [{resolved}]...",
     "english": "[Fatigue] Switching configuration to [{0}]...",
     "arabic": "[الإجهاد] الانتقال إلى الإعداد [{0}]..."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.7fb0c4ab10",
     "original": "[Hết giờ train] Đã về thành; bot đang dừng.",
     "english": "[Fatigue] Returned to town; Training stopped.",
     "arabic": "[الإجهاد] تمت العودة للمدينة؛ التدريب متوقف."
   },
   {
-    "file": "Plugins\\TNBot.Protection\\Components\\Town\\FatigueActionHandler.cs",
+    "file": "Plugins\\FunSro.Protection\\Components\\Town\\FatigueActionHandler.cs",
     "key": "Legacy.FatigueActionHandler.f55180bf31",
     "original": "[Hết giờ train] Dịch chuyển đã hoàn tất nhưng chưa xác nhận được vị trí thành; bot vẫn dừng.",
     "english": "[Fatigue] Teleport finished; town position unconfirmed, Training stopped.",
     "arabic": "[الإجهاد] اكتمل الانتقال دون تأكيد المدينة؛ التدريب متوقف."
   },
   {
-    "file": "Botbases\\TNBot.Lure\\Components\\LoopConditionValidator.cs",
+    "file": "Botbases\\FunSro.Lure\\Components\\LoopConditionValidator.cs",
     "key": "Legacy.LoopConditionValidator.305dc08860",
     "original": "[Lure] Tạm dừng kéo quái: {rarityName} = {count}, ngưỡng ≥ {rule.Count} trong 15m quanh tâm.",
     "english": "[Lure] Paused: {0} = {1}, threshold ≥ {2} within 15m of center.",
     "arabic": "[الاستدراج] متوقف: ‏{0} = {1}، الحد ≥ {2} ضمن 15 مترًا من المركز."
   },
   {
-    "file": "Botbases\\TNBot.Lure\\Components\\LoopConditionValidator.cs",
+    "file": "Botbases\\FunSro.Lure\\Components\\LoopConditionValidator.cs",
     "key": "Legacy.LoopConditionValidator.6fc6d43e5f",
     "original": "[Lure] Số quái đã giảm; chờ ổn định 2 giây trước khi lure tiếp.",
     "english": "[Lure] Monster count fell; waiting 2 seconds before resuming.",
     "arabic": "[الاستدراج] انخفض عدد الوحوش؛ انتظار ثانيتين قبل الاستئناف."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bot\\FollowArea.cs",
+    "file": "Botbases\\FunSro.Training\\Bot\\FollowArea.cs",
     "key": "Legacy.FollowArea.7d265468d9",
     "original": "Đang chờ nhân vật được chỉ định xuất hiện gần bot...",
     "english": "Waiting for designated character nearby...",
     "arabic": "في انتظار الشخصية المحددة بالقرب..."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Buff\\BuffBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Buff\\BuffBundle.cs",
     "key": "Legacy.BuffBundle.f634ea7261",
     "original": "[Thành] Chỉ dùng buff tăng tốc di chuyển; bỏ qua buff khác trong thành.",
     "english": "[Town] Movement-speed buffs only; skipping other buffs.",
     "arabic": "[المدينة] تعزيزات سرعة الحركة فقط؛ تجاوز بقية التعزيزات."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
     "key": "Legacy.AutoRouteGraphPathfinder.31599cf75b",
     "original": "Không thể đọc dữ liệu dẫn đường dự phòng: ",
     "english": "Cannot read fallback navigation data: ",
     "arabic": "تعذرت قراءة بيانات التنقل البديلة: "
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
     "key": "Legacy.AutoRouteGraphPathfinder.b286a2ad07",
     "original": "Không có tuyến nối phù hợp trong dữ liệu dẫn đường dự phòng.",
     "english": "No suitable fallback route.",
     "arabic": "لا يوجد مسار بديل مناسب."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
     "key": "Legacy.AutoRouteGraphPathfinder.8f4e1a3ecd",
     "original": "Số nút dẫn đường không hợp lệ.",
     "english": "Invalid navigation node count.",
     "arabic": "عدد نقاط التنقل غير صالح."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
     "key": "Legacy.AutoRouteGraphPathfinder.8b74c1c8b2",
     "original": "Danh sách liên kết bị thiếu.",
     "english": "Missing navigation links.",
     "arabic": "روابط التنقل مفقودة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
     "key": "Legacy.AutoRouteGraphPathfinder.d87827af6d",
     "original": "Số liên kết của nút không hợp lệ.",
     "english": "Invalid node link count.",
     "arabic": "عدد روابط النقطة غير صالح."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
     "key": "Legacy.AutoRouteGraphPathfinder.97317b2a68",
     "original": "Chỉ số liên kết nằm ngoài graph.",
     "english": "Navigation index outside graph.",
     "arabic": "فهرس التنقل خارج المخطط."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRouteGraphPathfinder.cs",
     "key": "Legacy.AutoRouteGraphPathfinder.a2e6eb6d72",
     "original": "Dữ liệu dẫn đường có phần dư không hợp lệ.",
     "english": "Unexpected trailing navigation data.",
     "arabic": "بيانات تنقل زائدة غير متوقعة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
     "key": "Legacy.AutoRoutePathfinder.acf307c452",
     "original": "Tự tìm đường hiện chỉ hỗ trợ bản đồ ngoài trời.",
     "english": "Automatic routing supports outdoor maps only.",
     "arabic": "التنقل التلقائي يدعم الخرائط الخارجية فقط."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
     "key": "Legacy.AutoRoutePathfinder.83e963eea4",
     "original": "Điểm bắt đầu hoặc điểm luyện không nằm trên NavMesh của client.",
     "english": "Start or training position is outside client NavMesh.",
     "arabic": "موقع البداية أو التدريب خارج NavMesh للعميل."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
     "key": "Legacy.AutoRoutePathfinder.bbb8f19b93",
     "original": "Vùng tìm đường quá lớn; đã dừng để tránh làm treo bot.",
     "english": "Search area too large; stopped to avoid freezing.",
     "arabic": "منطقة البحث كبيرة جدًا؛ التوقف لتجنب التجمد."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\AutoRoutePathfinder.cs",
     "key": "Legacy.AutoRoutePathfinder.a6d7d2debf",
     "original": "Không tìm thấy lối đi hợp lệ trên NavMesh của client.",
     "english": "No valid route on client NavMesh.",
     "arabic": "لا يوجد مسار صالح على NavMesh للعميل."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.55cecdf720",
     "original": "[Về bãi] Bùa Phản Hồi không dịch chuyển trong thời gian chờ; chuyển sang lộ trình chạy bộ.",
     "english": "[Return] Reverse scroll timed out; using walking route.",
     "arabic": "[العودة] انتهت مهلة اللفافة العكسية؛ استخدام مسار المشي."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.4af857ebce",
     "original": "[Về bãi] Nhân vật đã chết; khi hồi sinh sẽ dùng Bùa Dịch Chuyển Phản Hồi để về bãi.",
     "english": "[Return] Character died; reverse scroll after resurrection.",
     "arabic": "[العودة] ماتت الشخصية؛ لفافة عكسية بعد الإحياء."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.481a274387",
     "original": "[Về bãi] Dịch chuyển thành công, tiếp tục train.",
     "english": "[Return] Teleport succeeded; resuming Training.",
     "arabic": "[العودة] نجح الانتقال؛ استئناف التدريب."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.ecfc8ba2c9",
     "original": "[Về bãi] Điểm dịch chuyển chưa tới khu vực luyện; sẽ dùng lộ trình chạy bộ.",
     "english": "[Return] Not at training area; using walking route.",
     "arabic": "[العودة] لم نصل لمنطقة التدريب؛ استخدام مسار المشي."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.66a651d2d8",
     "original": "[Về bãi] Bỏ qua toàn bộ NPC tại thành; chờ {(double)_townSkipDelay / 1000:0.0} giây trước khi dùng bùa.",
     "english": "[Return] Skipping town NPCs; wait {0:0.0} seconds before scroll.",
     "arabic": "[العودة] تجاوز شخصيات المدينة؛ انتظار {0:0.0} ثانية قبل اللفافة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.8c3bc90f94",
     "original": "Đang tải script tại thành...",
     "english": "Loading town script...",
     "arabic": "تحميل برنامج المدينة..."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.4d92dd149f",
     "original": "Không có lộ trình quay lại bãi luyện.",
     "english": "No return route to training area.",
     "arabic": "لا يوجد مسار عودة لمنطقة التدريب."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.6eed13ab6a",
     "original": "[Về bãi] Đã đến khu vực luyện, tiếp tục train.",
     "english": "[Return] Reached training area; resuming.",
     "arabic": "[العودة] تم الوصول لمنطقة التدريب؛ الاستئناف."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.a096ea96d1",
     "original": "Lộ trình đã kết thúc nhưng nhân vật chưa tới khu vực luyện.",
     "english": "Route ended before training area.",
     "arabic": "انتهى المسار قبل منطقة التدريب."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.b55cf2ecdc",
     "original": "[Về bãi] Đang tính đường từ {source} tới {destination}...",
     "english": "[Return] Calculating route from {0} to {1}...",
     "arabic": "[العودة] حساب مسار من {0} إلى {1}..."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.46051975a4",
     "original": "Tự tìm đường thất bại: ",
     "english": "Automatic routing failed: ",
     "arabic": "فشل المسار التلقائي: "
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.fd57dcf4be",
     "original": "Tự tìm đường không tạo được điểm di chuyển hợp lệ.",
     "english": "Automatic routing produced no valid waypoints.",
     "arabic": "لم ينتج المسار التلقائي نقاطًا صالحة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.7805aa3a1a",
     "original": "[Về bãi] Đã tạo lộ trình tự động gồm {route.Count} chặng; bắt đầu di chuyển.",
     "english": "[Return] Route has {0} waypoints; starting movement.",
     "arabic": "[العودة] المسار من {0} نقطة؛ بدء الحركة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.091b7e7874",
     "original": "[Về bãi] Đã đến khu vực luyện bằng lộ trình tự động, tiếp tục train.",
     "english": "[Return] Reached training area by automatic route; resuming.",
     "arabic": "[العودة] تم الوصول عبر المسار التلقائي؛ الاستئناف."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.8825550d22",
     "original": "Đã thử tự tìm đường 3 lần nhưng nhân vật chưa tới khu vực luyện.",
     "english": "Three routing attempts did not reach training area.",
     "arabic": "لم تصل ثلاث محاولات إلى منطقة التدريب."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.5abb5e3ac7",
     "original": "[Về bãi] Chưa tới bãi; sẽ tính lại đường ({_autoRouteAttempts}/{MaxAutoRouteAttempts}).",
     "english": "[Return] Not there yet; recalculating ({0}/{1}).",
     "arabic": "[العودة] لم نصل بعد؛ إعادة الحساب ({0}/{1})."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.d5261e65a5",
     "original": "[Về bãi] Đang hoàn tất buff trước khi tiếp tục di chuyển.",
     "english": "[Return] Completing buffs before moving.",
     "arabic": "[العودة] إكمال التعزيزات قبل الحركة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.3ab8b26261",
     "original": "[Về bãi] Không có Bùa Dịch Chuyển Phản Hồi trong túi; chuyển sang lộ trình chạy bộ.",
     "english": "[Return] No reverse scroll; using walking route.",
     "arabic": "[العودة] لا توجد لفافة عكسية؛ استخدام مسار المشي."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.8c7405023d",
     "original": "[Về bãi] Hệ thống Item Mall đang bận; chuyển sang lộ trình chạy bộ.",
     "english": "[Return] Item Mall busy; using walking route.",
     "arabic": "[العودة] متجر Item Mall مشغول؛ استخدام مسار المشي."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.17074aa676",
     "original": "[Về bãi] Đã dùng bùa phản hồi tới {destination}; chờ dịch chuyển.",
     "english": "[Return] Reverse scroll used to {0}; waiting.",
     "arabic": "[العودة] استُخدمت اللفافة إلى {0}؛ انتظار."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.55c9e381fb",
     "original": "[Về bãi] Không dùng được bùa tới {destination}; thử {GetReverseDestinationName(GetReverseDestination())}...",
     "english": "[Return] Cannot scroll to {0}; trying {1}...",
     "arabic": "[العودة] تعذرت اللفافة إلى {0}؛ تجربة {1}..."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.bef6b0a714",
     "original": "[Về bãi] Không thể dùng Bùa Dịch Chuyển Phản Hồi; chuyển sang lộ trình chạy bộ.",
     "english": "[Return] Cannot use reverse scroll; using walking route.",
     "arabic": "[العودة] تعذرت اللفافة العكسية؛ استخدام مسار المشي."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.01f84267fa",
     "original": "điểm dịch chuyển cuối",
     "english": "last teleport location",
     "arabic": "آخر موقع انتقال"
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.54548082a7",
     "original": "điểm chết gần nhất",
     "english": "last death location",
     "arabic": "آخر موقع موت"
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.9e4f2268a8",
     "original": "[Về bãi] Bùa Phản Hồi chưa dùng được (đang buff/đồng bộ túi); sẽ thử lại...",
     "english": "[Return] Reverse scroll waiting for buffs/inventory sync.",
     "arabic": "[العودة] اللفافة تنتظر التعزيزات أو مزامنة المخزون."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.4c6a93129c",
     "original": "[Về bãi] Đang chờ hệ thống tự mua/hồi đồ tại Item Mall; sẽ thử lại bùa phản hồi sau.",
     "english": "[Return] Waiting for Item Mall purchase/recovery before scroll.",
     "arabic": "[العودة] انتظار شراء أو استعادة عناصر Item Mall قبل اللفافة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Bundle\\Loop\\LoopBundle.cs",
+    "file": "Botbases\\FunSro.Training\\Bundle\\Loop\\LoopBundle.cs",
     "key": "Legacy.LoopBundle.bcccabaa3f",
     "original": "[Về bãi] ",
     "english": "[Return] ",
     "arabic": "[العودة] "
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnCatalog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnCatalog.cs",
     "key": "Legacy.MonsterSpawnCatalog.83e05326b8",
     "original": "[Tự tìm đường] Không đọc được danh mục spawn: ",
     "english": "[Routing] Cannot read spawn catalog: ",
     "arabic": "[التنقل] تعذرت قراءة دليل ظهور الوحوش: "
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
     "key": "Legacy.MonsterSpawnSelectionDialog.0a3a74b28a",
     "original": "Chọn bãi theo tên quái",
     "english": "Select training area by monster name",
     "arabic": "اختيار منطقة التدريب باسم الوحش"
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
     "key": "Legacy.MonsterSpawnSelectionDialog.64101ab2a1",
     "original": "Tìm theo tên hiển thị hoặc CodeName; mỗi dòng là một cụm spawn.",
     "english": "Search name or CodeName; each row is a spawn cluster.",
     "arabic": "ابحث بالاسم أو CodeName؛ كل صف يمثل مجموعة ظهور."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
     "key": "Legacy.MonsterSpawnSelectionDialog.b5116fb08f",
     "original": "Nhập tên quái...",
     "english": "Enter monster name...",
     "arabic": "أدخل اسم الوحش..."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
     "key": "Legacy.MonsterSpawnSelectionDialog.33e42e9ff3",
     "original": "Chọn bãi",
     "english": "Select area",
     "arabic": "اختيار المنطقة"
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
     "key": "Legacy.MonsterSpawnSelectionDialog.8072c2076a",
     "original": "Hủy",
     "english": "Cancel",
     "arabic": "إلغاء"
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
     "key": "Legacy.MonsterSpawnSelectionDialog.1e4cabd0b2",
     "original": "Chưa có dữ liệu spawn. Hãy xuất file monster-spawns.tsv từ DB game.",
     "english": "No spawn data. Export monster-spawns.tsv from your game database.",
     "arabic": "لا توجد بيانات ظهور؛ يلزم ملف monster-spawns.tsv من قاعدة بيانات اللعبة."
   },
   {
-    "file": "Botbases\\TNBot.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
+    "file": "Botbases\\FunSro.Training\\Views\\Dialogs\\MonsterSpawnSelectionDialog.cs",
     "key": "Legacy.MonsterSpawnSelectionDialog.6773f3ad94",
     "original": "Hãy chọn một cụm spawn.",
     "english": "Select a spawn cluster.",
     "arabic": "اختر مجموعة ظهور."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\InstanceManager.cs",
+    "file": "Library\\FunSro.Core\\Components\\InstanceManager.cs",
     "key": "Legacy.InstanceManager.7afac1057d",
     "original": "Thư mục cấu hình đang được một instance khác sử dụng:\\n",
     "english": "Configuration directory used by another instance:\\n",
     "arabic": "مجلد الإعدادات مستخدم من نسخة أخرى:\\n"
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\InstanceManager.cs",
+    "file": "Library\\FunSro.Core\\Components\\InstanceManager.cs",
     "key": "Legacy.InstanceManager.f5b7727e9d",
     "original": "\\n\\nHãy dùng một tên --instance khác, hoặc đóng instance đang chạy trước.",
     "english": "\\n\\nUse another --instance name or close the other instance.",
     "arabic": "\\n\\nاستخدم اسم --instance آخر أو أغلق النسخة الأخرى."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\InstanceManager.cs",
+    "file": "Library\\FunSro.Core\\Components\\InstanceManager.cs",
     "key": "Legacy.InstanceManager.7c463b1ae1",
     "original": "Không ghi được thư mục cấu hình:\\n",
     "english": "Cannot write configuration directory:\\n",
     "arabic": "تعذرت الكتابة في مجلد الإعدادات:\\n"
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\InstanceManager.cs",
+    "file": "Library\\FunSro.Core\\Components\\InstanceManager.cs",
     "key": "Legacy.InstanceManager.5783e1c1f5",
     "original": "\\n\\nHãy chọn thư mục khác bằng --user-dir.",
     "english": "\\n\\nChoose another directory using --user-dir.",
     "arabic": "\\n\\nاختر مجلدًا آخر باستخدام --user-dir."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\InstanceManager.cs",
+    "file": "Library\\FunSro.Core\\Components\\InstanceManager.cs",
     "key": "Legacy.InstanceManager.320c247ce7",
     "original": "Tên instance tối đa {MaxInstanceNameLength} ký tự: {name}",
     "english": "Instance name exceeds {0} characters: {1}",
     "arabic": "اسم النسخة يتجاوز {0} حرفًا: {1}"
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\InstanceManager.cs",
+    "file": "Library\\FunSro.Core\\Components\\InstanceManager.cs",
     "key": "Legacy.InstanceManager.4e7d15472e",
     "original": "Tên instance không hợp lệ: {name}",
     "english": "Invalid instance name: {0}",
     "arabic": "اسم النسخة غير صالح: {0}"
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\InstanceManager.cs",
+    "file": "Library\\FunSro.Core\\Components\\InstanceManager.cs",
     "key": "Legacy.InstanceManager.d0278f2c7e",
     "original": "Tên instance 'Profiles' được dành riêng cho tệp cấu hình.",
     "english": "The instance name 'Profiles' is reserved.",
     "arabic": "اسم النسخة 'Profiles' محجوز."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.0498a09046",
     "original": "Chưa bật tự mua.",
     "english": "Auto purchase disabled.",
     "arabic": "الشراء التلقائي معطّل."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.b7a0f6e709",
     "original": "Chưa xác nhận chuyển đồ từ pet. Không mua F10 để tránh giao dịch chồng nhau.",
     "english": "Pet transfer unconfirmed; F10 purchase blocked to avoid overlapping transactions.",
     "arabic": "نقل المرافق غير مؤكد؛ الشراء محظور لتجنب تداخل المعاملات."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.b6db740958",
     "original": "Không đọc được dữ liệu Item Mall của client này: ",
     "english": "Cannot read client Item Mall data: ",
     "arabic": "تعذرت قراءة بيانات Item Mall: "
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.0159cdaaf7",
     "original": "[ItemMall] Bỏ qua {good.RefPackageItemCodeName}: quá nhiều shop/tab.",
     "english": "[ItemMall] Skipping {0}: too many shops/tabs.",
     "arabic": "[ItemMall] تجاوز {0}: متاجر أو تبويبات كثيرة."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.17805ba13e",
     "original": "[ItemMall] Bỏ qua {good.RefPackageItemCodeName}: client không có package.",
     "english": "[ItemMall] Skipping {0}: package absent from client.",
     "arabic": "[ItemMall] تجاوز {0}: الحزمة مفقودة من العميل."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.57da455fa0",
     "original": "[ItemMall] Bỏ qua {good.RefPackageItemCodeName}: ",
     "english": "[ItemMall] Skipping {0}: ",
     "arabic": "[ItemMall] تجاوز {0}: "
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.5bdecec793",
     "original": "client không có vật phẩm {package.RefItemCodeName}.",
     "english": "client lacks item {0}.",
     "arabic": "العنصر {0} مفقود من العميل."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.640ae7afcb",
     "original": "Gói {product.PackageCode} có số lượng không hợp lệ ({package.Data}).",
     "english": "Package {0} has invalid quantity ({1}).",
     "arabic": "الحزمة {0} ذات كمية غير صالحة ({1})."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.8e147bbd6e",
     "original": "Đã bỏ đánh dấu vé Thượng hạng.",
     "english": "Premium ticket selection cleared.",
     "arabic": "أُلغي اختيار التذكرة المميزة."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.1b64e5f3e7",
     "original": "Đã đặt {product.Name} làm vé Thượng hạng (x2HH).",
     "english": "Set {0} as premium ticket (x2HH).",
     "arabic": "تعيين {0} كتذكرة مميزة (x2HH)."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.82e49d2f14",
     "original": "Không thể mua {product.Name}: kiểm tra dữ liệu, cấp độ và chủng tộc.",
     "english": "Cannot purchase {0}: check data, level and race.",
     "arabic": "تعذر شراء {0}: تحقق من البيانات والمستوى والعرق."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.7e62e10800",
     "original": "Đã bật; mua các món được chọn khi hết và bot đang chạy.",
     "english": "Enabled; purchase depleted items while Training runs.",
     "arabic": "مفعّل؛ شراء العناصر النافدة أثناء التدريب."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.b2f49b5eea",
     "original": "Đã dừng tự mua vì Bạn đang mua Item Mall thủ công.",
     "english": "Auto purchase stopped for manual Item Mall purchase.",
     "arabic": "توقف الشراء التلقائي لوجود شراء يدوي."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.b3aeadd711",
     "original": "Giao dịch bị từ chối hoặc chưa rõ kết quả. Kiểm tra số dư và túi đồ.",
     "english": "Transaction rejected or unknown. Check balance and inventory.",
     "arabic": "رُفضت المعاملة أو نتيجتها مجهولة؛ تحقق من الرصيد والمخزون."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.e21b005b42",
     "original": "Phản hồi mua khác định dạng đã xác minh hoặc ô nhận đang có đồ.",
     "english": "Unexpected purchase response or occupied destination slot.",
     "arabic": "استجابة شراء غير متوقعة أو خانة الاستلام مشغولة."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.0b407427c1",
     "original": "Đã nhận 1 gói {name}; còn {_remainingPackages} gói trong đợt này.",
     "english": "Received one package of {0}; {1} remain in this batch.",
     "arabic": "استُلمت حزمة من {0}؛ تبقى {1} في الدفعة."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.d3cc7a9823",
     "original": "Đã nhận giao dịch cuối: {name}. Tự mua đã dừng.",
     "english": "Final transaction received: {0}. Auto purchase stopped.",
     "arabic": "استُلمت آخر معاملة: {0}؛ توقف الشراء التلقائي."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.59cb649d3f",
     "original": "Item Mall: đã nhận 1 gói {name}.",
     "english": "Item Mall: received one package of {0}.",
     "arabic": "Item Mall: استُلمت حزمة من {0}."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.ed02a019aa",
     "original": " Đã dừng mua; Bạn cần đăng nhập lại để đồng bộ túi đồ.",
     "english": " Purchase stopped; log in again to synchronize inventory.",
     "arabic": " توقف الشراء؛ يلزم الدخول مجددًا لمزامنة المخزون."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.ed585dff4f",
     "original": "Đã đổi phiên. Tự mua các món đã chọn khi Start Bot.",
     "english": "Session changed; selected items purchased when Training starts.",
     "arabic": "تغيرت الجلسة؛ شراء العناصر المحددة عند بدء التدريب."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.bea48f1228",
     "original": "[ItemMall] Kiểm tra/giao dịch lỗi: {ex.GetType().Name}; ",
     "english": "[ItemMall] Transaction/check error: {0}; ",
     "arabic": "[ItemMall] خطأ معاملة أو تحقق: {0}؛ "
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.b6abe372c1",
     "original": "Túi đồ đang cập nhật hoặc chưa đọc được. Chưa gửi mua; sẽ kiểm tra lại.",
     "english": "Inventory updating or unreadable. No purchase sent; waiting.",
     "arabic": "المخزون قيد التحديث أو غير مقروء؛ لم يُرسل شراء، انتظار."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.df0e686147",
     "original": "Chưa xác định kết quả giao dịch đã gửi.",
     "english": "Sent transaction result unknown.",
     "arabic": "نتيجة المعاملة المرسلة مجهولة."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.51b23443d0",
     "original": "Đã xác nhận buff Thượng hạng. Không mua/dùng thêm vé x2HH.",
     "english": "Premium buff confirmed; no extra x2HH tickets will be bought/used.",
     "arabic": "تم تأكيد التعزيز المميز؛ لن تُشترى أو تستخدم تذاكر x2HH إضافية."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.c061b51c74",
     "original": "Chưa xác nhận buff x2HH. Đã khóa mua/dùng vé để tránh lặp; ",
     "english": "x2HH buff unconfirmed; ticket purchase/use locked; ",
     "arabic": "تعزيز x2HH غير مؤكد؛ قفل شراء التذكرة واستخدامها؛ "
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.60386cd8e1",
     "original": "kiểm tra vé và đăng nhập lại.",
     "english": "check ticket and log in again.",
     "arabic": "تحقق من التذكرة وأعد الدخول."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.6af3f3501b",
     "original": "Chưa xác nhận được giao dịch đúng hạn.",
     "english": "Transaction not confirmed before timeout.",
     "arabic": "لم تؤكد المعاملة قبل انتهاء المهلة."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.bad5ea155c",
     "original": "Vật phẩm không còn phù hợp nhân vật. Đã dừng mua.",
     "english": "Item incompatible with character; purchase stopped.",
     "arabic": "العنصر غير متوافق مع الشخصية؛ توقف الشراء."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.84739037a7",
     "original": "Không đủ ô túi trống cho số gói đã chọn. Đã dừng tự mua.",
     "english": "Insufficient free inventory slots; auto purchase stopped.",
     "arabic": "خانات المخزون الفارغة لا تكفي؛ توقف الشراء التلقائي."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.cfb8237889",
     "original": "Đang dùng vé x2HH; chờ buff Thượng hạng.",
     "english": "Using x2HH ticket; waiting for premium buff.",
     "arabic": "استخدام تذكرة x2HH؛ انتظار التعزيز المميز."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.71dfc1b3a3",
     "original": "Đang chờ mua 1 gói {product.Name}…",
     "english": "Waiting to purchase one package of {0}…",
     "arabic": "انتظار شراء حزمة من {0}…"
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.a965f13e09",
     "original": "Item Mall: gửi mua 1 gói {product.Name}.",
     "english": "Item Mall: requesting one package of {0}.",
     "arabic": "Item Mall: طلب شراء حزمة من {0}."
   },
   {
-    "file": "Library\\TNBot.Core\\Components\\VipRepairMall.cs",
+    "file": "Library\\FunSro.Core\\Components\\VipRepairMall.cs",
     "key": "Legacy.VipRepairMall.ca16b6be07",
     "original": "Tên (Nỏ – Châu Âu)",
     "english": "Bolts (European crossbow)",
     "arabic": "سهام النشاب الأوروبي"
   },
   {
-    "file": "Library\\TNBot.Core\\Config\\GlobalConfig.cs",
+    "file": "Library\\FunSro.Core\\Config\\GlobalConfig.cs",
     "key": "Legacy.GlobalConfig.022700770a",
     "original": "Không thể tự động lưu cấu hình chung: ",
     "english": "Cannot save global configuration automatically: ",
     "arabic": "تعذر حفظ الإعدادات العامة تلقائيًا: "
   },
   {
-    "file": "Library\\TNBot.Core\\Config\\PlayerConfig.cs",
+    "file": "Library\\FunSro.Core\\Config\\PlayerConfig.cs",
     "key": "Legacy.PlayerConfig.9948213eb7",
     "original": "Không thể đọc cấu hình đã chọn; sử dụng cấu hình mặc định.",
     "english": "Cannot read selected configuration; using default.",
     "arabic": "تعذرت قراءة الإعداد المحدد؛ استخدام الافتراضي."
   },
   {
-    "file": "Library\\TNBot.Core\\Config\\PlayerConfig.cs",
+    "file": "Library\\FunSro.Core\\Config\\PlayerConfig.cs",
     "key": "Legacy.PlayerConfig.9eeca763bc",
     "original": "Không thể đọc danh sách cấu hình nhân vật: ",
     "english": "Cannot read character configuration list: ",
     "arabic": "تعذرت قراءة قائمة إعدادات الشخصية: "
   },
   {
-    "file": "Library\\TNBot.Core\\Config\\PlayerConfig.cs",
+    "file": "Library\\FunSro.Core\\Config\\PlayerConfig.cs",
     "key": "Legacy.PlayerConfig.0b13b764ab",
     "original": "Không thể tạo cấu hình nhân vật [",
     "english": "Cannot create character configuration [",
     "arabic": "تعذر إنشاء إعداد الشخصية ["
   },
   {
-    "file": "Library\\TNBot.Core\\Config\\PlayerConfig.cs",
+    "file": "Library\\FunSro.Core\\Config\\PlayerConfig.cs",
     "key": "Legacy.PlayerConfig.8eba1bacf4",
     "original": "Đã tải cấu hình nhân vật [",
     "english": "Loaded character configuration [",
     "arabic": "تم تحميل إعداد الشخصية ["
   },
   {
-    "file": "Library\\TNBot.Core\\Config\\PlayerConfig.cs",
+    "file": "Library\\FunSro.Core\\Config\\PlayerConfig.cs",
     "key": "Legacy.PlayerConfig.bda8523a6f",
     "original": "Không thể tải cấu hình nhân vật [",
     "english": "Cannot load character configuration [",
     "arabic": "تعذر تحميل إعداد الشخصية ["
   },
   {
-    "file": "Library\\TNBot.Core\\Config\\PlayerConfig.cs",
+    "file": "Library\\FunSro.Core\\Config\\PlayerConfig.cs",
     "key": "Legacy.PlayerConfig.5d49789d35",
     "original": "Không thể tự động lưu cấu hình nhân vật: ",
     "english": "Cannot save character configuration automatically: ",
     "arabic": "تعذر حفظ إعداد الشخصية تلقائيًا: "
   },
   {
-    "file": "Library\\TNBot.Core\\Network\\Hooks\\Agent\\Inventory\\MallPurchaseHook.cs",
+    "file": "Library\\FunSro.Core\\Network\\Hooks\\Agent\\Inventory\\MallPurchaseHook.cs",
     "key": "Legacy.MallPurchaseHook.ad8ce75b1b",
     "original": "Item Mall: hãy chờ giao dịch tự mua kết thúc trước khi mua thủ công.",
     "english": "Item Mall: wait for auto purchase before buying manually.",

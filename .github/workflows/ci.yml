@@ -34,13 +34,13 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-
 
-      # The test project is not part of TNBot.sln: it ships nothing and TNBot.Core is 32-bit, so the
+      # The test project is not part of FunSro.sln: it ships nothing and FunSro.Core is 32-bit, so the
       # test host must be x86 too.
       - name: Run the unit tests
         shell: pwsh
         run: |
           dotnet --info
-          dotnet test tests\TNBot.Tests\TNBot.Tests.csproj -a x86 --nologo
+          dotnet test tests\FunSro.Tests\FunSro.Tests.csproj -a x86 --nologo
 
   build-and-test:
     name: Build ${{ matrix.edition }} and run the tests

@@ -10,9 +10,9 @@ server đang dùng.
 
 | Thành phần | Vị trí | Vai trò |
 |---|---|---|
-| `VipRepairMall` | `Library/TNBot.Core/Components/VipRepairMall.cs` | Đọc catalog F10, chọn món, gửi mua, verify phản hồi, dùng vé x2HH, tự dừng khi mất đồng bộ |
-| `VipMallView` | `Plugins/TNBot.Items/Views/VipMallView.cs` | Tab **Item Mall** trong plugin Items: lọc theo tab, tìm kiếm, chọn món, số gói, đánh dấu vé x2HH |
-| Tab đăng ký | `Plugins/TNBot.Items/Views/Main.cs` (`InitializeVipMallTab`) | Thêm tab "Item Mall" (dựng bằng code, không sửa Designer) |
+| `VipRepairMall` | `Library/FunSro.Core/Components/VipRepairMall.cs` | Đọc catalog F10, chọn món, gửi mua, verify phản hồi, dùng vé x2HH, tự dừng khi mất đồng bộ |
+| `VipMallView` | `Plugins/FunSro.Items/Views/VipMallView.cs` | Tab **Item Mall** trong plugin Items: lọc theo tab, tìm kiếm, chọn món, số gói, đánh dấu vé x2HH |
+| Tab đăng ký | `Plugins/FunSro.Items/Views/Main.cs` (`InitializeVipMallTab`) | Thêm tab "Item Mall" (dựng bằng code, không sửa Designer) |
 | Hook/Handler | `Network/Hooks/.../BuyItemHook.cs`, `Inventory/MallPurchaseHook.cs`, `Network/Handler/Agent/MallPurchaseResponse.cs`, `InventoryOperationResponse.cs` | Chặn mua thủ công khi đang tự mua; viết lại phản hồi mua thành pick-up |
 | Sử dụng khác | `LoopBundle` (bùa phản hồi), `Ability` (chuyển đồ pet), `Player.GetCurrentAmmunitionType` | Tránh xung đột túi đồ |
 
@@ -62,7 +62,7 @@ Kết quả trên client test (`E:\Sro Lac Viet 30.08`, client type `Vietnam`, `
 
 Mã vé khác nhau theo server (`ITEM_MALL_PREMIUM_GOLDTIME`, `..._GLOBAL_GOLDTIME_PLUS`,
 `ITEM_MALL_GOLD_TIME_SERVICE_TICKET_4W`, …) nên **không hardcode**. Người dùng đánh dấu 1 món trong
-tab Item Mall (cột **Vé x2HH**); bot lưu `TNBot.Items.VipMall.PremiumPackage` và:
+tab Item Mall (cột **Vé x2HH**); bot lưu `FunSro.Items.VipMall.PremiumPackage` và:
 
 - mỗi đợt chỉ mua **1 gói** cho món đó;
 - dùng vé trước khi mua (packet `0x704C`), sau đó chờ buff `SKILL_MALL_PRE_APRU_4W_01` / skill id `5412`
@@ -129,13 +129,13 @@ Lưu trong `User/<profile>/<nhân vật>.rs`:
 
 | Key | Kiểu | Ý nghĩa |
 |---|---|---|
-| `TNBot.Items.VipMall.<PackageCode>.Selected` | bool | Món được chọn để tự mua (khóa theo **package code** của F10) |
-| `TNBot.Items.VipMall.<PackageCode>.Packages` | int 1–10 | Số gói mỗi đợt |
-| `TNBot.Items.VipMall.PremiumPackage` | string | Package code của vé Thượng hạng do người dùng đánh dấu |
-| `TNBot.Items.VipMall.PremiumUnconfirmed` | bool | Đang chờ xác nhận đã dùng vé x2HH |
-| `TNBot.Items.VipMall.PremiumPurchaseUnconfirmed` | bool | Đang chờ xác nhận đã mua vé x2HH |
+| `FunSro.Items.VipMall.<PackageCode>.Selected` | bool | Món được chọn để tự mua (khóa theo **package code** của F10) |
+| `FunSro.Items.VipMall.<PackageCode>.Packages` | int 1–10 | Số gói mỗi đợt |
+| `FunSro.Items.VipMall.PremiumPackage` | string | Package code của vé Thượng hạng do người dùng đánh dấu |
+| `FunSro.Items.VipMall.PremiumUnconfirmed` | bool | Đang chờ xác nhận đã dùng vé x2HH |
+| `FunSro.Items.VipMall.PremiumPurchaseUnconfirmed` | bool | Đang chờ xác nhận đã mua vé x2HH |
 
-**Migration:** bản cũ lưu lựa chọn theo item code (`TNBot.Items.VipMall.ITEM_MALL_*.Selected`).
+**Migration:** bản cũ lưu lựa chọn theo item code (`FunSro.Items.VipMall.ITEM_MALL_*.Selected`).
 `IsSelected`/`GetSelectedPackages` đọc key mới trước, nếu chưa có thì đọc key cũ → lựa chọn cũ vẫn
 được giữ; lần đổi tiếp theo sẽ ghi key mới.
 
@@ -189,11 +189,11 @@ Tab **Item Mall** nằm trong plugin **Items**:
 | Build `build.ps1 -Configuration Release -DoNotStart` | ✅ **0 error / 0 warning** |
 | Catalog trên Lac Viet (`E:\Sro Lac Viet 30.08`) | ✅ **75 món, 0 unavailable**, 10 nhóm tab |
 | `PurchasePayload` mẫu | ✅ đúng layout `24, groupId, shop, tab, slot, "PACKAGE_…", 1, 0, id` |
-| Khởi động bot (Debug tắt) | ✅ cửa sổ `TNBot`, không lỗi |
+| Khởi động bot (Debug tắt) | ✅ cửa sổ `FunSro`, không lỗi |
 | Mở F10 trong game, mua thật | ⏳ **người dùng kiểm tra** |
 
 Ghi chú: bản Release tắt log mức Debug (`Kernel.Debug`); muốn xem log chi tiết `[ItemMall]` thì bật
-`TNBot.DebugEnvironment{true}` trong profile.
+`FunSro.DebugEnvironment{true}` trong profile.
 
 ---
 

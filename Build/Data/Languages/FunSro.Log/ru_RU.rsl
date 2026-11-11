@@ -1,0 +1,7 @@
+DisplayName="Журнал"
+FunSro.Log.Main.Panel.checkNormal="Общий"
+FunSro.Log.Main.Panel.checkError="Ошибка"
+FunSro.Log.Main.Panel.checkWarning="Варнинг"
+FunSro.Log.Main.Panel.checkDebug="Дебаг"
+FunSro.Log.Main.Panel.btnReset="Очистить"
+FunSro.Log.Main.Panel.checkEnabled="Включить"

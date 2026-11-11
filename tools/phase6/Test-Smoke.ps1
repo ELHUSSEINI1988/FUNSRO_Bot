@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Phase 6 runtime smoke test: starts TNBot without launching the game client.
+    Phase 6 runtime smoke test: starts FunSro without launching the game client.
 
 .DESCRIPTION
-    Copies TNBot\Build to a temp folder and pre-configures a profile pointing at a real
+    Copies FunSro\Build to a temp folder and pre-configures a profile pointing at a real
     Silkroad installation (only media/data pk2 files are read; sro_client.exe is NOT started).
 
     Verifies:
-      * the main window "TNBot" appears,
+      * the main window "FunSro" appears,
       * the splash screen loads botbases and the reference data from media.pk2,
       * User\Logs is written and contains no error entries,
       * the updater stays silent with the default "source": "off",
@@ -44,7 +44,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $buildDirectory = Join-Path $root 'Build'
-$workDirectory = Join-Path $env:TEMP 'TNBot-phase6-smoke'
+$workDirectory = Join-Path $env:TEMP 'FunSro-phase6-smoke'
 
 $script:failures = New-Object System.Collections.Generic.List[string]
 $process = $null
@@ -84,9 +84,9 @@ function Get-BotWindows([int]$processId)
     )
 }
 
-if (-not (Test-Path -LiteralPath (Join-Path $buildDirectory 'TNBot.exe')))
+if (-not (Test-Path -LiteralPath (Join-Path $buildDirectory 'FunSro.exe')))
 {
-    throw "TNBot.exe not found in $buildDirectory"
+    throw "FunSro.exe not found in $buildDirectory"
 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $GameDirectory 'media.pk2')))
@@ -97,7 +97,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $GameDirectory 'media.pk2')))
 # A bot left over from an earlier run would keep the temporary User directory locked. The new
 # process would only show the "configuration directory is in use" message box and never reach its
 # main window, which looks like a start-up hang.
-Get-Process TNBot -ErrorAction SilentlyContinue |
+Get-Process FunSro -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($workDirectory, [StringComparison]::OrdinalIgnoreCase) } |
     Stop-Process -Force
 
@@ -114,13 +114,13 @@ try
     Copy-Item -Path (Join-Path $buildDirectory '*') -Destination $workDirectory -Recurse -Force
 
     $profile = @(
-        "TNBot.SilkroadDirectory{$GameDirectory}"
-        'TNBot.SilkroadExecutable{sro_client.exe}'
-        "TNBot.Game.ClientType{$ClientType}"
-        'TNBot.Language{en_US}'
+        "FunSro.SilkroadDirectory{$GameDirectory}"
+        'FunSro.SilkroadExecutable{sro_client.exe}'
+        "FunSro.Game.ClientType{$ClientType}"
+        'FunSro.Language{en_US}'
         # Release builds hide the debug log level; enable it so the assertions below can also
         # verify the debug-level start-up entries (botbases, Item Mall view).
-        'TNBot.DebugEnvironment{true}'
+        'FunSro.DebugEnvironment{true}'
     ) -join "`r`n"
 
     [IO.File]::WriteAllText((Join-Path $workDirectory 'User\Default.rs'), $profile)
@@ -129,9 +129,9 @@ try
     # Select that profile explicitly: the copy contains the developer's Profiles.rs, which may point
     # at a profile whose client directory does not exist on this machine.
     $profilesConfig = @(
-        'TNBot.Profiles{Default}'
-        'TNBot.SelectedProfile{Default}'
-        'TNBot.ShowProfileDialog{False}'
+        'FunSro.Profiles{Default}'
+        'FunSro.SelectedProfile{Default}'
+        'FunSro.ShowProfileDialog{False}'
     ) -join "`r`n"
 
     [IO.File]::WriteAllText((Join-Path $workDirectory 'User\Profiles.rs'), $profilesConfig)
@@ -143,10 +143,10 @@ try
         -Value '{"feedUrl":"","checkOnStartup":false,"skippedVersion":""}' -Encoding ascii
 
     Step 'Preparing update leftovers for the housekeeping check'
-    $staleTemp = Join-Path $env:TEMP 'TNBot-update-smoke-stale'
-    $freshTemp = Join-Path $env:TEMP 'TNBot-update-smoke-fresh'
-    $staleBackup = Join-Path $workDirectory '.tnbot-update-backup-smoke-stale'
-    $freshBackup = Join-Path $workDirectory '.tnbot-update-backup-smoke-fresh'
+    $staleTemp = Join-Path $env:TEMP 'FunSro-update-smoke-stale'
+    $freshTemp = Join-Path $env:TEMP 'FunSro-update-smoke-fresh'
+    $staleBackup = Join-Path $workDirectory '.funsro-update-backup-smoke-stale'
+    $freshBackup = Join-Path $workDirectory '.funsro-update-backup-smoke-fresh'
 
     foreach ($directory in @($staleTemp, $freshTemp, $staleBackup, $freshBackup))
     {
@@ -158,9 +158,9 @@ try
     (Get-Item -LiteralPath $staleBackup).LastWriteTime = (Get-Date).AddDays(-8)
     Assert (Test-Path -LiteralPath $staleTemp) 'stale update leftover prepared'
 
-    Step 'Starting TNBot.exe'
+    Step 'Starting FunSro.exe'
     $startTime = Get-Date
-    $process = Start-Process -FilePath (Join-Path $workDirectory 'TNBot.exe') -WorkingDirectory $workDirectory -PassThru
+    $process = Start-Process -FilePath (Join-Path $workDirectory 'FunSro.exe') -WorkingDirectory $workDirectory -PassThru
 
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     $mainWindowFound = $false
@@ -179,11 +179,11 @@ try
         {
             $windowName = $window.Current.Name
 
-            if ($windowName -eq 'TNBot')
+            if ($windowName -eq 'FunSro')
             {
                 $mainWindowFound = $true
             }
-            elseif ($windowName -and $windowName -ne 'TNBot update' -and -not $unexpectedWindows.Contains($windowName))
+            elseif ($windowName -and $windowName -ne 'FunSro update' -and -not $unexpectedWindows.Contains($windowName))
             {
                 $unexpectedWindows.Add($windowName)
             }
@@ -195,16 +195,16 @@ try
         }
     }
 
-    Assert (-not $process.HasExited) 'TNBot is still running'
-    Assert $mainWindowFound "main window 'TNBot' appeared"
+    Assert (-not $process.HasExited) 'FunSro is still running'
+    Assert $mainWindowFound "main window 'FunSro' appeared"
     Assert (-not ($unexpectedWindows -contains 'Open')) 'no first-run sro_client.exe file dialog'
-    Assert (-not ($unexpectedWindows -contains 'TNBot update')) 'no update prompt with the default updater settings'
+    Assert (-not ($unexpectedWindows -contains 'FunSro update')) 'no update prompt with the default updater settings'
 
     Step 'Verifying update housekeeping'
-    Assert (-not (Test-Path -LiteralPath $staleTemp)) 'stale %TEMP%\TNBot-update-* removed at startup'
-    Assert (Test-Path -LiteralPath $freshTemp) 'fresh %TEMP%\TNBot-update-* kept'
-    Assert (-not (Test-Path -LiteralPath $staleBackup)) 'stale .tnbot-update-backup-* removed at startup'
-    Assert (Test-Path -LiteralPath $freshBackup) 'fresh .tnbot-update-backup-* kept'
+    Assert (-not (Test-Path -LiteralPath $staleTemp)) 'stale %TEMP%\FunSro-update-* removed at startup'
+    Assert (Test-Path -LiteralPath $freshTemp) 'fresh %TEMP%\FunSro-update-* kept'
+    Assert (-not (Test-Path -LiteralPath $staleBackup)) 'stale .funsro-update-backup-* removed at startup'
+    Assert (Test-Path -LiteralPath $freshBackup) 'fresh .funsro-update-backup-* kept'
 
     if ($unexpectedWindows.Count -gt 0)
     {
@@ -236,7 +236,7 @@ try
     }
 
     Assert ($null -ne $logFile) 'log file created under User\Logs'
-    Assert ($logText -match 'Loaded IBotbase \[TNBot\.Training\]') 'Training botbase loaded'
+    Assert ($logText -match 'Loaded IBotbase \[FunSro\.Training\]') 'Training botbase loaded'
     Assert ($logText -match 'Loaded all game data in \d+ms') 'reference data loaded from media.pk2'
 
     if ($Edition -eq 'Full') {
@@ -264,7 +264,7 @@ try
     }
 
     Assert $closed 'WM_CLOSE accepted'
-    Assert $exited 'TNBot exited after the window was closed'
+    Assert $exited 'FunSro exited after the window was closed'
 }
 catch
 {

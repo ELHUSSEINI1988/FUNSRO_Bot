@@ -4,9 +4,9 @@ Product: 0.1.0-beta.3 / engine 2.11.1.2. **Not live accepted; no Stable claim.**
 
 ## Route evidence and live boundary
 
-Read DEVELOPMENT_CHECKPOINT and preserved all working-tree changes. Searched all .rbs files in this fork, private validation profiles, and the reference E:\SRO\TNBot-full-2.11.0-app read-only. No recorded Town→Grassland route found. The original town25000.rbs contains NPC/service movements inside town, not a gate-to-camp route. Its end is sector168,97 offset987,1335 (world6434.7,1093.5). The only non-town script found in this fork is artifacts/AutomaticLoop/recorded-camp-route.rbs, two NavMesh-generated points beginning from the field at6374.9,636.7; despite its filename, it is NOT a recorded town exit. Do not concatenate these with invented bridging points or present generated points as live recordings.
+Read DEVELOPMENT_CHECKPOINT and preserved all working-tree changes. Searched all .rbs files in this fork, private validation profiles, and the reference E:\SRO\FunSro-full-2.11.0-app read-only. No recorded Town→Grassland route found. The original town25000.rbs contains NPC/service movements inside town, not a gate-to-camp route. Its end is sector168,97 offset987,1335 (world6434.7,1093.5). The only non-town script found in this fork is artifacts/AutomaticLoop/recorded-camp-route.rbs, two NavMesh-generated points beginning from the field at6374.9,636.7; despite its filename, it is NOT a recorded town exit. Do not concatenate these with invented bridging points or present generated points as live recordings.
 
-The private active ExpBase_LoopValidation has an empty TNBot.Walkback.File. Therefore no live Walk run, Return, Reverse, new login, new services cycle or movement command was initiated for this task. Executed live waypoints=0; duration/start/end of a walking trial=N/A. Reverse consumption caused by this task=0; no new authoritative inventory snapshot was requested, so current stack quantity is not independently revalidated. Previous recorded quantity1 belongs to the earlier accepted Reverse cycle.
+The private active ExpBase_LoopValidation has an empty FunSro.Walkback.File. Therefore no live Walk run, Return, Reverse, new login, new services cycle or movement command was initiated for this task. Executed live waypoints=0; duration/start/end of a walking trial=N/A. Reverse consumption caused by this task=0; no new authoritative inventory snapshot was requested, so current stack quantity is not independently revalidated. Previous recorded quantity1 belongs to the earlier accepted Reverse cycle.
 
 Read-only UI check after source work: own bot1512/client10276 retained, ExpBase Ready, START BOT displayed, HP5984/5984 and MP1911/1911. Map then showed6362.1,628.0; old configured area6374.9,636.7. This changed position is not evidence of a route run by the agent. Separate bot8284/client28620 received no input or process action. Running app still uses prior AutomaticLoop candidate; updated binaries were NOT deployed over it.
 
@@ -25,13 +25,13 @@ If this server does not emit an applicable source/stop position for a step, stri
 
 ## Files
 
-- Botbases/TNBot.Training/Views/Main.cs: InitializeReturnOptions, LoadSettings, ApplySettings, OnLoadCharacter.
-- Botbases/TNBot.Training/Bundle/Loop/LoopBundle.cs: CheckForWalkbackScript, RunAutoRoute, WalkAreaReached, PrepareAutoRouteMovement.
-- Botbases/TNBot.Training/Bootstrap.cs: suppressed-route Tick guard.
-- Library/TNBot.Core/Components/{WalkRoutePlan.cs,WaypointProgress.cs,ScriptManager.cs}.
-- Library/TNBot.Core/Components/Scripting/Commands/MoveScriptCommand.cs.
+- Botbases/FunSro.Training/Views/Main.cs: InitializeReturnOptions, LoadSettings, ApplySettings, OnLoadCharacter.
+- Botbases/FunSro.Training/Bundle/Loop/LoopBundle.cs: CheckForWalkbackScript, RunAutoRoute, WalkAreaReached, PrepareAutoRouteMovement.
+- Botbases/FunSro.Training/Bootstrap.cs: suppressed-route Tick guard.
+- Library/FunSro.Core/Components/{WalkRoutePlan.cs,WaypointProgress.cs,ScriptManager.cs}.
+- Library/FunSro.Core/Components/Scripting/Commands/MoveScriptCommand.cs.
 - Existing EntityUpdatePositionResponse, EntitySourcePositionUpdate, EntityUpdateMovementResponse decoders: record own-position evidence only.
-- Build/Data/Languages/TNBot.Training/{en_US.rsl,ar_AR.rsl}.
+- Build/Data/Languages/FunSro.Training/{en_US.rsl,ar_AR.rsl}.
 - tools/phase8/InstanceProbe/{WalkProbe.cs,Program.cs}.
 
 No .Designer.cs/.csproj/.sln changes. Automated Login/Recovery, Inventory Sort, Return/Reverse packet implementations and combat engines not rewritten.

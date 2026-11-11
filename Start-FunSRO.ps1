@@ -1,7 +1,7 @@
 param([switch]$Online, [string]$Instance = 'Default', [string]$Character)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$exe = Join-Path $root 'Build\TNBot.exe'
+$exe = Join-Path $root 'Build\FunSro.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw 'Build the independent FunSRO fork first.' }
 if ($Instance -notmatch '^[A-Za-z0-9_-]{1,64}$') { throw 'Invalid instance name.' }
 if ($Character -match '["\r\n]') { throw 'Invalid character name.' }

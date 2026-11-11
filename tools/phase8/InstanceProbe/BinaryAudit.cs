@@ -39,8 +39,8 @@ internal static class BinaryAudit
     {
         if (args.Length != 3) throw new ArgumentException("audit <installed-root> <our-build-root> <report-path>");
         var reports = new List<object>();
-        foreach (var relative in new[] { "TNBot.dll", "TNBot.Core.dll", "TNBot.FileSystem.dll", "TNBot.NavMeshApi.dll",
-            "Data/Bots/TNBot.Training.dll", "Data/Plugins/TNBot.General.dll", "Data/Plugins/TNBot.Skills.dll", "Data/Plugins/TNBot.Protection.dll", "Data/Plugins/TNBot.Inventory.dll" })
+        foreach (var relative in new[] { "FunSro.dll", "FunSro.Core.dll", "FunSro.FileSystem.dll", "FunSro.NavMeshApi.dll",
+            "Data/Bots/FunSro.Training.dll", "Data/Plugins/FunSro.General.dll", "Data/Plugins/FunSro.Skills.dll", "Data/Plugins/FunSro.Protection.dll", "Data/Plugins/FunSro.Inventory.dll" })
         {
             var installedPath = Path.Combine(args[0], relative);
             var builtPath = Path.Combine(args[1], relative);

@@ -56,11 +56,11 @@ arabic_values = {
 for folder in sorted((root/'Build/Data/Languages').iterdir()):
     if not folder.is_dir() or not (folder/'en_US.rsl').exists(): continue
     en, ar = parse(folder/'en_US.rsl'), parse(folder/'ar_AR.rsl')
-    if folder.name=='TNBot.Training':
+    if folder.name=='FunSro.Training':
         def normalize(pack):
             out={}
             for k,v in pack.items():
-                k=k.replace('TNBot.Default.','TNBot.Training.')
+                k=k.replace('FunSro.Default.','FunSro.Training.')
                 if k.rsplit('.',1)[-1] in aliases: k=k.rsplit('.',1)[0]+'.'+aliases[k.rsplit('.',1)[-1]]
                 out[k]=v
             return out
@@ -70,37 +70,37 @@ for folder in sorted((root/'Build/Data/Languages').iterdir()):
         en[key]=extra_en.get(short, short)
     for key in en.keys()-ar.keys():
         short=key.rsplit('.',1)[-1]
-        if folder.name=='TNBot.Training': ar[key]=training_ar.get(short,en[key])
+        if folder.name=='FunSro.Training': ar[key]=training_ar.get(short,en[key])
         else: ar[key]=translations.get(key,translations.get(short,en[key]))
-    if folder.name=='TNBot.Training':
+    if folder.name=='FunSro.Training':
         for k in ar:
             short=k.rsplit('.',1)[-1]
             if short in training_ar: ar[k]=training_ar[short]
         for short,text in extra_en.items():
-            key='TNBot.Training.Main.GroupBox.'+short
-            if short in ('groupBoxAdvanced',): key='TNBot.Training.Main.'+short
+            key='FunSro.Training.Main.GroupBox.'+short
+            if short in ('groupBoxAdvanced',): key='FunSro.Training.Main.'+short
             en[key]=text; ar[key]=training_ar[short]
         en['LoadingTownScript']='Loading town route [{0}]…'; ar['LoadingTownScript']='جارٍ تحميل مسار المدينة [{0}]…'
         en['LoadingWalkScript']='Loading training route [{0}]…'; ar['LoadingWalkScript']='جارٍ تحميل مسار التدريب [{0}]…'
         ar['ConfigureTrainingAreaBeforeStartBot']='حدّد منطقة التدريب قبل بدء البوت.'
-    if folder.name=='TNBot':
+    if folder.name=='FunSro':
         en['DefaultConfiguration']='Default'; ar['DefaultConfiguration']='الافتراضي'
         en['ProfileCaption']='Profile: {0}'; ar['ProfileCaption']='الملف: {0}'
-        en['TNBot.Main.Panel.btnStartStop']='START BOT'; ar['TNBot.Main.Panel.btnStartStop']='بدء التدريب'
-        en['TNBot.Main.botsToolStripMenuItem']='Bot modes'; ar['TNBot.Main.botsToolStripMenuItem']='أنماط البوت'
+        en['FunSro.Main.Panel.btnStartStop']='START BOT'; ar['FunSro.Main.Panel.btnStartStop']='بدء التدريب'
+        en['FunSro.Main.botsToolStripMenuItem']='Bot modes'; ar['FunSro.Main.botsToolStripMenuItem']='أنماط البوت'
         for key,english,arabic in [('StatusStopped','Bot stopped','التدريب متوقف'),('StatusAttacking','Attacking','هجوم'),('StatusBuffing','Buffing','تعزيز')]: en[key]=english; ar[key]=arabic
-        en['TNBot.ExitDialog.labelInfo']='Exit FunSRO Bot?\\nThis will disconnect the character from the game server.'
-        ar['TNBot.ExitDialog.labelInfo']='هل تريد إغلاق FunSRO Bot؟\\nسيؤدي ذلك إلى فصل الشخصية عن خادم اللعبة.'
+        en['FunSro.ExitDialog.labelInfo']='Exit FunSRO Bot?\\nThis will disconnect the character from the game server.'
+        ar['FunSro.ExitDialog.labelInfo']='هل تريد إغلاق FunSRO Bot؟\\nسيؤدي ذلك إلى فصل الشخصية عن خادم اللعبة.'
         en['ClientTypeInputDialogContent']='Select the game client type for FunSRO Bot.'
         en['PleaseEnterGame']='Enter the game first.'
         ar.update({'StartBot':'بدء التدريب','StopBot':'إيقاف التدريب','LabelPlayerName':'خارج اللعبة','LabelEntityName':'لا يوجد هدف محدد',
-            'StopingBot':'جارٍ إيقاف البوت [{0}]','TNBot.Main.themeToolStripMenuItem':'المظهر','TNBot.Main.aboutToolStripMenuItem':'حول',
-            'TNBot.Main.coloredToolStripMenuItem':'اختيار لون','NotifyPleaseSelectProperBotBase':'اختر محرك بوت صالحًا ثم حاول مجددًا.',
+            'StopingBot':'جارٍ إيقاف البوت [{0}]','FunSro.Main.themeToolStripMenuItem':'المظهر','FunSro.Main.aboutToolStripMenuItem':'حول',
+            'FunSro.Main.coloredToolStripMenuItem':'اختيار لون','NotifyPleaseSelectProperBotBase':'اختر محرك بوت صالحًا ثم حاول مجددًا.',
             'NotifyPlayerWasNull':'يجب دخول الشخصية إلى اللعبة قبل تشغيل البوت.','Ready':'جاهز','Disconnected':'غير متصل'})
         ar.update({'OpenFileDialogTitle':'اختر ملف تشغيل عميل اللعبة للمتابعة.','ClientTypeInputDialogTitle':'نوع عميل اللعبة',
             'ClientTypeInputDialogContent':'اختر نوع عميل اللعبة المناسب لـFunSRO Bot.','SelectSroDirWarn':'اختر مجلدًا صالحًا لعميل اللعبة.',
             'ClientTypeNotSelected':'لم يُحدّد نوع العميل؛ استُخدم الإعداد الافتراضي.','PleaseEnterGame':'ادخل إلى اللعبة أولًا.'})
-    if folder.name=='TNBot.General':
+    if folder.name=='FunSro.General':
         extras={
           'gbxSoundNotification':('Sound notifications','التنبيهات الصوتية'), 'groupBox5':('Server queue','قائمة انتظار الخادم'),
           'btnSoundSettingSetup':('Sound settings…','إعدادات الصوت…'), 'checkEnableQueueLogs':('Log queue updates','تسجيل حالة الانتظار'),
@@ -113,7 +113,7 @@ for folder in sorted((root/'Build/Data/Languages').iterdir()):
           'checkHideClient':('Hide client automatically','إخفاء العميل تلقائيًا'),
           'radioAutoSelectFirst':('Select first character','اختيار الشخصية الأولى'), 'radioAutoSelectHigher':('Select highest level','اختيار أعلى مستوى')}
         for short,(english,arabic) in extras.items():
-            parent='TNBot.General.Main.' if short in ('gbxSoundNotification','groupBox5') else 'TNBot.General.Main.GroupBox.'
+            parent='FunSro.General.Main.' if short in ('gbxSoundNotification','groupBox5') else 'FunSro.General.Main.GroupBox.'
             if short.startswith(('lbl','checkWait','checkEnableLogin','checkChar','checkHide','radio')): parent+='Panel.'
             en[parent+short]=english; ar[parent+short]=arabic
         en['TooManyAttempts']='This account has been temporarily blocked due to too many login attempts.'
@@ -125,28 +125,28 @@ for folder in sorted((root/'Build/Data/Languages').iterdir()):
             'label7':'الشخصية:','label4':'الحساب:','groupBox3':'إعدادات العميل','label1':'ملف تشغيل عميل اللعبة:',
             'label2':'عند تعطل العميل، يستمر البوت متصلًا دون نافذة اللعبة.','label8':'إخفاء البوت في منطقة الإشعارات عند تصغير النافذة.'}
         for k in ar:
-            if k.startswith('TNBot.General.Main.') and k.rsplit('.',1)[-1] in general_short: ar[k]=general_short[k.rsplit('.',1)[-1]]
+            if k.startswith('FunSro.General.Main.') and k.rsplit('.',1)[-1] in general_short: ar[k]=general_short[k.rsplit('.',1)[-1]]
         for k in ar: ar[k]=ar[k].replace('الكلينت','العميل').replace('كلينت','عميل').replace('إسم ','اسم ')
-    if folder.name=='TNBot.Statistics':
+    if folder.name=='FunSro.Statistics':
         for k in en:
             if k.endswith('.Kills') or k=='Calculators.Kills.Label': en[k]='Targets defeated'; ar[k]='الأهداف المهزومة'
             if k.endswith('.KillsPerHour') or k=='Calculators.KillsPerHour.Label': en[k]='Targets defeated / hour'; ar[k]='الأهداف المهزومة / ساعة'
         en['Calculators.PlayerKillsCredited.Label']='Player kills credited';ar['Calculators.PlayerKillsCredited.Label']='قتلات منسوبة للشخصية'
-    if folder.name=='TNBot.Protection':
+    if folder.name=='FunSro.Protection':
         for suffix,english,arabic in [
           ('groupFatigueAction','When training time ends','عند انتهاء وقت التدريب'),
           ('GroupBox.checkStopOnFatigueBlack','Stop and return to town','إيقاف البوت والعودة للمدينة'),
           ('GroupBox.checkSwitchConfigurationOnFatigueBlack','Switch configuration','تبديل الإعداد'),
           ('GroupBox.checkStopBotOnReturnToTown','Stop after returning to town','التوقف عند الوصول إلى المدينة')]:
-            en['TNBot.Protection.Main.'+suffix]=english; ar['TNBot.Protection.Main.'+suffix]=arabic
+            en['FunSro.Protection.Main.'+suffix]=english; ar['FunSro.Protection.Main.'+suffix]=arabic
         for short,arabic in {'checkUseUniversalPills':'استخدام حبوب إزالة التأثيرات *','checkUseVigorMP':'استخدام جرعات الطاقة عند انخفاض MP',
           'checkUseVigorHP':'استخدام جرعات الطاقة عند انخفاض HP','checkUseAbnormalStatePotion':'جرعات إزالة الحالة السلبية *',
-          'checkReviveAttackPet':'إحياء المرافق القتالي'}.items(): ar['TNBot.Protection.Main.GroupBox.'+short]=arabic
-    if folder.name=='TNBot.Map':
+          'checkReviveAttackPet':'إحياء المرافق القتالي'}.items(): ar['FunSro.Protection.Main.GroupBox.'+short]=arabic
+    if folder.name=='FunSro.Map':
         en['NotConnected']='Character is not connected'; ar['NotConnected']='الشخصية غير متصلة'
     for pack in (en,ar):
         for k in pack:
-            if k not in ('Copyright','Authors'): pack[k]=pack[k].replace('exit TNBot','exit FunSRO Bot').replace('for TNBot','for FunSRO Bot')
+            if k not in ('Copyright','Authors'): pack[k]=pack[k].replace('exit FunSro','exit FunSRO Bot').replace('for FunSro','for FunSRO Bot')
     for k in ar:
         ar[k]=arabic_values.get(ar[k],ar[k])
         for old,new in [('إختيار','اختيار'),('ايقاف','إيقاف'),('اذا ','إذا '),('اولا','أولًا'),('ثوانى','ثوانٍ'),('الحرف','الشخصية'),('كلاينت','عميل')]: ar[k]=ar[k].replace(old,new)

@@ -1,22 +1,22 @@
 [
   {
-    "Key": "TNBot.DivisionIndex",
+    "Key": "FunSro.DivisionIndex",
     "Value": "0"
   },
   {
-    "Key": "TNBot.Game.ClientType",
+    "Key": "FunSro.Game.ClientType",
     "Value": "Rigid"
   },
   {
-    "Key": "TNBot.GatewayIndex",
+    "Key": "FunSro.GatewayIndex",
     "Value": "0"
   },
   {
-    "Key": "TNBot.SilkroadDirectory",
+    "Key": "FunSro.SilkroadDirectory",
     "Value": "E:\\SRO\\ISRO_R_PROJECT\\03_Client"
   },
   {
-    "Key": "TNBot.SilkroadExecutable",
+    "Key": "FunSro.SilkroadExecutable",
     "Value": "SRO_Client.exe"
   }
 ]

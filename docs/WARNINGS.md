@@ -1,4 +1,4 @@
-# WARNINGS — TNBot
+# WARNINGS — FunSro
 
 Tình trạng warning của toàn solution sau Phase 7, cách kiểm tra và kế hoạch xử lý phần còn lại.
 
@@ -19,8 +19,8 @@ Tình trạng warning của toàn solution sau Phase 7, cách kiểm tra và k�
 | Project | Số warning | Loại | Nguồn |
 |---|---:|---|---|
 | `SDUI` | 113 | CS8618/8625/8603/8600/8602/8601/8604/8622/8605 | code UI gốc (upstream) |
-| `TNBot.NavMeshApi` | 103 | như trên | code navmesh gốc (upstream) |
-| `TNBot.FileSystem` | 4 | CS8618/8603 | code pk2 gốc (upstream) |
+| `FunSro.NavMeshApi` | 103 | như trên | code navmesh gốc (upstream) |
+| `FunSro.FileSystem` | 4 | CS8618/8603 | code pk2 gốc (upstream) |
 | Còn lại (19 project) | **0** | — | — |
 
 ### Phân bố theo mã
@@ -64,7 +64,7 @@ người dùng xác nhận — chỉ xoá khai báo field, không đổi layout.
 
 ## 3. Vì sao 220 warning còn lại được để sang Phase 8
 
-- Toàn bộ nằm trong **code gốc upstream** (`SDUI`, `TNBot.NavMeshApi`, `TNBot.FileSystem`) —
+- Toàn bộ nằm trong **code gốc upstream** (`SDUI`, `FunSro.NavMeshApi`, `FunSro.FileSystem`) —
   các project bật `<Nullable>enable</Nullable>` nhưng code viết trước khi có nullable.
 - Không ảnh hưởng build/runtime; rủi ro sửa cao hơn nhiều so với giá trị (phần lớn là `?.`,
   `= null!`, annotation nullability ở UI control).
@@ -73,7 +73,7 @@ người dùng xác nhận — chỉ xoá khai báo field, không đổi layout.
 ### Kế hoạch đề xuất cho Phase 8
 
 1. Làm theo **từng file**, bắt đầu từ file ít warning:
-   - `TNBot.FileSystem` (4) → `PackReader` dùng `= null!` cho field khởi tạo trong `Read`,
+   - `FunSro.FileSystem` (4) → `PackReader` dùng `= null!` cho field khởi tạo trong `Read`,
      `Blowfish` trả `null` được khai báo `byte[]?`.
    - `NavMeshApi` (103): chủ yếu `NavMeshTerrain.cs`, `NavMeshManager.cs`, `NavMeshObj.cs`;
      thêm `?`/`!`/guard theo flow, không đổi thuật toán.
@@ -88,7 +88,7 @@ người dùng xác nhận — chỉ xoá khai báo field, không đổi layout.
 ## 4. Cách kiểm tra
 
 ```powershell
-cd "E:\DeepSeek\Sro Bot\TNBot"
+cd "E:\DeepSeek\Sro Bot\FunSro"
 
 # Build lại toàn bộ và lấy số warning chính xác (phải dùng -Rebuild,
 # build incremental sẽ báo 0 warning vì không compile lại)
@@ -105,7 +105,7 @@ Get-ChildItem tools\build-logs\Debug\*.log
 
 ## 5. Ghi chú
 
-- `TNBot.exe` (app chính): **0 warning** từ Phase 6.
-- `TNBot.Core`: **0 warning** sau khi `VipRepairMall` được viết lại.
+- `FunSro.exe` (app chính): **0 warning** từ Phase 6.
+- `FunSro.Core`: **0 warning** sau khi `VipRepairMall` được viết lại.
 - Warning nullable **không** xuất hiện trong 19 project còn lại vì các project đó
   `<Nullable>disable</Nullable>`.

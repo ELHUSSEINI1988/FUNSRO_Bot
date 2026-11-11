@@ -5,11 +5,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text.Json;
-using TNBot.Core;
-using TNBot.Core.Objects;
-using TNBot.NavMeshApi;
-using TNBot.NavMeshApi.Mathematics;
-using TNBot.NavMeshApi.Extensions;
+using FunSro.Core;
+using FunSro.Core.Objects;
+using FunSro.NavMeshApi;
+using FunSro.NavMeshApi.Mathematics;
+using FunSro.NavMeshApi.Extensions;
 
 namespace InstanceProbe;
 internal static class NavigationLinkProbe
@@ -24,10 +24,10 @@ internal static class NavigationLinkProbe
    Game.DataPk2.TryGetFile($@"navmesh\nv_{id:X4}.nvm",out var file);using var stream=file.OpenRead().GetStream();
    hashes.Add(new{id,sha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)),cells=mesh.Cells.Count});
   }
-  var pathfinder=assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+  var pathfinder=assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
   var start=new Position(-9993,-3264.5f);start.TryGetNavMeshTransform(out var original);
-  var reachable=new HashSet<TNBot.NavMeshApi.Cells.NavMeshCell>{original.Cell};var pending=new Queue<TNBot.NavMeshApi.Cells.NavMeshCell>();pending.Enqueue(original.Cell);
-  while(pending.Count>0){var cell=pending.Dequeue();foreach(var edge in cell.Edges){if(edge is not TNBot.NavMeshApi.Edges.NavMeshEdgeInternal||edge.IsBlockedFrom(cell))continue;var next=edge.GetRemoteCell(cell);if(next!=null&&next.NavMesh==original.NavMesh&&reachable.Add(next))pending.Enqueue(next);}}
+  var reachable=new HashSet<FunSro.NavMeshApi.Cells.NavMeshCell>{original.Cell};var pending=new Queue<FunSro.NavMeshApi.Cells.NavMeshCell>();pending.Enqueue(original.Cell);
+  while(pending.Count>0){var cell=pending.Dequeue();foreach(var edge in cell.Edges){if(edge is not FunSro.NavMeshApi.Edges.NavMeshEdgeInternal||edge.IsBlockedFrom(cell))continue;var next=edge.GetRemoteCell(cell);if(next!=null&&next.NavMesh==original.NavMesh&&reachable.Add(next))pending.Enqueue(next);}}
   var portals=new List<object>();int crossings=0;
   foreach(var portal in (IEnumerable)topology[(ushort)19026])
   {
@@ -59,7 +59,7 @@ internal static class NavigationLinkProbe
   if(args.Length>4&&args[4]=="minimap-freeze")
   {
    int freezeChecks=0;void FreezeCheck(bool ok,string label){if(!ok)throw new InvalidOperationException(label);freezeChecks++;Console.WriteLine("PASS "+label);}
-   TNBot.Core.Objects.Spawn.SpawnedEntity Actor(){var e=new TNBot.Core.Objects.Spawn.SpawnedEntity();e.Movement.Source=new Position(-8688,-802);e.State.RunSpeed=100;e.State.WalkSpeed=100;return e;}
+   FunSro.Core.Objects.Spawn.SpawnedEntity Actor(){var e=new FunSro.Core.Objects.Spawn.SpawnedEntity();e.Movement.Source=new Position(-8688,-802);e.State.RunSpeed=100;e.State.WalkSpeed=100;return e;}
    var start=new Position(-8688,-802);var target=new Position(-8668,-802);
    var normal=Actor();normal.Move(target);normal.Update(500);
    FreezeCheck(normal.Movement.Moving&&normal.Position.DistanceTo(start)>1&&normal.Position.DistanceTo(target)>1,"Normal model tick interpolates with no client observation");
@@ -96,7 +96,7 @@ internal static class NavigationLinkProbe
     var p=new Position(start.X+dx,start.Y+dy){ZOffset=start.ZOffset};bool ok=p.TryGetNavMeshTransform(out var tr);
     bool clear=ok&&(p.DistanceTo(start)<.01||NavMeshManager.Raycast(new(tr),new(st),NavMeshRaycastType.Move,out _));
     rays.Add(new{dx,dy,ok,clear,cell=tr?.Cell?.ToString(),instance=tr?.Instance?.ToString(),height=tr?.Offset.Y});}
-   var portalPlanner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll")).GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var portalPlanner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    object[] local={start,new Position(-9525,-1122),null,null,true,10f};bool localOk=(bool)portalPlanner.GetMethod("TryBuildLocal",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,local);
    object nominalExit=null;object[] protectedCall={start,new Position(-9525,-1122),1.5f,.5f,start.Region.Id,default(System.Threading.CancellationToken),null,null,null};
    bool protectedOk=(bool)portalPlanner.GetMethod("TryBuildObservedPrefix",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,protectedCall);
@@ -112,7 +112,7 @@ internal static class NavigationLinkProbe
 
   if(args.Length>4&&args[4]=="uncertainty-validate")
   {
-   var uncertainPlanner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll")).GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var uncertainPlanner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    var areaMethod=uncertainPlanner.GetMethod("CheckObservedEnvelope",BindingFlags.Static|BindingFlags.NonPublic);
    var prefixMethod=uncertainPlanner.GetMethod("TryBuildObservedPrefix",BindingFlags.Static|BindingFlags.NonPublic);
    int uncertaintyChecks=0; void UncertaintyCheck(bool ok,string name){if(!ok)throw new InvalidOperationException(name);uncertaintyChecks++;Console.WriteLine("PASS "+name);}
@@ -143,7 +143,7 @@ internal static class NavigationLinkProbe
 
   if(args.Length>4&&args[4]=="uncertainty-inspect")
   {
-   var planner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll")).GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var planner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    Position ResolveObserved(Position p){object[] r={p,"ObservedStartGeometry",null,null};if(!(bool)planner.GetMethod("TryResolveEndpoint",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,r))throw new Exception((string)r[3]);return (Position)r[2];}
    var evidence=new List<object>();
    foreach(float hint in new[]{0f,-432.3827f})
@@ -168,8 +168,8 @@ internal static class NavigationLinkProbe
     if(args.Length>4&&args[4]=="adaptive-recovery")
     {
      int adaptiveChecks=0;void AdaptiveCheck(bool ok,string name){if(!ok)throw new Exception(name);adaptiveChecks++;Console.WriteLine("PASS "+name);}
-     var adaptiveAssembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll"));
-     var planner=adaptiveAssembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+     var adaptiveAssembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll"));
+     var planner=adaptiveAssembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
      var trustedStart=new Position(-8642.2f,-743.5f){ZOffset=-432.6435f};var goal=new Position(-8690,-820){ZOffset=-432.39645f};
      trustedStart.TryGetNavMeshTransform(out var a);goal.TryGetNavMeshTransform(out var b);
      AdaptiveCheck(!NavMeshManager.Raycast(new(a),new(b),NavMeshRaycastType.Move,out var hit)&&hit?.Instance?.NavMeshObj.Name=="Bagh_City_Rgate01","Native collision at trusted-trustedStart fixture, not missing telemetry inference");
@@ -207,7 +207,7 @@ internal static class NavigationLinkProbe
    InteractionCheck(Math.Abs(gate.GetApproachPosition().DistanceTo(physicalGate.Value)-25)<.01&&gate.GetPosition().ZOffset==863,"Approach uses object position while arrival remains unchanged");
    var kark=Game.ReferenceManager.TeleportData.Single(g=>g.ID==253);
    InteractionCheck(kark.GetApproachPosition().DistanceTo(kark.GetPosition())<.01,"Already-near native gate approach preserved without per-gate hardcoding");
-   var localPlanner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll")).GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var localPlanner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    // Bounded diagnostic approach toward the object, not into its static centre.
    var arrivalPoint=gate.GetPosition();var objectPoint=physicalGate.Value;
    var standDistance=25f;var objectDistance=(float)objectPoint.DistanceTo(arrivalPoint);
@@ -221,32 +221,32 @@ internal static class NavigationLinkProbe
    InteractionCheck(approach,"Existing local NavMesh reaches bounded survey point25m from native object: "+approachArgs[3]);
    File.WriteAllText(Path.Combine(args[3],"actual-gate-approach.json"),JsonSerializer.Serialize(new{arrival=new{x=gate.GetPosition().X,y=gate.GetPosition().Y,z=gate.GetPosition().ZOffset},physical=new{x=physicalGate.Value.X,y=physicalGate.Value.Y,z=physicalGate.Value.ZOffset},survey=new{x=surveyPoint.X,y=surveyPoint.Y,z=surveyPoint.ZOffset},points=((List<Position>)approachArgs[2]).Select(p=>new{x=p.X,y=p.Y,z=p.ZOffset,region=p.Region.Id})},new JsonSerializerOptions{WriteIndented=true}));
    var saved=Game.Player;var actor=new Player(0){Level=127};typeof(Game).GetProperty("Player").SetValue(null,actor);
-   TNBot.Core.Network.IPacketHandler Handler(string name)=>(TNBot.Core.Network.IPacketHandler)Activator.CreateInstance(typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent."+name,true),true);
-   TNBot.Core.Network.Packet Request(uint uid){var p=new TNBot.Core.Network.Packet(0x705A);p.WriteUInt(uid);p.WriteByte(2);p.WriteUInt(248);p.Lock();return p;}
+   FunSro.Core.Network.IPacketHandler Handler(string name)=>(FunSro.Core.Network.IPacketHandler)Activator.CreateInstance(typeof(Game).Assembly.GetType("FunSro.Core.Network.Handler.Agent."+name,true),true);
+   FunSro.Core.Network.Packet Request(uint uid){var p=new FunSro.Core.Network.Packet(0x705A);p.WriteUInt(uid);p.WriteByte(2);p.WriteUInt(248);p.Lock();return p;}
    try
    {
     // Fixture UID is explicitly synthetic; never exported as live gate evidence.
     const uint fixtureUid=0x01234567;
-    var spawn=new TNBot.Core.Network.Packet(0x3015);spawn.WriteUInt(gate.AssocRefObjId);spawn.WriteUInt(fixtureUid);spawn.WriteUShort(gate.GenRegionID);
+    var spawn=new FunSro.Core.Network.Packet(0x3015);spawn.WriteUInt(gate.AssocRefObjId);spawn.WriteUInt(fixtureUid);spawn.WriteUShort(gate.GenRegionID);
     spawn.WriteFloat(gate.GenPos_X);spawn.WriteFloat(gate.GenPos_Z);spawn.WriteFloat(gate.GenPos_Y);spawn.WriteShort(0);
     spawn.WriteByte(0);spawn.WriteByte(0);spawn.WriteByte(0);spawn.WriteByte(1);spawn.WriteUInt(0);spawn.WriteUInt(0);spawn.WriteByte(1);spawn.Lock();
     Handler("Entity.EntitySingleSpawnResponse").Invoke(spawn);
-    var portal=TNBot.Core.Components.SpawnManager.GetEntity<TNBot.Core.Objects.Spawn.SpawnedPortal>(fixtureUid);
+    var portal=FunSro.Core.Components.SpawnManager.GetEntity<FunSro.Core.Objects.Spawn.SpawnedPortal>(fixtureUid);
     InteractionCheck(portal!=null&&portal.Id==26995&&portal.UniqueId!=175&&portal.UniqueId!=26995,"Real spawn handler separates reference IDs from fixture runtime UID");
     InteractionCheck(portal.Links.Any(l=>l.TargetTeleport==248)&&portal.Movement.Source.DistanceTo(gate.GetPosition())<.01,"Spawned portal binds reference links and exact native source position");
-    var selected=new TNBot.Core.Network.Packet(0xB045);selected.WriteByte(1);selected.WriteUInt(fixtureUid);selected.Lock();
+    var selected=new FunSro.Core.Network.Packet(0xB045);selected.WriteByte(1);selected.WriteUInt(fixtureUid);selected.Lock();
     Handler("Action.ActionSelectResponse").Invoke(selected);
     InteractionCheck(Game.SelectedEntity==portal,"Native selection response resolves Type4 through Bionic lookup");
     var requestHandler=Handler("Teleport.TeleportRequest");
     requestHandler.Invoke(Request(175));InteractionCheck(actor.Teleportation==null,"Gate reference175 is not accepted as runtime UID");
     requestHandler.Invoke(Request(26995));InteractionCheck(actor.Teleportation==null,"Object reference26995 is not accepted as runtime UID");
     requestHandler.Invoke(Request(fixtureUid));InteractionCheck(actor.Teleportation?.Destination?.ID==248,"Native client request decoder binds observed UID to destination248");
-    var despawn=new TNBot.Core.Network.Packet(0x3016);despawn.WriteUInt(fixtureUid);despawn.Lock();Handler("Entity.EntitySingleDespawnResponse").Invoke(despawn);
-    InteractionCheck(!TNBot.Core.Components.SpawnManager.TryGetEntity<TNBot.Core.Objects.Spawn.SpawnedPortal>(fixtureUid,out _)&&Game.SelectedEntity==null,"Native despawn removes portal and current selection");
+    var despawn=new FunSro.Core.Network.Packet(0x3016);despawn.WriteUInt(fixtureUid);despawn.Lock();Handler("Entity.EntitySingleDespawnResponse").Invoke(despawn);
+    InteractionCheck(!FunSro.Core.Components.SpawnManager.TryGetEntity<FunSro.Core.Objects.Spawn.SpawnedPortal>(fixtureUid,out _)&&Game.SelectedEntity==null,"Native despawn removes portal and current selection");
     actor.Teleportation=null;requestHandler.Invoke(Request(fixtureUid));InteractionCheck(actor.Teleportation==null,"Late request cannot resolve despawned UID");
-    TNBot.Core.Components.SpawnManager.Clear();InteractionCheck(TNBot.Core.Components.SpawnManager.GetEntity<TNBot.Core.Objects.Spawn.SpawnedPortal>(fixtureUid)==null,"Session spawn clear retains no old gate UID");
+    FunSro.Core.Components.SpawnManager.Clear();InteractionCheck(FunSro.Core.Components.SpawnManager.GetEntity<FunSro.Core.Objects.Spawn.SpawnedPortal>(fixtureUid)==null,"Session spawn clear retains no old gate UID");
    }
-   finally{typeof(Game).GetProperty("Player").SetValue(null,saved);TNBot.Core.Components.SpawnManager.Clear();}
+   finally{typeof(Game).GetProperty("Player").SetValue(null,saved);FunSro.Core.Components.SpawnManager.Clear();}
    File.WriteAllText(Path.Combine(args[3],"gate-interaction.json"),JsonSerializer.Serialize(new{interactionChecks,reference=175,objectReference=26995,destination=248,fixtureOnly=true,liveUid=(uint?)null,liveAttempted=false,packetSubmitted=false},new JsonSerializerOptions{WriteIndented=true}));
    Console.WriteLine($"GATE_INTERACTION_OFFLINE_PASS {interactionChecks}/{interactionChecks}; handler-only fixtures, not native-client or server acceptance evidence");return 0;
   }
@@ -255,8 +255,8 @@ internal static class NavigationLinkProbe
    int regionChecks=0;
    foreach(var test in new[]{("-32768",true,(ushort)32768),("-32767",true,(ushort)32769),("-1",true,ushort.MaxValue),("0",true,(ushort)0),("23088",true,(ushort)23088),("65535",true,ushort.MaxValue),("65536",false,(ushort)0),("-32769",false,(ushort)0),("bad",false,(ushort)0),("",false,(ushort)0)})
    {
-    var record=new TNBot.Core.Client.ReferenceObjects.RefTeleport();
-    bool loaded=record.Load(new TNBot.Core.Client.ReferenceParser($"1\t175\tGATE_TEST\t26995\tZONE_TEST\t{test.Item1}\t663\t863\t526\t0\t0\t0"));
+    var record=new FunSro.Core.Client.ReferenceObjects.RefTeleport();
+    bool loaded=record.Load(new FunSro.Core.Client.ReferenceParser($"1\t175\tGATE_TEST\t26995\tZONE_TEST\t{test.Item1}\t663\t863\t526\t0\t0\t0"));
     if(loaded!=test.Item2||(loaded&&record.GenRegionID!=test.Item3))throw new InvalidOperationException("Signed region regression: "+test.Item1);
     regionChecks++;
    }
@@ -295,15 +295,15 @@ internal static class NavigationLinkProbe
    foreach(bool group in new[]{false,true})
    {
     var gate=Game.ReferenceManager.TeleportData.Single(g=>g.ID==id);
-    uint uid=900000+id;var packet=new TNBot.Core.Network.Packet(0x3015);
+    uint uid=900000+id;var packet=new FunSro.Core.Network.Packet(0x3015);
     packet.WriteUInt(gate.AssocRefObjId);packet.WriteUInt(uid);packet.WriteUShort(gate.GenRegionID);
     packet.WriteFloat(gate.GenPos_X);packet.WriteFloat(gate.GenPos_Z);packet.WriteFloat(gate.GenPos_Y);packet.WriteShort(0);
     packet.WriteByte(0);packet.WriteByte(0);packet.WriteByte(0);packet.WriteByte(1);packet.WriteUInt(0);packet.WriteUInt(0);
     if(!group)packet.WriteByte(1);packet.Lock();
-    TNBot.Core.Components.SpawnManager.Parse(packet,group);
-    if(packet.Remaining!=0||!TNBot.Core.Components.SpawnManager.TryGetEntity<TNBot.Core.Objects.Spawn.SpawnedBionic>(p=>p.Record.CodeName==gate.Character.CodeName,out var found)||found is not TNBot.Core.Objects.Spawn.SpawnedPortal||found.UniqueId!=uid)
+    FunSro.Core.Components.SpawnManager.Parse(packet,group);
+    if(packet.Remaining!=0||!FunSro.Core.Components.SpawnManager.TryGetEntity<FunSro.Core.Objects.Spawn.SpawnedBionic>(p=>p.Record.CodeName==gate.Character.CodeName,out var found)||found is not FunSro.Core.Objects.Spawn.SpawnedPortal||found.UniqueId!=uid)
      throw new InvalidOperationException("Type4 parser/Bionic lookup regression "+id);
-    TNBot.Core.Components.SpawnManager.TryRemove(uid,out _);parserChecks++;
+    FunSro.Core.Components.SpawnManager.TryRemove(uid,out _);parserChecks++;
    }
    Console.WriteLine($"TYPE4_SYNTHETIC_PARSE_LOOKUP_PASS {parserChecks}/{parserChecks}; single/group, actual reference IDs, synthetic runtime UIDs; no live evidence");
    Console.WriteLine($"GATE_CATALOG_PASS gates={gates.Length};links={links.Length};optional={optional.Length}; no live UID assumed, no packet submitted");return 0;
@@ -312,7 +312,7 @@ internal static class NavigationLinkProbe
   {
    float N(string t)=>float.Parse(t,System.Globalization.CultureInfo.InvariantCulture);
    var before=new Position(N(args[6]),N(args[7])){ZOffset=N(args[8])};
-   var planner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll")).GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var planner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    int moves=0,services=0,detours=0;var prepared=new List<string>();
    foreach(var line in File.ReadAllLines(args[5]))
    {
@@ -371,12 +371,12 @@ internal static class NavigationLinkProbe
    File.WriteAllText(Path.Combine(args[3],"native-files.json"),JsonSerializer.Serialize(evidenceFiles,new JsonSerializerOptions{WriteIndented=true}));
    Console.WriteLine($"NAVMESH archive={Game.DataPk2.BasePath}; activeRegions={NavMeshManager.RegionManager.ActiveRegions}; nativeNvmFiles={Game.DataPk2.GetFiles(@"navmesh").Count(f=>f.Path.EndsWith(".nvm",StringComparison.OrdinalIgnoreCase))}; objectEntries={NavMeshManager.ObjectIndex.Count()}; diskExtractionRequired=False");
    object Describe(Position p)
-   {p.TryGetNavMeshTransform(out var t);NavMeshManager.TryGetNavMeshTerrain((RID)p.Region.Id,out var terrain);var v=new System.Numerics.Vector3(p.XOffset,0,p.YOffset);bool ground=terrain!=null&&terrain.TryFindHeight(ref v);var tile=terrain.GetTile((int)(p.XOffset/20),(int)(p.YOffset/20));return new{x=p.X,y=p.Y,inputHeight=p.ZOffset,cell=t?.Cell?.ToString(),instance=t?.Instance?.ToString(),resolvedHeight=t?.Offset.Y,terrainHeight=ground?(float?)v.Y:null,tileFlag=tile.Flag.ToString(),tileCell=tile.CellIndex,cellBlocked=(terrain.Cells[tile.CellIndex] as TNBot.NavMeshApi.Cells.NavMeshCellQuad)?.IsBlocked};}
+   {p.TryGetNavMeshTransform(out var t);NavMeshManager.TryGetNavMeshTerrain((RID)p.Region.Id,out var terrain);var v=new System.Numerics.Vector3(p.XOffset,0,p.YOffset);bool ground=terrain!=null&&terrain.TryFindHeight(ref v);var tile=terrain.GetTile((int)(p.XOffset/20),(int)(p.YOffset/20));return new{x=p.X,y=p.Y,inputHeight=p.ZOffset,cell=t?.Cell?.ToString(),instance=t?.Instance?.ToString(),resolvedHeight=t?.Offset.Y,terrainHeight=ground?(float?)v.Y:null,tileFlag=tile.Flag.ToString(),tileCell=tile.CellIndex,cellBlocked=(terrain.Cells[tile.CellIndex] as FunSro.NavMeshApi.Cells.NavMeshCellQuad)?.IsBlocked};}
    var samples=new List<object>();var prior=a;bool all=true;
    for(int i=1;i<=10;i++)
    {float f=i/10f;var p=new Position(a.X+(b.X-a.X)*f,a.Y+(b.Y-a.Y)*f){ZOffset=a.ZOffset+(b.ZOffset-a.ZOffset)*f};bool ra=prior.TryGetNavMeshTransform(out var src);bool rb=p.TryGetNavMeshTransform(out var dst);NavMeshRaycastHit hit=null;bool clear=ra&&rb&&NavMeshManager.Raycast(new(src),new(dst),NavMeshRaycastType.Move,out hit);all&=clear;samples.Add(new{i,clear,from=Describe(prior),to=Describe(p),hit=hit?.ToString()});prior=p;}
    a.TryGetNavMeshTransform(out var sa);b.TryGetNavMeshTransform(out var sb);bool direct=NavMeshManager.Raycast(new(sa),new(sb),NavMeshRaycastType.Move,out var directHit);
-   var plannerType=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll")).GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var plannerType=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    var sight=plannerType.GetMethod("HasLineOfSight",BindingFlags.Static|BindingFlags.NonPublic);
    bool plannerDirect=(bool)sight.Invoke(null,new object[]{a,b});
    object[] local={a,b,null,null,false,10f};bool detour=(bool)plannerType.GetMethod("TryBuildLocal",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,local);
@@ -397,9 +397,9 @@ internal static class NavigationLinkProbe
   }
   if(args.Length>4&&args[4]=="world-route")
   {
-   var routeAssembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll"));
-   var routePlanner=routeAssembly.GetType("TNBot.Training.Bundle.Loop.WorldNavigationPlanner",true);
-   var routeValidator=routeAssembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var routeAssembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll"));
+   var routePlanner=routeAssembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationPlanner",true);
+   var routeValidator=routeAssembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    float Number(string text)=>float.Parse(text,System.Globalization.CultureInfo.InvariantCulture);
    if(args.Length>6&&args.Length<10)
     throw new InvalidOperationException("Explicit source X/Y requires source height or the diagnostic-only 'terrain' argument; zero height is not an observed player position.");
@@ -480,7 +480,7 @@ internal static class NavigationLinkProbe
     var type=step.GetType();var kind=(string)type.GetProperty("Kind").GetValue(step);
     var from=(Position)type.GetProperty("From").GetValue(step);var to=(Position)type.GetProperty("To").GetValue(step);
     var points=(List<Position>)type.GetProperty("Waypoints").GetValue(step);
-    var link=(TNBot.Core.Client.ReferenceObjects.RefTeleportLink)type.GetProperty("Teleport").GetValue(step);
+    var link=(FunSro.Core.Client.ReferenceObjects.RefTeleportLink)type.GetProperty("Teleport").GetValue(step);
     if(kind=="walk")
     {object[] validate={from,to,points,null};if(!(bool)routeValidator.GetMethod("Validate",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,validate))throw new InvalidOperationException("Walk validation failed: "+validate[3]);checkedWalks++;}
     else if(kind=="teleport"&&link?.Owner?.Character!=null&&Game.ReferenceManager.TeleportLinks.Contains(link)&&link.Fee>=0&&link.Fee<=feeBudget)
@@ -511,14 +511,14 @@ internal static class NavigationLinkProbe
    }
    var baghdad=Game.ReferenceManager.OptionalTeleports[43];var gate=Game.ReferenceManager.TeleportData.Single(t=>t.ID==248);
    OptionalCheck(baghdad.Region.Id==gate.GenRegionID&&baghdad.Pos_X==gate.GenPos_X&&baghdad.Pos_Y==gate.GenPos_Y&&baghdad.Pos_Z==gate.GenPos_Z,"Independent native Baghdad gate confirms local units and altitude mapping");
-   bool ParseOptional(string[] c)=>new TNBot.Core.Client.ReferenceObjects.RefOptionalTeleport().Load(new TNBot.Core.Client.ReferenceParser(string.Join('\t',c)));
+   bool ParseOptional(string[] c)=>new FunSro.Core.Client.ReferenceObjects.RefOptionalTeleport().Load(new FunSro.Core.Client.ReferenceParser(string.Join('\t',c)));
    var optionalInvalid=(string[])optionalRows[0].Clone();optionalInvalid[5]="NaN";OptionalCheck(!ParseOptional(optionalInvalid),"Nonfinite destination rejected");
    optionalInvalid=(string[])optionalRows[0].Clone();optionalInvalid[0]="0";OptionalCheck(!ParseOptional(optionalInvalid),"Disabled destination rejected");
    optionalInvalid=(string[])optionalRows[0].Clone();optionalInvalid[4]="optionalInvalid";OptionalCheck(!ParseOptional(optionalInvalid),"Malformed region rejected");
    OptionalCheck(!ParseOptional(optionalRows[0].Take(5).ToArray()),"Truncated row cannot fabricate zero coordinates");
    OptionalCheck(Game.ReferenceManager.OptionalTeleports[30].Region.Id==32769,"Signed dungeon region retained; not converted into outdoor route");
-   var teleportAssembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll"));
-   var localPathfinder=teleportAssembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   var teleportAssembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll"));
+   var localPathfinder=teleportAssembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
    var legs=new List<object>();
    var kark=Game.ReferenceManager.TeleportData.Single(t=>t.ID==253);var mong=Game.ReferenceManager.TeleportData.Single(t=>t.ID==254);
    foreach(var leg in new[]{("BaghdadToKarkGate",gate.GetPosition(),kark.GetPosition()),("MongGateToPhantom",mong.GetPosition(),new Position(-10362.5f,-3448.5f))})
@@ -529,7 +529,7 @@ internal static class NavigationLinkProbe
     Console.WriteLine($"NEW_GATE_LEG {leg.Item1}: {valid}; {call[3]}");
    }
    File.WriteAllText(Path.Combine(args[3],"kark-mong-approaches.json"),JsonSerializer.Serialize(legs,new JsonSerializerOptions{WriteIndented=true}));
-   var planner=teleportAssembly.GetType("TNBot.Training.Bundle.Loop.WorldNavigationPlanner",true);
+   var planner=teleportAssembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationPlanner",true);
    object[] fullCall={gate.GetPosition(),new Position(-10362.5f,-3448.5f),true,0,null,null};
    bool fullAccepted=(bool)planner.GetMethod("TryPlan",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,fullCall);
    OptionalCheck(fullAccepted,"Complete Baghdad to Phantom plan uses native gate with zero fee budget: "+fullCall[5]);
@@ -537,7 +537,7 @@ internal static class NavigationLinkProbe
    var fullSummary=new List<object>();bool containsNativeGate=false;
    foreach(var step in fullSteps)
    {
-    var type=step.GetType();var link=(TNBot.Core.Client.ReferenceObjects.RefTeleportLink)type.GetProperty("Teleport").GetValue(step);
+    var type=step.GetType();var link=(FunSro.Core.Client.ReferenceObjects.RefTeleportLink)type.GetProperty("Teleport").GetValue(step);
     var from=(Position)type.GetProperty("From").GetValue(step);var to=(Position)type.GetProperty("To").GetValue(step);
     containsNativeGate|=link?.OwnerTeleport==253&&link.TargetTeleport==254;
     fullSummary.Add(new{kind=type.GetProperty("Kind").GetValue(step),fromRegion=from.Region.Id,toRegion=to.Region.Id,ownerGate=link?.OwnerTeleport,targetGate=link?.TargetTeleport,points=(type.GetProperty("Waypoints").GetValue(step) as List<Position>)?.Count});
@@ -551,8 +551,8 @@ internal static class NavigationLinkProbe
    },new JsonSerializerOptions{WriteIndented=true}));
    Console.WriteLine($"OPTIONAL_TELEPORT_NATIVE_READ_ONLY rows={optionalRows.Length}; checks={optionalChecks}; no live send");return 0;
   }
-  var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll"));
-  var graph=assembly.GetType("TNBot.Training.Bundle.Loop.NativeRegionGraph",true);
+  var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll"));
+  var graph=assembly.GetType("FunSro.Training.Bundle.Loop.NativeRegionGraph",true);
   graph.GetMethod("EnsureLoaded",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,null);
   var topology=(IDictionary)graph.GetField("_graph",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
   if(args.Length>4&&args[4]=="19026")return Region19026(args,assembly,topology);
@@ -595,7 +595,7 @@ internal static class NavigationLinkProbe
     bool approach=start&&a&&NavMeshManager.Raycast(new(ts),new(ta),NavMeshRaycastType.Move,out _);
     rows.Add(new{sourceRegion=region,targetRegion=target,before=new{worldX=before.X,worldY=before.Y,localX=before.XOffset,localY=before.YOffset},after=new{worldX=after.X,worldY=after.Y},departureResolved=a,arrivalResolved=b,departureCell=ta?.Cell?.ToString(),arrivalCell=tb?.Cell?.ToString(),heightBefore=ta?.Offset.Y,heightAfter=tb?.Offset.Y,crossingRay=ray,crossingHit=crossingHit?.ToString(),reason=!a?"Departure unresolved":!b?"Arrival unresolved":!ray?"Native Move Raycast blocked":"Crossing valid; local approach still required",directApproachRay=approach,provenance=$"native nv_{region:X4}.nvm reciprocal border",type="WalkableBorderCandidate",validation=ray?"CrossingOnlyValidated":"InvalidCrossing"});
    }
-   var raw=mesh.GlobalEdges.Select(e=>new{index=e.Index,source=e.SrcMeshIndex,target=e.DstMeshIndex,flags=e.Flag.ToString(),connectionType=(e.Flag&TNBot.NavMeshApi.Edges.NavMeshEdgeFlag.Blocked)==TNBot.NavMeshApi.Edges.NavMeshEdgeFlag.Blocked?"InvalidConnection":(e.Flag&TNBot.NavMeshApi.Edges.NavMeshEdgeFlag.Blocked)!=0?"OneWayConnection":"WalkableBorderCandidate",sourceCell=e.SrcCellIndex,targetCell=e.DstCellIndex,x1=e.Line.Min.X,y1=e.Line.Min.Z,x2=e.Line.Max.X,y2=e.Line.Max.Z});
+   var raw=mesh.GlobalEdges.Select(e=>new{index=e.Index,source=e.SrcMeshIndex,target=e.DstMeshIndex,flags=e.Flag.ToString(),connectionType=(e.Flag&FunSro.NavMeshApi.Edges.NavMeshEdgeFlag.Blocked)==FunSro.NavMeshApi.Edges.NavMeshEdgeFlag.Blocked?"InvalidConnection":(e.Flag&FunSro.NavMeshApi.Edges.NavMeshEdgeFlag.Blocked)!=0?"OneWayConnection":"WalkableBorderCandidate",sourceCell=e.SrcCellIndex,targetCell=e.DstCellIndex,x1=e.Line.Min.X,y1=e.Line.Min.Z,x2=e.Line.Max.X,y2=e.Line.Max.Z});
    File.WriteAllText(Path.Combine(args[3],$"native-edges-{region}.json"),JsonSerializer.Serialize(raw,new JsonSerializerOptions{WriteIndented=true}));
   }
   File.WriteAllText(Path.Combine(args[3],"border-evidence.json"),JsonSerializer.Serialize(rows,new JsonSerializerOptions{WriteIndented=true}));
@@ -607,7 +607,7 @@ internal static class NavigationLinkProbe
    p.TryGetNavMeshTransform(out var actual);
    NavMeshManager.TryGetNavMeshTerrain((RID)p.Region.Id,out var terrain);
    var input=new System.Numerics.Vector3(p.XOffset,inputHeight,p.YOffset);var ground=input;
-   var quad=terrain.ResolveCellAndHeight(ref ground) as TNBot.NavMeshApi.Cells.NavMeshCellQuad;
+   var quad=terrain.ResolveCellAndHeight(ref ground) as FunSro.NavMeshApi.Cells.NavMeshCellQuad;
    if(quad==null)continue;
    float nearest=Math.Abs(ground.Y-inputHeight),expectedHeight=ground.Y;NavMeshInst expectedInstance=null;
    var candidates=new List<object>();
@@ -637,13 +637,13 @@ internal static class NavigationLinkProbe
     foreach(var edge in instance.NavMeshObj.GlobalEdges)
     {
      if(!edge.Intersects(local,out var at))continue;
-     intersections.Add(new{instance=instance.ToString(),edge=edge.Index,flags=edge.Flag.ToString(),railing=edge.IsRailing,blocked=edge.IsBlocked,sourceCellContains=(a.Cell as TNBot.NavMeshApi.Cells.NavMeshCellQuad)?.Instances.Contains(instance),position=at.ToString()});
+     intersections.Add(new{instance=instance.ToString(),edge=edge.Index,flags=edge.Flag.ToString(),railing=edge.IsRailing,blocked=edge.IsBlocked,sourceCellContains=(a.Cell as FunSro.NavMeshApi.Cells.NavMeshCellQuad)?.Instances.Contains(instance),position=at.ToString()});
     }
    }
    segmentEvidence.Add(new{from=a.ToString(),to=b.ToString(),clear,hit=hit?.ToString(),intersections});
   }
   File.WriteAllText(Path.Combine(args[3],"building-segments.json"),JsonSerializer.Serialize(segmentEvidence,new JsonSerializerOptions{WriteIndented=true}));
-  var pathfinder=assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+  var pathfinder=assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
   var endpoint=pathfinder.GetMethod("TryResolveEndpoint",BindingFlags.Static|BindingFlags.NonPublic);
   var normalizedEvidence=new List<object>();
   foreach(float h in new[]{-433.28073f,-433.12756f,-236.58542f})
@@ -684,7 +684,7 @@ internal static class NavigationLinkProbe
   }
   File.WriteAllText(Path.Combine(args[3],"failed-source-rays.json"),JsonSerializer.Serialize(new{source=bs.ToString(),blockedNeighbours},new JsonSerializerOptions{WriteIndented=true}));
   NavMeshManager.TryGetNavMeshTerrain(bs.Region,out var stuckMesh);
-  var cells=stuckMesh.Cells.Select(c=>new{index=c.Index,rect=c.RectangleF.ToString(),blocked=c.IsBlocked,edges=c.Edges.Select(e=>new{index=e.Index,flag=e.Flag.ToString(),src=e.SrcCellIndex,dst=e.DstCellIndex,srcMesh=(e as TNBot.NavMeshApi.Edges.NavMeshEdgeGlobal)?.SrcMeshIndex,dstMesh=(e as TNBot.NavMeshApi.Edges.NavMeshEdgeGlobal)?.DstMeshIndex,line=e.Line.ToString(),hasNeighbour=e.HasNeighbour}).ToArray()});
+  var cells=stuckMesh.Cells.Select(c=>new{index=c.Index,rect=c.RectangleF.ToString(),blocked=c.IsBlocked,edges=c.Edges.Select(e=>new{index=e.Index,flag=e.Flag.ToString(),src=e.SrcCellIndex,dst=e.DstCellIndex,srcMesh=(e as FunSro.NavMeshApi.Edges.NavMeshEdgeGlobal)?.SrcMeshIndex,dstMesh=(e as FunSro.NavMeshApi.Edges.NavMeshEdgeGlobal)?.DstMeshIndex,line=e.Line.ToString(),hasNeighbour=e.HasNeighbour}).ToArray()});
   File.WriteAllText(Path.Combine(args[3],"failed-region-cells.json"),JsonSerializer.Serialize(cells,new JsonSerializerOptions{WriteIndented=true}));
   var connectorTrials=new List<object>();
   foreach(float grid in new[]{10f,5f,2f})

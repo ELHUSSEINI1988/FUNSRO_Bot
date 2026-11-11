@@ -2,7 +2,7 @@
 
   <!--
     Console harness used by tools\phase8\Test-Instances.ps1. It exercises
-    TNBot.Core.Components.InstanceManager without starting the WinForms application (no windows, no
+    FunSro.Core.Components.InstanceManager without starting the WinForms application (no windows, no
     game client), so the instance resolution, the seeding and the directory lock can be verified in a
     few seconds.
   -->
@@ -22,7 +22,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Library\TNBot.Core\TNBot.Core.csproj" />
+    <ProjectReference Include="..\..\..\Library\FunSro.Core\FunSro.Core.csproj" />
   </ItemGroup>
 
 </Project>

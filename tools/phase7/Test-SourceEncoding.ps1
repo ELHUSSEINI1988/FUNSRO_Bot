@@ -22,7 +22,7 @@
     parsed correctly by Windows PowerShell 5.1 (which reads BOM-less scripts as ANSI).
 
 .PARAMETER Root
-    Directory to scan. Defaults to the TNBot root (the parent of the tools folder).
+    Directory to scan. Defaults to the FunSro root (the parent of the tools folder).
 
 .PARAMETER Include
     Additional file extensions to scan. Defaults to .cs, .ps1, .md and .json.

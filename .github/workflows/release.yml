@@ -4,10 +4,10 @@ name: Release
 #   git tag v2.11.0 && git push origin v2.11.0
 #
 # Both editions are built from the same commit and uploaded to one release:
-#   TNBot-full-<version>.exe        single file distribution (Full)
-#   TNBot-lite-<version>.exe        single file distribution (Lite)
-#   TNBot-full-<version>-app.zip    folder distribution payload (Full)
-#   TNBot-lite-<version>-app.zip    folder distribution payload (Lite)
+#   FunSro-full-<version>.exe        single file distribution (Full)
+#   FunSro-lite-<version>.exe        single file distribution (Lite)
+#   FunSro-full-<version>-app.zip    folder distribution payload (Full)
+#   FunSro-lite-<version>-app.zip    folder distribution payload (Lite)
 #   latest-full.json                update manifest consumed by the in-app updater
 #   latest-lite.json
 #   SHA256SUMS-full.txt / SHA256SUMS-lite.txt
@@ -74,10 +74,10 @@ jobs:
           $version = (Get-Content version.json -Raw | ConvertFrom-Json).version
 
           $assets = @(
-              "dist/TNBot-full-$version.exe",
-              "dist/TNBot-full-$version-app.zip",
-              "dist/TNBot-lite-$version.exe",
-              "dist/TNBot-lite-$version-app.zip",
+              "dist/FunSro-full-$version.exe",
+              "dist/FunSro-full-$version-app.zip",
+              "dist/FunSro-lite-$version.exe",
+              "dist/FunSro-lite-$version-app.zip",
               "dist/latest-full.json",
               "dist/latest-lite.json",
               "dist/SHA256SUMS-full.txt",
@@ -88,4 +88,4 @@ jobs:
               if (-not (Test-Path -LiteralPath $asset)) { throw "Missing release asset: $asset" }
           }
 
-          gh release create $tag $assets --title "TNBot $version" --generate-notes
+          gh release create $tag $assets --title "FunSro $version" --generate-notes

@@ -5,7 +5,7 @@
 ## الإصدار والهوية
 
 - Product Version: **0.1.0-beta.1**.
-- Engine Compatibility: **TNBot 2.11.1 / Core API 2.11**.
+- Engine Compatibility: **FunSro 2.11.1 / Core API 2.11**.
 - Build Version: **2.11.1.0**، وConfiguration Schema: **1**.
 - `version.json` مصدر الحقيقة. يعرض About وSplash إصدار المنتج، وتبقى هوية Assemblies وNamespaces وPlugins وSerialization Keys متوافقة.
 
@@ -15,7 +15,7 @@ English: **FunSRO Bot is running in the system tray.**
 
 العربية: **يعمل FunSRO Bot في منطقة الإعلام.**
 
-العنوان وTooltip هما FunSRO Bot. احتُفظ بإسناد TNBot/RSBot وAGPL في About وSplash والوثائق القانونية؛ لم تُستبدل المعرفات الداخلية عشوائيًا. صُحح أيضًا عنوان ملف script الظاهر مع بقاء صيغة rbs.
+العنوان وTooltip هما FunSRO Bot. احتُفظ بإسناد FunSro/RSBot وAGPL في About وSplash والوثائق القانونية؛ لم تُستبدل المعرفات الداخلية عشوائيًا. صُحح أيضًا عنوان ملف script الظاهر مع بقاء صيغة rbs.
 
 فُتحت About فعليًا وأظهرت الشعار والإصدار الجديد. الصورة الأصلية محفوظة في `artifacts/product-baseline-about-native.png`. نجحت اختبارات Runtime لنص NotifyIcon باللغتين وعنوانه وTooltip. اختُبر التصغير واستدعاء ShowBalloonTip على معاينة Offline، لكن سطح إشعارات Windows لم يتوفر لأداة الالتقاط؛ **لم يثبت ظهور الإشعار بصريًا على Windows**. لا يُعد فحص النص بديلًا عن ذلك.
 

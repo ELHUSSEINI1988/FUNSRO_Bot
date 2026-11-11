@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds every C# project of TNBot with `dotnet build` and writes a per-project log.
+    Builds every C# project of FunSro with `dotnet build` and writes a per-project log.
 
 .DESCRIPTION
     Phase 6 helper. The C++ loader is built separately (MSBuild / Visual Studio); this script
@@ -14,7 +14,7 @@
     One or both of Debug, Release. Defaults to Debug.
 
 .PARAMETER ProjectRoot
-    TNBot root. Defaults to the parent of the tools folder.
+    FunSro root. Defaults to the parent of the tools folder.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\Build-All.ps1 -Configuration Debug,Release

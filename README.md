@@ -4,11 +4,10 @@ FunSRO Bot is a local Silkroad Online automation client — a client-attached bo
 launches your own `sro_client.exe`, injects a native loader and drives the character through the
 game's own protocol.
 
-It is a derivative of [TNBot](https://github.com/ncthi33/TNBot), which is itself a fork of
-[RSBot](https://github.com/SDClowen/RSBot). The internal assembly, namespace and plugin names remain
-`TNBot.*` so that existing plugins and configurations keep working; the visible product is
-**FunSRO Bot**. Upstream authorship is preserved under the AGPL-3.0 (see [LICENSE](LICENSE) and
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+It derives from the FunSRO Bot fork of [RSBot](https://github.com/SDClowen/RSBot). The assembly,
+namespace and plugin names are `FunSro.*`; files and settings written by earlier builds are migrated
+automatically on first start. The visible product is **FunSRO Bot**. Upstream authorship is preserved
+under the AGPL-3.0 (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 > **Silkroad Online** and its client files belong to their respective owners. This project ships no
 > game data; it reads the archives of a client you install and own. Automation may violate the terms
@@ -69,7 +68,7 @@ The process and the injected loader are **32-bit**. Never switch the platform to
 ## Quick start
 
 1. Get a release folder (see [Build](#build)) and copy it somewhere you can write to.
-2. Run **`FunSRO Bot.exe`** (or `TNBot.exe`, which remains a compatibility alias).
+2. Run **`FunSRO Bot.exe`** (or `FunSro.exe`, which remains a compatibility alias).
 3. Select your `sro_client.exe` when asked.
 4. Pick a profile, configure server and character, then start the client.
 5. Start a botbase (for example **Training**) from the bot tab.
@@ -142,8 +141,8 @@ Packaging and multi-instance behaviour: [docs/DEPLOY.md](docs/DEPLOY.md) and
 Run these before a pull request:
 
 ```powershell
-# Unit tests (x86 is required: TNBot.Core is a 32-bit assembly)
-dotnet test tests\TNBot.Tests\TNBot.Tests.csproj -a x86
+# Unit tests (x86 is required: FunSro.Core is a 32-bit assembly)
+dotnet test tests\FunSro.Tests\FunSro.Tests.csproj -a x86
 
 # The application layout, instance isolation, updater and source encoding
 powershell -ExecutionPolicy Bypass -File tools\phase6\Test-BuildOutput.ps1
@@ -155,7 +154,7 @@ powershell -ExecutionPolicy Bypass -File tools\phase7\Test-SourceEncoding.ps1
 powershell -ExecutionPolicy Bypass -File tools\funsro\Test-Offline.ps1 -GameDirectory 'D:\YourClient'
 ```
 
-`tests/TNBot.Tests` is deliberately **not** part of `TNBot.sln`: it produces no shipping artifact and
+`tests/FunSro.Tests` is deliberately **not** part of `FunSro.sln`: it produces no shipping artifact and
 references projects that are Windows-only and x86. It covers the pure fork logic (policies, evidence
 rules, version ordering, DPAPI wrapper, update-store guards).
 
@@ -165,17 +164,17 @@ rules, version ordering, DPAPI wrapper, update-store guards).
 
 | Path | Description |
 |---|---|
-| `Application/TNBot` | Main application (WinForms), update coordinator, maintenance host |
+| `Application/FunSro` | Main application (WinForms), update coordinator, maintenance host |
 | `Botbases/` | `Training`, `Alchemy`, `Lure`, `Trade` |
 | `Plugins/` | Chat, command center, general, inventory, items, log, map, party, protection, quest, server info, skills, statistics |
-| `Library/TNBot.Core` | Engine: network, packets, game objects, configuration, fork services |
-| `Library/TNBot.FileSystem` | PK2 archive access and the single Blowfish implementation |
-| `Library/TNBot.NavMeshApi` | Navigation mesh |
-| `Library/TNBot.Loader.Library` | Native x86 loader, injected as `Client.Library.dll` |
+| `Library/FunSro.Core` | Engine: network, packets, game objects, configuration, fork services |
+| `Library/FunSro.FileSystem` | PK2 archive access and the single Blowfish implementation |
+| `Library/FunSro.NavMeshApi` | Navigation mesh |
+| `Library/FunSro.Loader.Library` | Native x86 loader, injected as `Client.Library.dll` |
 | `SDUI` | Vendored UI toolkit |
 | `Dependencies/` | Runtime data copied into `Build/Data` (languages, scripts, …) |
 | `profiles/ExpBase` | Credential-free acceptance profile |
-| `tests/TNBot.Tests` | xUnit tests for the fork logic (not in the solution) |
+| `tests/FunSro.Tests` | xUnit tests for the fork logic (not in the solution) |
 | `tools/` | Build, packaging, probes and verification scripts |
 | `docs/` | Build, architecture, versioning, deployment and acceptance documentation |
 | `Build/` | Build output (ignored; `Build/Data/Languages` and `Build/Data/Scripts` are tracked data) |
@@ -214,7 +213,7 @@ Read [SECURITY.md](SECURITY.md) before shipping a build or handling a report.
 ## Contributing
 
 - Work on a branch (`feat/<topic>`, `fix/<topic>`, `chore/<topic>`), never directly on `main`.
-- Do not edit `TNBot.sln`, `*.csproj`, `*.Designer.cs` or `*.resx` for a normal change; they define
+- Do not edit `FunSro.sln`, `*.csproj`, `*.Designer.cs` or `*.resx` for a normal change; they define
   the shipping layout and need their own review.
 - Keep both editions building and keep the checks in [Tests and verification](#tests-and-verification)
   green. `.github/workflows/ci.yml` runs them on every pull request.

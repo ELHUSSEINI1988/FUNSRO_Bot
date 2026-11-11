@@ -12,20 +12,20 @@
 - فُحصت بصمات جميع ملفات manifest البالغ عددها **222** داخل ZIP النهائي نفسه؛ لا ملفات غير مدرجة باستثناء manifest ذاته.
 - حزمة 2.11.0 السابقة محفوظة دون تغيير؛ بصمتها `F8F15B5F32B8B45674EA60C4D8CDE4B7A1FE18177377404577D264A1C4C19982`.
 - اختصاران جديدان على سطح المكتب: `FunSRO Bot 2.11.1` و`FunSRO Bot 2.11.1 - Offline Preview`؛ تحققت الأهداف والوسائط وحُفظت اختصارات الإصدارات السابقة. لم يُشغل الاختصار Online.
-- يتطلب التشغيل **.NET 8 Desktop Runtime x86**؛ الحزمة مستقلة عن تثبيت TNBot المرجعي، وليست self-contained.
-- إشعارات AGPL وإسناد TNBot وRSBot والمصدر المقابل محفوظة. الأسماء الداخلية لـPlugins/Botbases والـLoader لم تتغير.
+- يتطلب التشغيل **.NET 8 Desktop Runtime x86**؛ الحزمة مستقلة عن تثبيت FunSro المرجعي، وليست self-contained.
+- إشعارات AGPL وإسناد FunSro وRSBot والمصدر المقابل محفوظة. الأسماء الداخلية لـPlugins/Botbases والـLoader لم تتغير.
 
 ## السبب الجذري والإصلاحات
 
 ### Minimap
 
-المسار القديم احتفظ بكائن Graphics/BufferedGraphics مرتبط بمقبض نافذة قابل للتلف؛ إعادة إنشاء HWND أو الرسم لاحقًا قد يصل إلى HDC غير صالح. أصبحت `Plugins/TNBot.Map/Views/Main.cs` ترسم باستخدام `PaintEventArgs.Graphics` الحالي فقط، دون الاحتفاظ برسومات النافذة أو Dispose للكائن المستعار. أُصلح التخلص من الصور والأقلام والصور المدورة، والإبطال عند Resize وDPI وHandle recreation، والحالة Offline وغياب الخريطة. الأخطاء تسجل مرة محدودة بدل catch فارغ. تحقق فعلي لرسالة خريطة فارغة واضحة دون علامة X حمراء؛ لا دليل جديد هنا على دورة خريطة داخل جلسة لعب.
+المسار القديم احتفظ بكائن Graphics/BufferedGraphics مرتبط بمقبض نافذة قابل للتلف؛ إعادة إنشاء HWND أو الرسم لاحقًا قد يصل إلى HDC غير صالح. أصبحت `Plugins/FunSro.Map/Views/Main.cs` ترسم باستخدام `PaintEventArgs.Graphics` الحالي فقط، دون الاحتفاظ برسومات النافذة أو Dispose للكائن المستعار. أُصلح التخلص من الصور والأقلام والصور المدورة، والإبطال عند Resize وDPI وHandle recreation، والحالة Offline وغياب الخريطة. الأخطاء تسجل مرة محدودة بدل catch فارغ. تحقق فعلي لرسالة خريطة فارغة واضحة دون علامة X حمراء؛ لا دليل جديد هنا على دورة خريطة داخل جلسة لعب.
 
 ### Localization وStatistics
 
 المشكلة كانت مركبة: fallback فيتنامي في ستة calculators، مفتاحان مفقودان، وعدم تحديث عناصر الإحصاءات الديناميكية عند تغيير اللغة. لم تكن مشكلة SDUI واحدة فقط.
 
-كل الملفات في الجدول تحت `Plugins/TNBot.Statistics/Stats/Calculators/Static/`؛ المجموعة `TNBot.Statistics` والموارد `Build/Data/Languages/TNBot.Statistics/{en_US,ar_AR}.rsl`. العمودان الأخيران قيم Runtime التي تحققت باختبار العرض.
+كل الملفات في الجدول تحت `Plugins/FunSro.Statistics/Stats/Calculators/Static/`؛ المجموعة `FunSro.Statistics` والموارد `Build/Data/Languages/FunSro.Statistics/{en_US,ar_AR}.rsl`. العمودان الأخيران قيم Runtime التي تحققت باختبار العرض.
 
 | المصدر | Localization key | سبب الحالة السابقة | English | العربية |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ Training ضبط المواضع بعرض النص المترجم؛ عناوين �
 
 ### التحديث المستقبلي
 
-`Library/TNBot.Core/Update/FunSroUpdateStore.cs` يحقق محليًا توقيع RSA-PSS/SHA256 وبصمات الملفات والتبعيات والإصدار/Core API/schema/channel، ويرفض downgrade والمسارات الخطرة والبيانات الخاصة. يعمل على staging ونسخة إعدادات مع backup، مع active pointer مشترك للتطبيق والبيانات وrollback. يرفض الجلسة النشطة والتحديث المرتفع؛ لا طلب UAC أو خدمة دائمة.
+`Library/FunSro.Core/Update/FunSroUpdateStore.cs` يحقق محليًا توقيع RSA-PSS/SHA256 وبصمات الملفات والتبعيات والإصدار/Core API/schema/channel، ويرفض downgrade والمسارات الخطرة والبيانات الخاصة. يعمل على staging ونسخة إعدادات مع backup، مع active pointer مشترك للتطبيق والبيانات وrollback. يرفض الجلسة النشطة والتحديث المرتفع؛ لا طلب UAC أو خدمة دائمة.
 
 التحديث الشبكي الموروث معطل وعناوينه الافتراضية فارغة؛ لم نخترع خادمًا أو مفتاح ثقة. **لم تُربط واجهة تنزيل/خادم إنتاج أو launcher يستهلك active pointer**. هذه أساسات محلية مختبرة، لا updater إلكتروني منشور. التفاصيل وحدود schema1 في `UPDATE_ARCHITECTURE.md`.
 
@@ -65,7 +65,7 @@ Training ضبط المواضع بعرض النص المترجم؛ عناوين �
 | الفحص | النتيجة والنطاق |
 |---|---|
 | MSBuild Release x86 | ناجح، البناء النهائي التدريجي 0 أخطاء/0 تحذيرات؛ البناء الكامل السابق له تحذيرات موروثة موثقة |
-| محركات TNBot/CombatEvidence | 69/69 Offline |
+| محركات FunSro/CombatEvidence | 69/69 Offline |
 | StableRelease | 60/60: عزل، تحديث موقّع اصطناعي، فشل/rollback، Map وGDI، SDUI |
 | Product UI | 33/33: 6 layouts و24 plugin renders و3 dialogs؛ logical 100/125/150 فقط |
 | Source encoding | 13756 ملفًا، UTF-8 سليمة بلا mojibake |

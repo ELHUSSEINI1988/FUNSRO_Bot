@@ -4,7 +4,7 @@ $release=(Resolve-Path -LiteralPath $ReleaseDirectory).Path
 $failures=0
 function Check($condition,$name){if($condition){Write-Output "PASS $name"}else{Write-Output "FAIL $name";$script:failures++}}
 Check ((Get-Item -LiteralPath (Join-Path $release 'FunSRO Bot.exe')).VersionInfo.FileDescription -eq 'FunSRO Bot') 'Public executable FileDescription is FunSRO Bot'
-foreach($name in @('TNBot.exe','TNBot.dll','TNBot.Core.dll','Client.Library.dll','TNBot.runtimeconfig.json','TNBot.deps.json','LICENSE','CorrespondingSource.zip','manifest.json')){
+foreach($name in @('FunSro.exe','FunSro.dll','FunSro.Core.dll','Client.Library.dll','FunSro.runtimeconfig.json','FunSro.deps.json','LICENSE','CorrespondingSource.zip','manifest.json')){
     Check (Test-Path -LiteralPath (Join-Path $release $name)) "Runtime dependency / license: $name"
 }
 $unsafe=@(Get-ChildItem -LiteralPath $release -Recurse -File | Where-Object {$_.Name -eq 'autologin.data' -or $_.FullName -match '\\(Instances|Logs|Exceptions|Backups)\\'})
@@ -13,7 +13,7 @@ Check (@(Get-ChildItem -LiteralPath (Join-Path $release 'User') -Force).Count -e
 Check (@(Get-ChildItem (Join-Path $release 'Data\Plugins') -Filter '*.dll').Count -eq 17) '17 plugin-folder DLLs preserved (includes dependencies)'
 Check (@(Get-ChildItem (Join-Path $release 'Data\Bots') -Filter '*.dll').Count -eq 7) '7 bot-folder DLLs preserved (includes dependencies)'
 Add-Type -AssemblyName System.Drawing
-$icon=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $release 'TNBot.exe'))
+$icon=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $release 'FunSro.exe'))
 try{
     $bitmap=$icon.ToBitmap()
     try{

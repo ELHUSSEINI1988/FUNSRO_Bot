@@ -5,8 +5,8 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
-using TNBot.Core.Components;
-using static TNBot.Core.Extensions.NativeExtensions;
+using FunSro.Core.Components;
+using static FunSro.Core.Extensions.NativeExtensions;
 
 namespace InstanceProbe;
 

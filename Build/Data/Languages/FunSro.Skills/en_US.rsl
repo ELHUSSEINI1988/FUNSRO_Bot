@@ -1,0 +1,58 @@
+DisplayName="Skills"
+FunSro.Skills.Main.TabControl.TabPage.Panel.checkHideLowerLevelSkills="Hide lower level skills"
+FunSro.Skills.Main.TabControl.TabPage.Panel.checkShowAttacks="Attacks"
+FunSro.Skills.Main.TabControl.TabPage.Panel.checkShowBuffs="Buffs"
+FunSro.Skills.Main.TabControl.tabPage3="Player skills"
+FunSro.Skills.Main.TabControl.tabPage4="Active buffs"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label2="Type:"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label1="Imbue:"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkBoxNoAttack="No Attack"
+FunSro.Skills.Main.TabControl.TabPage.groupBoxAttackingSkills="Attacking skills"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkUseSkillsInOrder="Use in order"
+FunSro.Skills.Main.TabControl.TabPage.groupBox2="Buffing skills"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkAcceptResurrection="Auto accept resurrection"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label3="Res. skill:"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkResurrectParty="Auto resurrect party members"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkCastBuffsDuringWalkBack="Cast buffs while walk-back"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkCastBuffsBetweenAttacks="Cast buffs between attack skills"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkCastBuffsInTowns="Cast buffs in towns"
+FunSro.Skills.Main.TabControl.TabPage.groupBox3="Client settings"
+FunSro.Skills.Main.TabControl.TabPage.groupBox4="Bot Settings"
+FunSro.Skills.Main.TabControl.tabPage1="General setup"
+FunSro.Skills.Main.TabControl.tabPage2="Advanced setup"
+SkillLearned="New skill [{0}] has been learned!"
+SkillUpgraded="The skill [{0}] has been upgraded!"
+SkillWithdrawn="The skill [{0}] was withdrawn."
+MasteryUpgraded="The mastery [{0}] has been upgraded!"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkUseDefaultAttack="Use normal attack if no skill is available"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkUseTeleportSkill="Use teleport skill:"
+FunSro.Skills.Main.TabControl.TabPage.grpMasteryUpdate="Mastery update"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkLearnMasteryBotStopped="Increase even if bot is stopped"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkLearnMastery="Mastery"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label4="Gap"
+FunSro.Skills.Main.TabControl.TabPage.groupAdvancedSetup="Advanced setup"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkWarlockMode="Change target after 2 DoTs"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.btnRemoveAttackSkill="r"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.btnRemoveBuffSkill="r"
+FunSro.Skills.Main.TabControl.TabPage.groupBoxAutomatedResurrection="Automated resurrection"
+FunSro.Skills.Main.TabControl.TabPage.groupBoxAdvancedBuff="Advanced buff configuration"
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.lblResRadius="Resurrection radius "
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.lblResDelaySec="sec"
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.lblResDelay="Don't resurrect char again within  "
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.btnConfigureOutsidePartyResurrection="Outside..."
+
+FunSro.Skills.Columns.listSkills.0="Name"
+
+FunSro.Skills.Columns.listActiveBuffs.0="Name"
+
+FunSro.Skills.Columns.listAttackingSkills.0="Name"
+
+FunSro.Skills.Columns.listAttackingSkills.1="Level"
+
+FunSro.Skills.Columns.listBuffs.0="Name"
+
+FunSro.Skills.Columns.listBuffs.1="Level"

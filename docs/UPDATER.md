@@ -1,4 +1,4 @@
-# TỰ ĐỘNG CẬP NHẬT — TNBot
+# TỰ ĐỘNG CẬP NHẬT — FunSro
 
 Cơ chế cập nhật đọc một tệp JSON nhỏ (`latest-<edition>.json`) từ GitHub Releases, so phiên bản, hỏi
 người dùng, tải gói mới, kiểm tra SHA-256 rồi thay đúng một thứ: **launcher** (bản 1 tệp) hoặc
@@ -12,10 +12,10 @@ Mỗi release trên GitHub chứa **cả hai edition** cùng một tag `v<versio
 
 | Asset | Dùng cho |
 |---|---|
-| `TNBot-full-<version>.exe` | bản 1 tệp, edition Full |
-| `TNBot-lite-<version>.exe` | bản 1 tệp, edition Lite |
-| `TNBot-full-<version>-app.zip` | bản thư mục (portable), Full |
-| `TNBot-lite-<version>-app.zip` | bản thư mục (portable), Lite |
+| `FunSro-full-<version>.exe` | bản 1 tệp, edition Full |
+| `FunSro-lite-<version>.exe` | bản 1 tệp, edition Lite |
+| `FunSro-full-<version>-app.zip` | bản thư mục (portable), Full |
+| `FunSro-lite-<version>-app.zip` | bản thư mục (portable), Lite |
 | `latest-full.json` / `latest-lite.json` | manifest cho updater |
 | `SHA256SUMS-full.txt` / `SHA256SUMS-lite.txt` | checksum để kiểm tra tay |
 
@@ -25,8 +25,9 @@ Manifest được lấy từ URL ổn định, **không gọi GitHub API** nên 
 https://github.com/<owner>/<repo>/releases/latest/download/latest-<edition>.json
 ```
 
-`<owner>/<repo>` nằm trong `UpdateChannel` (`Library/TNBot.Core/Update/UpdateChannel.cs`); mặc định
-`ncthi33/TNBot`. Đổi ở đó nếu repo khác, hoặc ghi đè bằng `update\settings.json`.
+`<owner>/<repo>` nằm trong `UpdateChannel` (`Library/FunSro.Core/Update/UpdateChannel.cs`); bản này để
+`ncthi33/FunSro` nhưng `DefaultFeedUrl` đang trống vì cập nhật mạng bị tắt cho fork cục bộ. Đổi ở đó
+nếu phát hành thật, hoặc ghi đè bằng `update\settings.json`.
 
 ---
 
@@ -39,8 +40,8 @@ https://github.com/<owner>/<repo>/releases/latest/download/latest-<edition>.json
   "edition": "full",
   "publishedAt": "2026-10-25T06:11:20Z",
   "notes": ["Sửa lỗi ...", "Thêm ..."],
-  "single":   { "url": "TNBot-full-2.11.0.exe",     "sha256": "…", "size": 68455424 },
-  "portable": { "url": "TNBot-full-2.11.0-app.zip", "sha256": "…", "size": 68374638 }
+  "single":   { "url": "FunSro-full-2.11.0.exe",     "sha256": "…", "size": 68455424 },
+  "portable": { "url": "FunSro-full-2.11.0-app.zip", "sha256": "…", "size": 68374638 }
 }
 ```
 
@@ -73,11 +74,11 @@ Khởi động (sau khi cửa sổ chính hiện)      Menu Tools → Check for 
                               ▼
         ┌─────────────────────┴─────────────────────┐
    bản 1 tệp                                  bản thư mục
-   backup <home>\TNBot.exe                    giải nén App\<id mới>\
+   backup <home>\FunSro.exe                    giải nén App\<id mới>\
    thay bằng exe mới                          ghi marker .payload
         └─────────────────────┬─────────────────────┘
                               ▼
-                 Process.Start(<home>\TNBot.exe) + Application.Exit()
+                 Process.Start(<home>\FunSro.exe) + Application.Exit()
                  launcher bung payload mới / chọn App mới nhất
 ```
 
@@ -112,17 +113,17 @@ Tệp được tạo tự động ở lần chạy đầu. Xóa tệp để tr�
 
 ## 5. Cách áp dụng
 
-### Bản một tệp (`TNBot.exe` ~65 MB)
+### Bản một tệp (`FunSro.exe` ~65 MB)
 
-1. Tải `TNBot-<edition>-<version>.exe` vào `<home>\update\`.
+1. Tải `FunSro-<edition>-<version>.exe` vào `<home>\update\`.
 2. Kiểm tra size + SHA-256.
-3. Sao lưu launcher hiện tại vào `<home>\update\backup\TNBot-<version-cũ>.exe`.
-4. Ghi đè `<home>\TNBot.exe` (thử lại 5 lần nếu tệp đang bận); nếu lỗi thì phục hồi từ backup.
+3. Sao lưu launcher hiện tại vào `<home>\update\backup\FunSro-<version-cũ>.exe`.
+4. Ghi đè `<home>\FunSro.exe` (thử lại 5 lần nếu tệp đang bận); nếu lỗi thì phục hồi từ backup.
 5. Khởi động lại launcher; launcher bung `App\<id mới>` và xóa `App\` cũ.
 
 ### Bản thư mục (`App\<id>\`)
 
-1. Tải `TNBot-<edition>-<version>-app.zip`.
+1. Tải `FunSro-<edition>-<version>-app.zip`.
 2. Giải nén vào `App\<8 ký tự đầu SHA-256>\` qua thư mục staging rồi `Directory.Move`.
 3. Ghi marker `.payload` = id.
 4. Khởi động lại launcher nhỏ; launcher chọn `App\` mới nhất và dọn bản cũ.
@@ -187,5 +188,5 @@ Script dựng một HTTP feed cục bộ (manifest + gói giả) và chạy `Ins
 | Log `[Update] The update check failed: … 404` | Repo/tag chưa có asset `latest-<edition>.json`, hoặc `UpdateChannel` trỏ sai repo |
 | `The manifest is for the 'full' edition` | Đang chạy Lite nhưng feed trả manifest Full (hoặc `feedUrl` bị đặt sai) |
 | `The downloaded package failed the SHA-256 check` | Gói tải lỗi/asset bị thay; thử lại, kiểm tra `SHA256SUMS-*.txt` |
-| `Could not replace …TNBot.exe` | Launcher đang bị khóa (AV/Explorer); backup nằm ở `update\backup\` |
-| Muốn quay lại bản cũ | Thay `TNBot.exe` bằng tệp trong `update\backup\`, hoặc tải lại bản cũ từ Releases |
+| `Could not replace …FunSro.exe` | Launcher đang bị khóa (AV/Explorer); backup nằm ở `update\backup\` |
+| Muốn quay lại bản cũ | Thay `FunSro.exe` bằng tệp trong `update\backup\`, hoặc tải lại bản cũ từ Releases |

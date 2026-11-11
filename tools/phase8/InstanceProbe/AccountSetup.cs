@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
-using TNBot.Core;
-using TNBot.Core.Components;
+using FunSro.Core;
+using FunSro.Core.Components;
 
 namespace InstanceProbe;
 
@@ -27,14 +27,14 @@ internal static class AccountSetup
         {
             ProfileManager.SetSelectedProfile("ExpBase");
             GlobalConfig.Load();
-            var assembly = Assembly.LoadFrom(Path.Combine(home, "Data", "Plugins", "TNBot.General.dll"));
-            var accounts = assembly.GetType("TNBot.General.Components.Accounts", true);
+            var assembly = Assembly.LoadFrom(Path.Combine(home, "Data", "Plugins", "FunSro.General.dll"));
+            var accounts = assembly.GetType("FunSro.General.Components.Accounts", true);
             accounts.GetMethod("Load").Invoke(null, null);
             var list = (IList)accounts.GetProperty("SavedAccounts").GetValue(null);
             if (list == null || list.Count != 1) throw new InvalidOperationException("Exactly one test account required.");
             var account = list[0]; var type = account.GetType();
             if ((string)type.GetProperty("SelectedCharacter").GetValue(account) != "ExpBase"
-                || (string)type.GetProperty("Username").GetValue(account) != GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername"))
+                || (string)type.GetProperty("Username").GetValue(account) != GlobalConfig.Get<string>("FunSro.General.AutoLoginAccountUsername"))
                 throw new InvalidOperationException("Selected account/character mismatch.");
             var path = Path.Combine(user, "ExpBase", "autologin.data");
             File.Copy(path, path + ".before-server-binding", false);
@@ -61,8 +61,8 @@ internal static class AccountSetup
         {
             ProfileManager.SetSelectedProfile("ExpBase");
             GlobalConfig.Load();
-            var assembly = Assembly.LoadFrom(Path.Combine(build, "Data", "Plugins", "TNBot.General.dll"));
-            var type = assembly.GetType("TNBot.General.Models.Account", true);
+            var assembly = Assembly.LoadFrom(Path.Combine(build, "Data", "Plugins", "FunSro.General.dll"));
+            var type = assembly.GetType("FunSro.General.Models.Account", true);
             var listType = typeof(List<>).MakeGenericType(type);
             object account;
             try { account = JsonSerializer.Deserialize(Console.In.ReadToEnd(), type); }
@@ -74,18 +74,18 @@ internal static class AccountSetup
                 throw new InvalidOperationException("Missing supplied credential.");
             var list = (IList)Activator.CreateInstance(listType);
             list.Add(account);
-            var accounts = assembly.GetType("TNBot.General.Components.Accounts", true);
+            var accounts = assembly.GetType("FunSro.General.Components.Accounts", true);
             accounts.GetProperty("SavedAccounts").SetValue(null, list);
             accounts.GetMethod("Save").Invoke(null, null);
             var path = Path.Combine(Kernel.UserPath, "ExpBase", "autologin.data");
             if (!File.Exists(path) || new FileInfo(path).Length == 0)
                 throw new IOException("Account store was not created.");
-            GlobalConfig.Set("TNBot.General.AutoLoginAccountUsername", username);
-            GlobalConfig.Set("TNBot.General.EnableAutomatedLogin", true);
-            GlobalConfig.Set("TNBot.General.StartBot", false);
-            GlobalConfig.Set("TNBot.General.StayConnected", false);
-            GlobalConfig.Set("TNBot.General.CharacterAutoSelectFirst", false);
-            GlobalConfig.Set("TNBot.General.CharacterAutoSelectHigher", false);
+            GlobalConfig.Set("FunSro.General.AutoLoginAccountUsername", username);
+            GlobalConfig.Set("FunSro.General.EnableAutomatedLogin", true);
+            GlobalConfig.Set("FunSro.General.StartBot", false);
+            GlobalConfig.Set("FunSro.General.StayConnected", false);
+            GlobalConfig.Set("FunSro.General.CharacterAutoSelectFirst", false);
+            GlobalConfig.Set("FunSro.General.CharacterAutoSelectHigher", false);
             GlobalConfig.Save();
             Console.WriteLine("ExpBase isolated account configured; credential values withheld; auto combat disabled.");
             return 0;

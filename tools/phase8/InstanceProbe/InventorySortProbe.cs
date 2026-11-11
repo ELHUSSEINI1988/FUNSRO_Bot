@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using TNBot.Core.Objects;
+using FunSro.Core.Objects;
 namespace InstanceProbe;
 internal static class InventorySortProbe
 {
@@ -33,26 +33,26 @@ internal static class InventorySortProbe
   Pair();mutate=true;Check(Run()=="ConfirmedStateMismatch","Concurrent inventory change stops safely");mutate=false;
   Pair();cancel=true;calls=0;Check(Run()=="Interrupted" && calls==0,"Cancellation sends no next move");cancel=false;
   Pair();Check(Run()=="Completed","Next invocation works after cancellation/failure");
-  var invoke=typeof(TNBot.Core.Network.AwaitCallback).GetMethod("Invoke",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
-  var ack=new TNBot.Core.Network.AwaitCallback(_=>TNBot.Core.Network.AwaitCallbackResult.Success,0xB034);
-  var delayed=System.Threading.Tasks.Task.Run(()=>{Thread.Sleep(650);invoke.Invoke(ack,new object[]{new TNBot.Core.Network.Packet(0xB034)});});
+  var invoke=typeof(FunSro.Core.Network.AwaitCallback).GetMethod("Invoke",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+  var ack=new FunSro.Core.Network.AwaitCallback(_=>FunSro.Core.Network.AwaitCallbackResult.Success,0xB034);
+  var delayed=System.Threading.Tasks.Task.Run(()=>{Thread.Sleep(650);invoke.Invoke(ack,new object[]{new FunSro.Core.Network.Packet(0xB034)});});
   ack.AwaitResponse(1500); delayed.Wait();Check(ack.IsCompleted,"Real callback accepts delayed 650ms acknowledgement beyond former 500ms");
-  var timeout=new TNBot.Core.Network.AwaitCallback(_=>TNBot.Core.Network.AwaitCallbackResult.Success,0xB034);
+  var timeout=new FunSro.Core.Network.AwaitCallback(_=>FunSro.Core.Network.AwaitCallbackResult.Success,0xB034);
   timeout.AwaitResponse(5);Check(!timeout.IsCompleted && timeout.IsClosed && timeout.HasTimedOut,"Actual callback timeout closes without success and reports timeout");
-  var rejected=new TNBot.Core.Network.AwaitCallback(_=>TNBot.Core.Network.AwaitCallbackResult.Fail,0xB034);
-  invoke.Invoke(rejected,new object[]{new TNBot.Core.Network.Packet(0xB034)});Check(!rejected.IsCompleted && !rejected.HasTimedOut,"Actual server rejection not counted as completion or timeout");
+  var rejected=new FunSro.Core.Network.AwaitCallback(_=>FunSro.Core.Network.AwaitCallbackResult.Fail,0xB034);
+  invoke.Invoke(rejected,new object[]{new FunSro.Core.Network.Packet(0xB034)});Check(!rejected.IsCompleted && !rejected.HasTimedOut,"Actual server rejection not counted as completion or timeout");
   var inventory=(CharacterInventory)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(CharacterInventory));
   inventory.Sort();Check(!inventory.IsSorting,"Busy flag released on unavailable-session exit");
   inventory.Sort();Check(!inventory.IsSorting,"Repeated rejected Sort leaves no stuck busy flag");
-  var logs=new List<string>();TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog",new Action<string,TNBot.Core.LogLevel>((message,_)=>logs.Add(message)));
+  var logs=new List<string>();FunSro.Core.Event.EventManager.SubscribeEvent("OnAddLog",new Action<string,FunSro.Core.LogLevel>((message,_)=>logs.Add(message)));
   var busy=typeof(CharacterInventory).GetField("_sortRunning",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
   busy.SetValue(inventory,1);inventory.Sort();Check(inventory.IsSorting && logs.Any(l=>l.Contains("InProgress")),"Duplicate Sort logs InProgress and cannot release another owner's lease");busy.SetValue(inventory,0);
   var player=(Player)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Player));
   typeof(InventoryItemCollection).GetField("_collection",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(inventory,new List<InventoryItem>());
   inventory.Capacity=64;player.Inventory=inventory;
-  typeof(TNBot.Core.Game).GetProperty("Player").SetValue(null,player);typeof(TNBot.Core.Game).GetProperty("Ready").SetValue(null,true);TNBot.Core.Kernel.Bot=new TNBot.Core.Bot();
+  typeof(FunSro.Core.Game).GetProperty("Player").SetValue(null,player);typeof(FunSro.Core.Game).GetProperty("Ready").SetValue(null,true);FunSro.Core.Kernel.Bot=new FunSro.Core.Bot();
   inventory.Sort();Check(logs.Any(l=>l.Contains("NoEligibleStacks")) && !inventory.IsSorting,"Actual empty-inventory Sort logs NoEligibleStacks and releases lease without network");
-  typeof(TNBot.Core.Game).GetProperty("Ready").SetValue(null,false);typeof(TNBot.Core.Game).GetProperty("Player").SetValue(null,null);
+  typeof(FunSro.Core.Game).GetProperty("Ready").SetValue(null,false);typeof(FunSro.Core.Game).GetProperty("Player").SetValue(null,null);
   Check(typeof(CharacterInventory).GetMethod("MoveItem",new[]{typeof(byte),typeof(byte),typeof(ushort)})!=null,"Original MoveItem ABI retained for plugins");
   Console.WriteLine("INVENTORY_SORT_PASS checks="+checks+"; mock transport only; live NOT TESTED");return 0;
  }

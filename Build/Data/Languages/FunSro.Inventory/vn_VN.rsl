@@ -1,0 +1,9 @@
+DisplayName="Hòm Đồ"
+FunSro.Inventory.Main.Panel.buttonUseItem="Sử Dụng"
+FunSro.Inventory.Main.Panel.label1="Thùng đồ:"
+FunSro.Inventory.Main.Panel.label2="Ô trống:"
+FunSro.Inventory.UseItemDialog.label2="Chọn lọc vật phẩm theo ý muốn của bạn. Một cửa số điều kiện sẽ mở ra từ đó hãy làm gì mà bạn muốn"
+FunSro.Inventory.UseItemDialog.label1="Nếu bạn muốn sử dụng vật phẩm trực tiếp,
+  chỉ cần nhấp vào nút"
+FunSro.Inventory.UseItemDialog.buttonCancel="Sử dụng với các điều kiện"
+FunSro.Inventory.UseItemDialog.buttonOk="Sử dụng trực tiếp"

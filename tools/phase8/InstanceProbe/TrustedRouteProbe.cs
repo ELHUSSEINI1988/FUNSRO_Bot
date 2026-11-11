@@ -3,15 +3,15 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
-using TNBot.Core.Objects;
+using FunSro.Core.Objects;
 namespace InstanceProbe;
 internal static class TrustedRouteProbe
 {
  public static int Run(string[] args)
  {
   ShopReferenceProbe.Run(args);
-  var assembly=Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[2]),"Data","Bots","TNBot.Training.dll"));
-  var type=assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder",true);
+  var assembly=Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[2]),"Data","Bots","FunSro.Training.dll"));
+  var type=assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
   // Source: native Current capture, 2026-10-30. Destination: actual three-kill camp, FINAL_ACCEPTANCE_20261028.md.
   var source=new Position((Region)(ushort)24488,388.583f,606.9618f,-82.52062f);
   var target=new Position(6473.1f,750.7f);
@@ -29,7 +29,7 @@ internal static class TrustedRouteProbe
   var commands=route.Select(p=>(string)type.GetMethod("ToMoveCommand").Invoke(null,new object[]{p})).ToArray();
   Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[3])));File.WriteAllLines(args[3],commands);
   foreach(var command in commands)Console.WriteLine(command);
-  var store=assembly.GetType("TNBot.Training.Bundle.Loop.AutomaticRouteStore",false);
+  var store=assembly.GetType("FunSro.Training.Bundle.Loop.AutomaticRouteStore",false);
   if(store!=null)
   {
    object[] prepared={source,target,null,null,null};

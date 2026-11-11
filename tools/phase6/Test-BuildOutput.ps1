@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Phase 6 audit of the TNBot\Build output and of the C# build/deployment layout.
+    Phase 6 audit of the FunSro\Build output and of the C# build/deployment layout.
 
 .DESCRIPTION
     Verifies that a successful build deployed the expected executable, core assemblies, plugins
-    and botbases, that every runtime assembly referenced by TNBot.deps.json exists, that the
+    and botbases, that every runtime assembly referenced by FunSro.deps.json exists, that the
     binaries are x86, and reports the pieces that only the native loader build can provide.
 
     This script does not build anything.
@@ -53,14 +53,14 @@ $BuildDirectory = (Resolve-Path -LiteralPath $BuildDirectory).Path
 Write-Host "== Root assemblies" -ForegroundColor Cyan
 
 $requiredFiles = @(
-    'TNBot.exe'
-    'TNBot.dll'
-    'TNBot.Core.dll'
-    'TNBot.FileSystem.dll'
-    'TNBot.NavMeshApi.dll'
+    'FunSro.exe'
+    'FunSro.dll'
+    'FunSro.Core.dll'
+    'FunSro.FileSystem.dll'
+    'FunSro.NavMeshApi.dll'
     'SDUI.dll'
-    'TNBot.Updater.exe'
-    'TNBot.Updater.dll'
+    'FunSro.Updater.exe'
+    'FunSro.Updater.dll'
 )
 
 foreach ($file in $requiredFiles)
@@ -73,12 +73,12 @@ Write-Host ''
 Write-Host '== Plugins and botbases' -ForegroundColor Cyan
 
 $pluginNames = @(
-    'TNBot.Chat', 'TNBot.CommandCenter', 'TNBot.General', 'TNBot.Inventory', 'TNBot.Items',
-    'TNBot.Log', 'TNBot.Map', 'TNBot.Party', 'TNBot.Protection', 'TNBot.Quest',
-    'TNBot.ServerInfo', 'TNBot.Skills', 'TNBot.Statistics'
+    'FunSro.Chat', 'FunSro.CommandCenter', 'FunSro.General', 'FunSro.Inventory', 'FunSro.Items',
+    'FunSro.Log', 'FunSro.Map', 'FunSro.Party', 'FunSro.Protection', 'FunSro.Quest',
+    'FunSro.ServerInfo', 'FunSro.Skills', 'FunSro.Statistics'
 )
 
-$botNames = @('TNBot.Alchemy', 'TNBot.Lure', 'TNBot.Trade', 'TNBot.Training')
+$botNames = @('FunSro.Alchemy', 'FunSro.Lure', 'FunSro.Trade', 'FunSro.Training')
 
 $pluginsDirectory = Join-Path $BuildDirectory 'Data\Plugins'
 $botsDirectory = Join-Path $BuildDirectory 'Data\Bots'
@@ -113,7 +113,7 @@ $editionMarker = Join-Path $BuildDirectory '.edition'
 if (Test-Path -LiteralPath $editionMarker)
 {
     $edition = (Get-Content -LiteralPath $editionMarker -Raw).Trim()
-    $coreText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $BuildDirectory 'TNBot.Core.dll')))
+    $coreText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $BuildDirectory 'FunSro.Core.dll')))
     $hasItemMall = $coreText.Contains('VipRepairMall')
 
     Assert ($edition -eq 'Full' -or $edition -eq 'Lite') "edition marker is valid ($edition)"
@@ -127,7 +127,7 @@ else
 Write-Host ''
 Write-Host '== deps.json runtime assemblies' -ForegroundColor Cyan
 
-$depsPath = Join-Path $BuildDirectory 'TNBot.deps.json'
+$depsPath = Join-Path $BuildDirectory 'FunSro.deps.json'
 $missingRuntime = New-Object System.Collections.Generic.List[string]
 
 if (Test-Path -LiteralPath $depsPath)
@@ -166,7 +166,7 @@ if ($missingRuntime.Count -gt 0)
 Write-Host ''
 Write-Host '== Architecture (PE machine 0x014C = x86)' -ForegroundColor Cyan
 
-foreach ($file in @('TNBot.exe', 'TNBot.dll', 'TNBot.Core.dll', 'SDUI.dll', 'TNBot.Updater.exe'))
+foreach ($file in @('FunSro.exe', 'FunSro.dll', 'FunSro.Core.dll', 'SDUI.dll', 'FunSro.Updater.exe'))
 {
     $path = Join-Path $BuildDirectory $file
     if (-not (Test-Path -LiteralPath $path))

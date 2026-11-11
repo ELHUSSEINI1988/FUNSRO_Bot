@@ -1,9 +1,0 @@
-DisplayName="Hòm Đồ"
-TNBot.Inventory.Main.Panel.buttonUseItem="Sử Dụng"
-TNBot.Inventory.Main.Panel.label1="Thùng đồ:"
-TNBot.Inventory.Main.Panel.label2="Ô trống:"
-TNBot.Inventory.UseItemDialog.label2="Chọn lọc vật phẩm theo ý muốn của bạn. Một cửa số điều kiện sẽ mở ra từ đó hãy làm gì mà bạn muốn"
-TNBot.Inventory.UseItemDialog.label1="Nếu bạn muốn sử dụng vật phẩm trực tiếp,
-  chỉ cần nhấp vào nút"
-TNBot.Inventory.UseItemDialog.buttonCancel="Sử dụng với các điều kiện"
-TNBot.Inventory.UseItemDialog.buttonOk="Sử dụng trực tiếp"

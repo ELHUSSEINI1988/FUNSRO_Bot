@@ -6,10 +6,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text.Json;
 using System.Numerics;
-using TNBot.Core;
-using TNBot.Core.Objects;
-using TNBot.NavMeshApi;
-using TNBot.NavMeshApi.Mathematics;
+using FunSro.Core;
+using FunSro.Core.Objects;
+using FunSro.NavMeshApi;
+using FunSro.NavMeshApi.Mathematics;
 
 namespace InstanceProbe;
 internal static class GlobalNavigationProbe
@@ -17,10 +17,10 @@ internal static class GlobalNavigationProbe
     public static int Run(string[] args)
     {
         ShopReferenceProbe.Run(args);Directory.CreateDirectory(args[3]);
-        var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll"));
-        var graphType=assembly.GetType("TNBot.Training.Bundle.Loop.NavLinkGraph",true);
-        var executor=assembly.GetType("TNBot.Training.Bundle.Loop.WorldNavigationExecutor",true);
-        var planner=assembly.GetType("TNBot.Training.Bundle.Loop.WorldNavigationPlanner",true);int checks=0;
+        var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll"));
+        var graphType=assembly.GetType("FunSro.Training.Bundle.Loop.NavLinkGraph",true);
+        var executor=assembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationExecutor",true);
+        var planner=assembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationPlanner",true);int checks=0;
         void Check(bool ok,string label){if(!ok)throw new Exception(label);checks++;Console.WriteLine("PASS "+label);}
         object Call(Type type,string name,params object[] values)=>type.GetMethod(name,BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,values);
         var path=Path.Combine(args[2],"Data/navigation_linkage.json");var graph=Call(graphType,"Load",path);
@@ -59,7 +59,7 @@ internal static class GlobalNavigationProbe
             if(ok)
             {
                 var plan=call[4];var list=(IEnumerable)plan.GetType().GetProperty("Steps").GetValue(plan);
-                foreach(var step in list){var t=step.GetType();var from=(Position)t.GetProperty("From").GetValue(step);var to=(Position)t.GetProperty("To").GetValue(step);var points=(List<Position>)t.GetProperty("Waypoints").GetValue(step);var link=(TNBot.Core.Client.ReferenceObjects.RefTeleportLink)t.GetProperty("Teleport").GetValue(step);stages.Add(new{kind=t.GetProperty("Kind").GetValue(step),planner=t.GetProperty("Planner").GetValue(step),transition=link==null?null:new{source=link.OwnerTeleport,target=link.TargetTeleport,npc=link.Owner.Character?.CodeName,sourceZone=link.Owner.ZoneName,targetZone=link.Target.ZoneName,fee=link.Fee,restrictions=new[]{link.Restrict1,link.Restrict2,link.Restrict3,link.Restrict4,link.Restrict5}},from=new{region=from.Region.Id,x=from.X,y=from.Y},to=new{region=to.Region.Id,x=to.X,y=to.Y},points=points?.Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}).ToArray()});}
+                foreach(var step in list){var t=step.GetType();var from=(Position)t.GetProperty("From").GetValue(step);var to=(Position)t.GetProperty("To").GetValue(step);var points=(List<Position>)t.GetProperty("Waypoints").GetValue(step);var link=(FunSro.Core.Client.ReferenceObjects.RefTeleportLink)t.GetProperty("Teleport").GetValue(step);stages.Add(new{kind=t.GetProperty("Kind").GetValue(step),planner=t.GetProperty("Planner").GetValue(step),transition=link==null?null:new{source=link.OwnerTeleport,target=link.TargetTeleport,npc=link.Owner.Character?.CodeName,sourceZone=link.Owner.ZoneName,targetZone=link.Target.ZoneName,fee=link.Fee,restrictions=new[]{link.Restrict1,link.Restrict2,link.Restrict3,link.Restrict4,link.Restrict5}},from=new{region=from.Region.Id,x=from.X,y=from.Y},to=new{region=to.Region.Id,x=to.X,y=to.Y},points=points?.Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}).ToArray()});}
             }
             summary[entry.Item1]=new{valid=ok,error=call[5],stages,elapsedMs=watch.ElapsedMilliseconds};
             Console.WriteLine($"GLOBAL_PLAN {entry.Item1}: valid={ok};elapsed={watch.ElapsedMilliseconds};error={call[5]}");

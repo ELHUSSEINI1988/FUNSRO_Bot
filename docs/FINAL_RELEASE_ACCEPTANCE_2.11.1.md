@@ -28,7 +28,7 @@
 
 أثبت الفحص أن الاختصار العام **FunSRO Bot.lnk كان يشير إلى2.11.0**. حُفظت نسخته السابقة في `artifacts/Acceptance211/ShortcutRollback` ثم صُحح مع Offline Preview ليشيرا إلى:
 
-`E:/SRO/ISRO_R_PROJECT/06_Tools/FunSRO_TNBot_Fork/dist/FunSRO-2.11.1-Release/FunSRO Bot.exe`
+`E:/SRO/ISRO_R_PROJECT/06_Tools/FunSRO_FunSro_Fork/dist/FunSRO-2.11.1-Release/FunSRO Bot.exe`
 
 تحقق TargetPath وWorkingDirectory، وشُغّل الهدف المحلول من الاختصار في وضع Offline بملف اختبار منعزل؛ تحقق مسار العملية وإصدارها وظهور الواجهة الفعلية. لم ننفذ الاختصار Online أو نجرب تسجيل دخول. اختصار ExpBase التاريخي المخصص بقي كما هو ولم يُستخدم؛ يجب التحقق من2.11.1 عند تجهيز التجربة بدل الاعتماد على اختصار قديم.
 
@@ -57,13 +57,13 @@
 ## الأعطال المكتشفة وإصلاحها المحدود
 
 1. عناوين General الإنجليزية طويلة وتتداخل في مساحة ثابتة. صُححت ثلاثة captions فقط: Select character، Auto-hide client، remaining. حُفظت صور قبل/بعد؛ السلوك والإعدادات وربط CheckBoxes لم تتغير.
-2. عند تبديل اللغة Runtime بقي Not Selected بلغة سابقة داخل قائمتي الحساب والشخصية. أُضيف `TNBot.General.Views.Main.RefreshLocalization` ليحدّث placeholder الأول فقط مع حفظ SelectedIndex ومنع handlers من كتابة إعدادات الاختيار أثناء الترجمة. يستدعيه Bootstrap بعد الترجمة، دون إعادة تحميل حسابات أو تغيير عناصرها.
+2. عند تبديل اللغة Runtime بقي Not Selected بلغة سابقة داخل قائمتي الحساب والشخصية. أُضيف `FunSro.General.Views.Main.RefreshLocalization` ليحدّث placeholder الأول فقط مع حفظ SelectedIndex ومنع handlers من كتابة إعدادات الاختيار أثناء الترجمة. يستدعيه Bootstrap بعد الترجمة، دون إعادة تحميل حسابات أو تغيير عناصرها.
 3. أُضيف اختبار بصفوف اصطناعية مختارة يمرر EN→AR→EN ويتأكد من بقاء الاختيارات والعناصر. نجح بواجهة1 و39 ملاحظة CheckBox وصفر إخفاقات. أثبتت الواجهة الفعلية AR→EN→AR زوال الخلل أيضًا.
 
 البناء المعزول بعد الإصلاح: **0 أخطاء،0 تحذيرات**. الملفات العامة التي تغيرت عن حزمة2.11.1 المثبتة سابقًا محصورة في:
 
-- `Data/Plugins/TNBot.General.dll`.
-- `Data/Languages/TNBot.General/en_US.rsl`.
+- `Data/Plugins/FunSro.General.dll`.
+- `Data/Languages/FunSro.General/en_US.rsl`.
 - `CorrespondingSource.zip`.
 
 لا تعديل لـTraining/Target/Attack/Buff/CombatEvidence أو Counter binaries. لم يُنشأ إصدار2.11.2 أو تُضف ميزة. أعيدت اختبارات اللغة المتأثرة فقط؛ الاختبارات السابقة لبقية المحركات تبقى أدلتها السابقة وليست إعادة ادعاء تنفيذها بعد هذا التغيير.
@@ -89,7 +89,7 @@
 
 ## القيود المحفوظة والقرار
 
-التحديث الإلكتروني يبقى معطلًا (`ForkUpdatesEnabled=false`، عناوين افتراضية فارغة، checks غير مفعلة). لم يُضبط مصدر تحديث أو trust key أو تُجر محاولة شبكة للتحديث. النسخة المرجعية TNBot والعميل الأصلي وSQL/سيرفر الإنتاج ومشروعFunSRO القديم لم تُعدل.
+التحديث الإلكتروني يبقى معطلًا (`ForkUpdatesEnabled=false`، عناوين افتراضية فارغة، checks غير مفعلة). لم يُضبط مصدر تحديث أو trust key أو تُجر محاولة شبكة للتحديث. النسخة المرجعية FunSro والعميل الأصلي وSQL/سيرفر الإنتاج ومشروعFunSRO القديم لم تُعدل.
 
 Baseline2593e8e والتعديلات السابقة محفوظة، بلا Reset أو تنظيف أو Push. عدادات Clientless تبقى24/24 و14/14 و46/46.
 

@@ -10,7 +10,7 @@ Dependencies/Branding/splash.png أصبح نسخة مطابقة ببتاتها �
 
 ## التحقق الفعلي وحدوده
 
-MSBuild للتطبيق وHarness نجح، مع تحذيرات nullable موروثة في SDUI/NavMesh. SplashPreviewProbe عرض النموذج الحقيقي مستقلاً Offline، دون Main أو ملف شخصية أو GameData/Client.18 تحققًا نجح: ربط الصورة الأصلية1600×900، Zoom، عدم تداخل/قص عناصر الشريط السفلي، الإصدارv0.1.0-beta.3 والإسنادTNBot / RSBot • AGPL-3.0، عند معاملات تكبير1/1.25/1.5.
+MSBuild للتطبيق وHarness نجح، مع تحذيرات nullable موروثة في SDUI/NavMesh. SplashPreviewProbe عرض النموذج الحقيقي مستقلاً Offline، دون Main أو ملف شخصية أو GameData/Client.18 تحققًا نجح: ربط الصورة الأصلية1600×900، Zoom، عدم تداخل/قص عناصر الشريط السفلي، الإصدارv0.1.0-beta.3 والإسنادFunSro / RSBot • AGPL-3.0، عند معاملات تكبير1/1.25/1.5.
 
 التقطت أداة Windows Computer Use صورة فعلية للنافذة المعروضة: الشعار كامل والإطار واضح، لا اسم مكرر ولا شريط يغطي الرسم، الإصدار والإسناد منفصلان. هذه لقطة شاشة فعلية في مخرجات الأداة داخل المحادثة. DeviceDpi في عملية المعاينة96؛ هذا لا يثبت إعداد Scale الفعلي للنظام أوPerMonitor DPI للتطبيق. ملفات Evidence/splash-layout-*.png هي DrawToBitmap للتخطيط وليست لقطات شاشة Windows.
 
@@ -18,6 +18,6 @@ DPI125% و150% الفعليان، Windows Text Scaling ودقات شاشة فع�
 
 ## الناتج والحفظ
 
-نفس beta.3/build2.11.1.2 في artifacts/ExpBaseBeta3Login/CandidateFixed، لم يجر تشغيل ملفاتها قبل استبدالها. أُحدث TNBot.dll وPNG والمصدر المقابل وManifest؛226 ملفًا تحقق منها. تفاصيلSHA في artifacts/SplashValidation/audit.json. لا ZIP إضافي أو رقم إصدار جديد أو تحديث إلكتروني. النسخة السابقة الكاملة للملفات المتغيرة والمصدر/Manifest في artifacts/SplashValidation/Rollback، والإصداراتbeta1/beta2 وZIP beta3 السابق محفوظة. لا تغيير لحسابات أو إعدادات أو جلسة TheOnly19360/client23360، ولا دخول أو تدريب في هذا الاختبار.
+نفس beta.3/build2.11.1.2 في artifacts/ExpBaseBeta3Login/CandidateFixed، لم يجر تشغيل ملفاتها قبل استبدالها. أُحدث FunSro.dll وPNG والمصدر المقابل وManifest؛226 ملفًا تحقق منها. تفاصيلSHA في artifacts/SplashValidation/audit.json. لا ZIP إضافي أو رقم إصدار جديد أو تحديث إلكتروني. النسخة السابقة الكاملة للملفات المتغيرة والمصدر/Manifest في artifacts/SplashValidation/Rollback، والإصداراتbeta1/beta2 وZIP beta3 السابق محفوظة. لا تغيير لحسابات أو إعدادات أو جلسة TheOnly19360/client23360، ولا دخول أو تدريب في هذا الاختبار.
 
 يبقى قبول beta.3 الوظيفي غير مكتمل: AutoReconnect الحي ومسار مدينة موثق والعودة ودورة التدريب وSTOP أثناء الحركة. تفويض ExpBase السابق قائم ضمن حدوده؛ إصلاح Splash لا يعد إثباتًا لهذه المسارات ولا Stable.

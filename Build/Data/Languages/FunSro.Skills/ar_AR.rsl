@@ -1,0 +1,58 @@
+DisplayName="المهارات"
+FunSro.Skills.Main.TabControl.TabPage.Panel.checkHideLowerLevelSkills="إخفاء مهارات المستوى الأدنى"
+FunSro.Skills.Main.TabControl.TabPage.Panel.checkShowAttacks="الهجمات"
+FunSro.Skills.Main.TabControl.TabPage.Panel.checkShowBuffs="مهارات التعزيز"
+FunSro.Skills.Main.TabControl.tabPage3="مهارات اللاعب"
+FunSro.Skills.Main.TabControl.tabPage4="التعزيزات النشطة"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label2="النوع:"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label1="تعزيز السلاح:"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkBoxNoAttack="منع الهجوم"
+FunSro.Skills.Main.TabControl.TabPage.groupBoxAttackingSkills="مهارات الهجوم"
+FunSro.Skills.Main.TabControl.TabPage.groupBox2="مهارات التعزيز"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkAcceptResurrection="قبول الإحياء تلقائيًا"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label3="مهارة الإحياء:"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkResurrectParty="الإحياء التلقائي لأعضاء الفريق"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkCastBuffsDuringWalkBack="التعزيز أثناء العودة للتدريب"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkCastBuffsInTowns="التعزيز داخل المدن"
+FunSro.Skills.Main.TabControl.TabPage.groupBox3="إحياء تلقائي"
+FunSro.Skills.Main.TabControl.TabPage.groupBox4="إعدادات التعزيز المتقدمة"
+FunSro.Skills.Main.TabControl.tabPage1="الإعداد العام"
+FunSro.Skills.Main.TabControl.tabPage2="إعداد متقدم"
+SkillLearned="تم تعلّم المهارة [{0}]."
+SkillUpgraded="تم تطوير المهارة [{0}]."
+SkillWithdrawn="تم سحب المهارة [{0}]."
+MasteryUpgraded="تمت ترقية mastery  [{0}]!"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkUseDefaultAttack="هجوم عادي عند غياب مهارة متاحة"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkUseSkillsInOrder="استخدام المهارات بالترتيب"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkWarlockMode="تغيير الهدف بعد تأثيرَي ضرر مستمر"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkCastBuffsBetweenAttacks="مهارات التعزيز بين الهجمات"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkLearnMasteryBotStopped="التطوير أثناء توقف البوت"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkLearnMastery="التخصص"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.label4="الفارق"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.btnRemoveAttackSkill="×"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.btnRemoveBuffSkill="×"
+FunSro.Skills.Main.TabControl.TabPage.groupAdvancedSetup="إعدادات متقدمة"
+FunSro.Skills.Main.TabControl.TabPage.groupBoxAdvancedBuff="إعدادات التعزيز المتقدمة"
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.checkUseTeleportSkill="مهارة الانتقال:"
+FunSro.Skills.Main.TabControl.TabPage.groupBoxAutomatedResurrection="الإحياء التلقائي"
+FunSro.Skills.Main.TabControl.TabPage.grpMasteryUpdate="تطوير التخصص"
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.lblResRadius="نطاق الإحياء "
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.lblResDelaySec="ثانية"
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.lblResDelay="عدم تكرار إحياء الشخصية خلال "
+
+FunSro.Skills.Main.TabControl.TabPage.GroupBox.btnConfigureOutsidePartyResurrection="خارج الفريق..."
+
+FunSro.Skills.Columns.listSkills.0="الاسم"
+
+FunSro.Skills.Columns.listActiveBuffs.0="الاسم"
+
+FunSro.Skills.Columns.listAttackingSkills.0="الاسم"
+
+FunSro.Skills.Columns.listAttackingSkills.1="المستوى"
+
+FunSro.Skills.Columns.listBuffs.0="الاسم"
+
+FunSro.Skills.Columns.listBuffs.1="المستوى"

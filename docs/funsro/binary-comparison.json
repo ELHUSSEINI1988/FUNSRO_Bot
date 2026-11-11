@@ -1,6 +1,6 @@
 [
   {
-    "file": "TNBot.dll",
+    "file": "FunSro.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -14,7 +14,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "TNBot.Core.dll",
+    "file": "FunSro.Core.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -28,7 +28,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "TNBot.FileSystem.dll",
+    "file": "FunSro.FileSystem.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -42,7 +42,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "TNBot.NavMeshApi.dll",
+    "file": "FunSro.NavMeshApi.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -56,7 +56,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "Data/Bots/TNBot.Training.dll",
+    "file": "Data/Bots/FunSro.Training.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -70,7 +70,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "Data/Plugins/TNBot.General.dll",
+    "file": "Data/Plugins/FunSro.General.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -84,7 +84,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "Data/Plugins/TNBot.Skills.dll",
+    "file": "Data/Plugins/FunSro.Skills.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -98,7 +98,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "Data/Plugins/TNBot.Protection.dll",
+    "file": "Data/Plugins/FunSro.Protection.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",
@@ -112,7 +112,7 @@
     "note": "Raw IL/signature tokens and build options can differ; this does not establish full source equivalence."
   },
   {
-    "file": "Data/Plugins/TNBot.Inventory.dll",
+    "file": "Data/Plugins/FunSro.Inventory.dll",
     "comparable": true,
     "installedVersion": "2.11.0.0",
     "builtVersion": "2.11.0.0",

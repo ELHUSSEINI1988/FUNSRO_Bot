@@ -8,13 +8,13 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Components.Scripting;
-using TNBot.Core.Event;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
-using TNBot.Core.Plugins;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Components.Scripting;
+using FunSro.Core.Event;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
+using FunSro.Core.Plugins;
 
 namespace InstanceProbe;
 
@@ -24,37 +24,37 @@ internal static class LoginRecoveryProbe
     {
         Kernel.OfflineMode = true; Kernel.UserPath = Path.GetFullPath(args[1]); Directory.CreateDirectory(Kernel.UserPath);
         ProfileManager.Add("DelayFixture"); ProfileManager.SetSelectedProfile("DelayFixture"); GlobalConfig.Load();
-        var general = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "TNBot.General.dll"));
-        var method = general.GetType("TNBot.General.Components.LoginRecovery", true).GetMethod("ReadOptions", BindingFlags.Static | BindingFlags.NonPublic);
+        var general = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "FunSro.General.dll"));
+        var method = general.GetType("FunSro.General.Components.LoginRecovery", true).GetMethod("ReadOptions", BindingFlags.Static | BindingFlags.NonPublic);
         LoginRecoveryOptions Read() => (LoginRecoveryOptions)method.Invoke(null, null);
         GlobalConfig.Set("FunSRO.Login.AutoReconnect", true);
         GlobalConfig.Set("FunSRO.Login.KeepReconnecting", true);
         GlobalConfig.Set("FunSRO.Login.RetryDelaySeconds", 20);
-        GlobalConfig.Set("TNBot.General.EnableWaitAfterDC", false);
-        GlobalConfig.Set("TNBot.General.WaitAfterDC", 3);
+        GlobalConfig.Set("FunSro.General.EnableWaitAfterDC", false);
+        GlobalConfig.Set("FunSro.General.WaitAfterDC", 3);
         Check(Read().RetryDelaySeconds == 20, "Unchecked WaitAfterDC adds no minutes; explicit safety retry delay remains20");
-        GlobalConfig.Set("TNBot.General.EnableWaitAfterDC", true);
+        GlobalConfig.Set("FunSro.General.EnableWaitAfterDC", true);
         Check(Read().RetryDelaySeconds == 180, "Enabled WaitAfterDC3min takes precedence over saved retry20s");
-        GlobalConfig.Set("TNBot.General.EnableLoginDelay", true); GlobalConfig.Set("TNBot.General.LoginDelay", 3);
+        GlobalConfig.Set("FunSro.General.EnableLoginDelay", true); GlobalConfig.Set("FunSro.General.LoginDelay", 3);
         Check(Read().RetryDelaySeconds == 180, "LoginDelay does not alter reconnect wait setting");
         Check(!Read().Enabled && Read().KeepReconnecting, "Offline still prevents reconnect even with persistent preference");
-        var recoveryType=general.GetType("TNBot.General.Components.LoginRecovery",true);
+        var recoveryType=general.GetType("FunSro.General.Components.LoginRecovery",true);
         recoveryType.GetMethod("Configure",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{null});
         var resumeField=recoveryType.GetField("AutoResumeAllowed",BindingFlags.Static|BindingFlags.NonPublic);
-        typeof(Game).GetProperty("Ready").SetValue(null,true);GlobalConfig.Set("TNBot.General.StartBot",true);
+        typeof(Game).GetProperty("Ready").SetValue(null,true);GlobalConfig.Set("FunSro.General.StartBot",true);
         EventManager.FireEvent("OnStartBot");Check((bool)resumeField.GetValue(null),"Explicit Start arms configured recovery resume");
         EventManager.FireEvent("OnStopBot");Check(!(bool)resumeField.GetValue(null),"Stop revokes recovery auto-resume");
         EventManager.FireEvent("OnStartBot");Check((bool)resumeField.GetValue(null),"Start after Stop re-arms configured recovery resume");
-        GlobalConfig.Set("TNBot.General.StartBot",false);EventManager.FireEvent("OnStartBot");Check(!(bool)resumeField.GetValue(null),"Disabled AutoStart is not silently enabled");
+        GlobalConfig.Set("FunSro.General.StartBot",false);EventManager.FireEvent("OnStartBot");Check(!(bool)resumeField.GetValue(null),"Disabled AutoStart is not silently enabled");
         typeof(Game).GetProperty("Ready").SetValue(null,false);
-        var training = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "TNBot.Training.dll"));
-        var policyType = training.GetType("TNBot.Training.BoundedTrainingPolicy", true);
+        var training = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "FunSro.Training.dll"));
+        var policyType = training.GetType("FunSro.Training.BoundedTrainingPolicy", true);
         var policy = Activator.CreateInstance(policyType, new object[] { 0L, false });
         object Stop(long now, int hp) => policyType.GetMethod("StopReason").Invoke(policy, new object[] { now, true, true, hp, 1000 });
         Check(Stop(15001, 100) == null, "Explicit no-target wait trial remains active after15s");
         Check((string)Stop(45000, 100) == "45SecondDeadline", "No-target wait trial retains hard45s cap");
         Check((string)Stop(15001, 69) == "HpBelow70Percent", "No-target wait preserves HP safety stop");
-        var recovery=general.GetType("TNBot.General.Components.LoginRecovery",true);
+        var recovery=general.GetType("FunSro.General.Components.LoginRecovery",true);
         var actualPolicy=(LoginRecoveryPolicy)recovery.GetField("Policy",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
         var generation=actualPolicy.Begin(new LoginRecoveryOptions(MaximumAttempts:10),0);
         actualPolicy.Advance(generation,LoginStage.Ready,1);
@@ -72,17 +72,17 @@ internal static class LoginRecoveryProbe
     {
         Kernel.OfflineMode = true; Kernel.UserPath = Path.GetFullPath(args[1]); Directory.CreateDirectory(Kernel.UserPath);
         ProfileManager.Add("SyntheticSelectors"); ProfileManager.SetSelectedProfile("SyntheticSelectors"); GlobalConfig.Load(); Kernel.Bot = new Bot();
-        var assembly = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "Data", "Plugins", "TNBot.General.dll"));
-        var accountType = assembly.GetType("TNBot.General.Models.Account", true);
-        var accountsType = assembly.GetType("TNBot.General.Components.Accounts", true);
+        var assembly = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "Data", "Plugins", "FunSro.General.dll"));
+        var accountType = assembly.GetType("FunSro.General.Models.Account", true);
+        var accountsType = assembly.GetType("FunSro.General.Components.Accounts", true);
         var account = Activator.CreateInstance(accountType, true);
         accountType.GetProperty("Username").SetValue(account, "SyntheticAccount");
         accountType.GetProperty("SelectedCharacter").SetValue(account, "SyntheticCharacter");
         accountType.GetProperty("Characters").SetValue(account, new List<string> { "SyntheticCharacter" });
         var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(accountType)); list.Add(account);
         accountsType.GetProperty("SavedAccounts").SetValue(null, list);
-        GlobalConfig.Set("TNBot.General.AutoLoginAccountUsername", "SyntheticAccount");
-        using var view = (Control)Activator.CreateInstance(assembly.GetType("TNBot.General.Views.Main", true), true);
+        GlobalConfig.Set("FunSro.General.AutoLoginAccountUsername", "SyntheticAccount");
+        using var view = (Control)Activator.CreateInstance(assembly.GetType("FunSro.General.Views.Main", true), true);
         using var host = new Form { Text = "FunSRO Offline Login Selector Validation", ClientSize = new System.Drawing.Size(900, 650) };
         host.Controls.Add(view); view.Dock = DockStyle.Fill; host.Show(); host.Update();
         var load = view.GetType().GetMethod("LoadAccounts", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -103,7 +103,7 @@ internal static class LoginRecoveryProbe
         Check(defect == expectDefect, expectDefect ? "Actual beta.2 empty-selection event reproduces null selection defect" : "Repeated refresh and empty-selection event succeed");
         if (!defect)
         {
-            Check(GlobalConfig.Get<string>("TNBot.General.AutoLoginAccountUsername") == "SyntheticAccount", "Selected account preserved across refresh");
+            Check(GlobalConfig.Get<string>("FunSro.General.AutoLoginAccountUsername") == "SyntheticAccount", "Selected account preserved across refresh");
             Check((string)accountType.GetProperty("SelectedCharacter").GetValue(account) == "SyntheticCharacter", "Selected character preserved across refresh");
         }
         Console.WriteLine("LOGIN_SELECTORS_PASS checks=" + _checks + "; synthetic account only; no connection"); return 0;
@@ -117,11 +117,11 @@ internal static class LoginRecoveryProbe
         try
         {
             var replacement=(Proxy)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Proxy));
-            typeof(Proxy).GetProperty("Client").SetValue(replacement,new TNBot.Core.Network.Client());
+            typeof(Proxy).GetProperty("Client").SetValue(replacement,new FunSro.Core.Network.Client());
             typeof(Proxy).GetProperty("Server").SetValue(replacement,new Server());
             Kernel.Proxy=replacement;
-            var staleClient=new TNBot.Core.Network.Client {EnablePacketDispatcher=true};
-            typeof(TNBot.Core.Network.Client).GetMethod("OnBeginReceiveCallback",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(staleClient,new object[]{null});
+            var staleClient=new FunSro.Core.Network.Client {EnablePacketDispatcher=true};
+            typeof(FunSro.Core.Network.Client).GetMethod("OnBeginReceiveCallback",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(staleClient,new object[]{null});
             Check(ReferenceEquals(Kernel.Proxy,replacement),"Stale client callback cannot touch replacement proxy or socket");
             var staleServer=new Server {EnablePacketDispatcher=true};
             typeof(Server).GetMethod("OnBeginReceiveCallback",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(staleServer,new object[]{null});
@@ -227,10 +227,10 @@ internal static class LoginRecoveryProbe
         Check(GlobalConfig.Get("FunSRO.Login.AutoReconnect", false) && GlobalConfig.Get("FunSRO.Login.MaximumAttempts", 0) == 3, "Reconnect options save and reload");
         ProfileManager.Add("SyntheticLoginB"); ProfileManager.SetSelectedProfile("SyntheticLoginB"); GlobalConfig.Load();
         Check(!GlobalConfig.Get("FunSRO.Login.AutoReconnect", false), "Another profile retains default disabled reconnect");
-        PlayerConfig.Load("SyntheticBow"); PlayerConfig.Set("TNBot.Walkback.File", "Synthetic/TownA.rbs"); PlayerConfig.Save();
-        PlayerConfig.Load("SyntheticWizard"); Check(PlayerConfig.Get("TNBot.Walkback.File", "") == "", "Character training script paths are isolated");
-        PlayerConfig.Set("TNBot.Walkback.File", "Synthetic/TownB.rbs"); PlayerConfig.Save(); PlayerConfig.Load("SyntheticBow");
-        Check(PlayerConfig.Get("TNBot.Walkback.File", "") == "Synthetic/TownA.rbs", "Original character script path reloads unchanged");
+        PlayerConfig.Load("SyntheticBow"); PlayerConfig.Set("FunSro.Walkback.File", "Synthetic/TownA.rbs"); PlayerConfig.Save();
+        PlayerConfig.Load("SyntheticWizard"); Check(PlayerConfig.Get("FunSro.Walkback.File", "") == "", "Character training script paths are isolated");
+        PlayerConfig.Set("FunSro.Walkback.File", "Synthetic/TownB.rbs"); PlayerConfig.Save(); PlayerConfig.Load("SyntheticBow");
+        Check(PlayerConfig.Get("FunSro.Walkback.File", "") == "Synthetic/TownA.rbs", "Original character script path reloads unchanged");
     }
 
     private sealed class Command : IScriptCommand
@@ -261,7 +261,7 @@ internal static class LoginRecoveryProbe
         handlers.Add(new Command { Name = "disconnect", Run = () => { Ready(false); return true; } });
         Run("disconnect", "train"); Check(!ScriptManager.LastRunSucceeded && history.Count == 0, "Connection loss stops subsequent script actions"); Ready(true);
         using var entered = new ManualResetEventSlim();
-        var waitType = typeof(ScriptManager).Assembly.GetType("TNBot.Core.Components.Scripting.Commands.WaitScriptCommand", true);
+        var waitType = typeof(ScriptManager).Assembly.GetType("FunSro.Core.Components.Scripting.Commands.WaitScriptCommand", true);
         var wait = (IScriptCommand)Activator.CreateInstance(waitType, true); handlers.Add(wait);
         handlers.Add(new Command { Name = "signal", Run = () => { entered.Set(); return true; } });
         ScriptManager.Load(new[] { "signal", "wait 10000", "train" });
@@ -274,11 +274,11 @@ internal static class LoginRecoveryProbe
         Run("wait -1", "train"); Check(!ScriptManager.LastRunSucceeded, "Negative infinite wait is rejected");
         Run("wait not-a-number", "train"); Check(!ScriptManager.LastRunSucceeded, "Malformed wait is rejected");
         ScriptManager.Load(Path.Combine(Kernel.UserPath, "missing-script.rbs")); Check(ScriptManager.Commands == null && !ScriptManager.LastRunSucceeded, "Missing script cannot reuse previous commands or success");
-        var buy = (IScriptCommand)Activator.CreateInstance(typeof(ScriptManager).Assembly.GetType("TNBot.Core.Components.Scripting.Commands.BuyScriptCommand", true), true);
+        var buy = (IScriptCommand)Activator.CreateInstance(typeof(ScriptManager).Assembly.GetType("FunSro.Core.Components.Scripting.Commands.BuyScriptCommand", true), true);
         ShoppingManager.Enabled = false;
         var buyTimer = Stopwatch.StartNew(); Check(buy.Execute(new[] { "SYNTHETIC_NPC" }) && buyTimer.ElapsedMilliseconds < 500, "Disabled shopping is a no-op without an infinite Finished wait");
         Check(!ShoppingManager.TrySelectNPC("SYNTHETIC_NPC"), "Offline NPC selection cannot use an existing unrelated target");
-        var invalidMove = (IScriptCommand)Activator.CreateInstance(typeof(ScriptManager).Assembly.GetType("TNBot.Core.Components.Scripting.Commands.MoveScriptCommand", true), true);
+        var invalidMove = (IScriptCommand)Activator.CreateInstance(typeof(ScriptManager).Assembly.GetType("FunSro.Core.Components.Scripting.Commands.MoveScriptCommand", true), true);
         Check(!(bool)invalidMove.GetType().GetMethod("ExecuteMove", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(invalidMove, new object[] { new[] { "NaN", "0", "0", "1", "1" } }) && !invalidMove.IsBusy, "NaN waypoint rejected by actual coordinate parser without movement");
         Ready(false);
     }
@@ -287,16 +287,16 @@ internal static class LoginRecoveryProbe
     {
         var field = typeof(SpawnManager).GetField("_entities", BindingFlags.NonPublic | BindingFlags.Static);
         var original = field.GetValue(null);
-        var pet = (TNBot.Core.Objects.Spawn.SpawnedCos)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(TNBot.Core.Objects.Spawn.SpawnedCos)); pet.UniqueId = 12;
-        var monster = (TNBot.Core.Objects.Spawn.SpawnedMonster)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(TNBot.Core.Objects.Spawn.SpawnedMonster)); monster.UniqueId = 13;
+        var pet = (FunSro.Core.Objects.Spawn.SpawnedCos)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(FunSro.Core.Objects.Spawn.SpawnedCos)); pet.UniqueId = 12;
+        var monster = (FunSro.Core.Objects.Spawn.SpawnedMonster)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(FunSro.Core.Objects.Spawn.SpawnedMonster)); monster.UniqueId = 13;
         try
         {
-            field.SetValue(null, new List<TNBot.Core.Objects.Spawn.SpawnedEntity> { pet, monster });
-            Check(!SpawnManager.TryGetEntity<TNBot.Core.Objects.Spawn.SpawnedMonster>(12, out _), "Pet UID queried as Monster returns false without InvalidCastException");
-            Check(SpawnManager.TryGetEntity<TNBot.Core.Objects.Spawn.SpawnedMonster>(13, out var found) && ReferenceEquals(found, monster), "Actual Monster typed lookup remains intact");
-            Check(!SpawnManager.TryGetEntity<TNBot.Core.Objects.Spawn.SpawnedCos>(13, out _), "Monster UID queried as Pet returns false without cast");
-            int events = 0; TNBot.Core.Event.EventManager.SubscribeEvent("OnTargetDefeated", new Action<uint>(_ => events++));
-            CombatEvidence.Hit(new TNBot.Core.Objects.Action(), 12, 10, true); CombatEvidence.Death(12);
+            field.SetValue(null, new List<FunSro.Core.Objects.Spawn.SpawnedEntity> { pet, monster });
+            Check(!SpawnManager.TryGetEntity<FunSro.Core.Objects.Spawn.SpawnedMonster>(12, out _), "Pet UID queried as Monster returns false without InvalidCastException");
+            Check(SpawnManager.TryGetEntity<FunSro.Core.Objects.Spawn.SpawnedMonster>(13, out var found) && ReferenceEquals(found, monster), "Actual Monster typed lookup remains intact");
+            Check(!SpawnManager.TryGetEntity<FunSro.Core.Objects.Spawn.SpawnedCos>(13, out _), "Monster UID queried as Pet returns false without cast");
+            int events = 0; FunSro.Core.Event.EventManager.SubscribeEvent("OnTargetDefeated", new Action<uint>(_ => events++));
+            CombatEvidence.Hit(new FunSro.Core.Objects.Action(), 12, 10, true); CombatEvidence.Death(12);
             Check(events == 0, "Real CombatEvidence ignores pet hit/death without crediting a kill");
         }
         finally { field.SetValue(null, original); }
@@ -306,8 +306,8 @@ internal static class LoginRecoveryProbe
 
     private static void LoopFlags(string release)
     {
-        var assembly = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(release), "Data", "Bots", "TNBot.Training.dll"));
-        var type = assembly.GetType("TNBot.Training.Bundle.Loop.LoopBundle", true);
+        var assembly = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(release), "Data", "Bots", "FunSro.Training.dll"));
+        var type = assembly.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true);
         foreach (var name in new[] { "_waitingForTownSkipDelay", "_waitingForReverseTeleport", "_returnBlocked", "_autoRouteRetryPending" })
         {
             var loop = Activator.CreateInstance(type, true);
@@ -331,19 +331,19 @@ internal static class LoginRecoveryProbe
     {
         using var form = new Form { Text = "FunSRO Offline Event Dispatch Test" };
         using var view = new UiFixture(); form.Controls.Add(view); form.Show(); _ = view.Handle;
-        TNBot.Core.Event.EventManager.SubscribeEvent("SyntheticUiEvent", new System.Action(view.Receive));
-        Task.Run(() => Parallel.For(0, 10, _ => TNBot.Core.Event.EventManager.FireEvent("SyntheticUiEvent"))).Wait();
+        FunSro.Core.Event.EventManager.SubscribeEvent("SyntheticUiEvent", new System.Action(view.Receive));
+        Task.Run(() => Parallel.For(0, 10, _ => FunSro.Core.Event.EventManager.FireEvent("SyntheticUiEvent"))).Wait();
         var deadline = Environment.TickCount64 + 2000;
         while (view.Count < 10 && Environment.TickCount64 < deadline) { Application.DoEvents(); Thread.Sleep(1); }
         Check(view.Count == 10 && view.WrongThread == 0, "Concurrent event deliveries execute sequentially on the actual UI thread");
-        view.Count = 0; TNBot.Core.Event.EventManager.SubscribeEvent("OnLoadCharacter", new System.Action(view.Receive));
+        view.Count = 0; FunSro.Core.Event.EventManager.SubscribeEvent("OnLoadCharacter", new System.Action(view.Receive));
         var oldProxy = Kernel.Proxy;
-        Task.Run(() => TNBot.Core.Event.EventManager.FireEvent("OnLoadCharacter")).Wait();
+        Task.Run(() => FunSro.Core.Event.EventManager.FireEvent("OnLoadCharacter")).Wait();
         Kernel.Proxy = new Proxy(); Application.DoEvents();
         Check(view.Count == 0, "Queued old-session character UI callback is discarded");
         Kernel.Proxy = oldProxy;
-        TNBot.Core.Event.EventManager.SubscribeEvent("OnAgentServerDisconnected", new System.Action(view.Receive));
-        Task.Run(() => TNBot.Core.Event.EventManager.FireEvent("OnAgentServerDisconnected")).Wait();
+        FunSro.Core.Event.EventManager.SubscribeEvent("OnAgentServerDisconnected", new System.Action(view.Receive));
+        Task.Run(() => FunSro.Core.Event.EventManager.FireEvent("OnAgentServerDisconnected")).Wait();
         Kernel.Proxy = new Proxy(); Application.DoEvents();
         Check(view.Count == 0, "Queued old disconnect cannot stop a replacement session");
         Kernel.Proxy = oldProxy;

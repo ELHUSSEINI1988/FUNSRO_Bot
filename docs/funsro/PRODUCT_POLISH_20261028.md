@@ -2,17 +2,17 @@
 
 ## النسخة المعتمدة
 
-`E:\SRO\ISRO_R_PROJECT\06_Tools\FunSRO_TNBot_Fork\dist\FunSRO-2.11.0-Release\FunSRO Bot.exe`
+`E:\SRO\ISRO_R_PROJECT\06_Tools\FunSRO_FunSro_Fork\dist\FunSRO-2.11.0-Release\FunSRO Bot.exe`
 
-WinForms / .NET 8 / x86، مع بقاء تجميعات TNBot ومعرفات Plugins وBotbases وإعداداتها الداخلية. الملف العام باسم FunSRO Bot.exe، والملف TNBot.exe اسم توافق لنفس apphost، وليس محركًا مختلفًا. ProductName وFileDescription يساويان FunSRO Bot. لا تستخدم مجلدات محاولات البناء الأقدم بوصفها النسخة المعتمدة.
+WinForms / .NET 8 / x86، مع بقاء تجميعات FunSro ومعرفات Plugins وBotbases وإعداداتها الداخلية. الملف العام باسم FunSRO Bot.exe، والملف FunSro.exe اسم توافق لنفس apphost، وليس محركًا مختلفًا. ProductName وFileDescription يساويان FunSRO Bot. لا تستخدم مجلدات محاولات البناء الأقدم بوصفها النسخة المعتمدة.
 
 ## الهوية
 
 - فُحص مجلد FunSRO_Bot_Brand_Kit والأرشيف الأصلي، وتطابقت بصمات ملفات الحزمة الـ23 مع SHA256_MANIFEST.json.
 - تمت مقارنة الأيقونة السابقة والمرفقة قبل الاستبدال. القديمة محفوظة في `branding/previous-concept`، والتصميم الأول وSVG/PNG الخاص به محفوظان في branding. الحزمة المعتمدة كاملة في `branding/approved`.
 - بصمة ICO المعتمد: `7A4E2A1236CCECD4992461C3B593A7D4E0CB825DFE4A0E53CC5FB5A035391C38`.
-- `Application/TNBot/app.ico` و`Resources/app.png` يستخدمان الحزمة المرفقة. لا تعديل للملفات Designer أو csproj؛ مرجع ApplicationIcon الأصلي صالح كما هو. AssemblyTitle الخاص بالتنفيذي ضُبط في Directory.Build.props دون تغيير AssemblyName.
-- Dependencies/Branding مصدر أصول التشغيل، وينقلها هدف البناء الموجود إلى Data/Branding. Splash يستخدم صورة1200×675، وAbout الشعار الأفقي740، مع بقاء إسناد TNBot / RSBot وAGPL.
+- `Application/FunSro/app.ico` و`Resources/app.png` يستخدمان الحزمة المرفقة. لا تعديل للملفات Designer أو csproj؛ مرجع ApplicationIcon الأصلي صالح كما هو. AssemblyTitle الخاص بالتنفيذي ضُبط في Directory.Build.props دون تغيير AssemblyName.
+- Dependencies/Branding مصدر أصول التشغيل، وينقلها هدف البناء الموجود إلى Data/Branding. Splash يستخدم صورة1200×675، وAbout الشعار الأفقي740، مع بقاء إسناد FunSro / RSBot وAGPL.
 - Main وTaskbar يستخدمان Icon النافذة؛ NotifyIcon يأخذ الأيقونة نفسها واسم FunSRO Bot. تحقق EXE باستخراج الأيقونة من التنفيذية؛ ظهرت الأيقونة والشعار فعليًا في WinForms وAbout. لم يُنفذ فحص بكسلات مستقل لقشرة Windows/Taskbar/منطقة الإشعارات، ولم تُمسح ذاكرة أيقونات Windows العامة.
 - أُنشئ اختصار FunSRO Bot واختصار FunSRO Bot - Offline Preview على سطح المكتب، وتحقق TargetPath/IconLocation. لا صلاحيات إدارية أو مهمة مجدولة أو خدمة جديدة.
 
@@ -36,7 +36,7 @@ CombatEvidenceLedger يربط قبول فعل الشخصية من0xB070 بمعر
 ## الترجمة والواجهة
 
 - تطابق595 مفتاحًا في14 زوجًا من حزم ar_AR/en_US؛ لا مفاتيح مفقودة أو placeholders مختلفة أو قيم فارغة في هذه الحزم. صيغ RSL متعددة الأسطر طُبعت في أسطر مفردة مع `\n` ليتعامل معها المحلل الفعلي.
-- تصحيح بادئات TNBot.Default داخل ترجمة Training إلى TNBot.Training وأسماء المجموعات الحالية. أُبقيت حزمة Default القديمة للتوافق.
+- تصحيح بادئات FunSro.Default داخل ترجمة Training إلى FunSro.Training وأسماء المجموعات الحالية. أُبقيت حزمة Default القديمة للتوافق.
 - حل الاختلافات القديمة في هرم الحاويات بالاسم الدلالي غير الملتبس فقط. لا تخمين لأرقام label/groupBox، ولا عبور لترجمة النافذة الرئيسية إلى قاموس إضافة أخرى. أُضيفت اختبارات لهذه الأخطاء بعد اكتشافها في الواجهة الحقيقية.
 - RTL للنصوص، وLTR للمسارات والأرقام والقوائم. أُصلح مستطيل رسم النص في SDUI.CheckBox/RadioButton الذي كان يتجاوز حدود العنصر ويقص العربية.
 - صفوف مرنة لخيارات Training ومرشحات Skills، ترتيب تبويبات أوضح، لون مختلف للتشغيل والتوقف، وخط Segoe UI، ولون داكن من الحزمة. About يستخدم تخطيطًا مرنًا يحافظ على الشعار والإسناد وزر الإغلاق.

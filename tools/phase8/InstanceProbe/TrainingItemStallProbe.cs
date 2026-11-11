@@ -4,14 +4,14 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
-using TNBot.Core;
-using TNBot.Core.Client;
-using TNBot.Core.Client.ReferenceObjects;
-using TNBot.Core.Components;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
-using TNBot.Core.Objects.Cos;
-using TNBot.Core.Plugins;
+using FunSro.Core;
+using FunSro.Core.Client;
+using FunSro.Core.Client.ReferenceObjects;
+using FunSro.Core.Components;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
+using FunSro.Core.Objects.Cos;
+using FunSro.Core.Plugins;
 
 namespace InstanceProbe;
 
@@ -49,16 +49,16 @@ internal static class TrainingItemStallProbe
         typeof(Game).GetProperty("Ready").SetValue(null, true);
 
         var training = Assembly.LoadFrom(Path.GetFullPath(trainingDll));
-        var container = training.GetType("TNBot.Training.Container", true);
-        var botbase = (IBotbase)Activator.CreateInstance(training.GetType("TNBot.Training.Bootstrap", true));
-        var worker = Activator.CreateInstance(training.GetType("TNBot.Training.Bot.Botbase", true));
+        var container = training.GetType("FunSro.Training.Container", true);
+        var botbase = (IBotbase)Activator.CreateInstance(training.GetType("FunSro.Training.Bootstrap", true));
+        var worker = Activator.CreateInstance(training.GetType("FunSro.Training.Bot.Botbase", true));
         worker.GetType().GetProperty("Area").SetValue(worker, new Area("incident", player.Position, 100));
         container.GetProperty("Bot").SetValue(null, worker);
         container.GetProperty("Lock").SetValue(null, new object());
         using var run = new CancellationTokenSource();
         Kernel.Bot = new Bot { Running = true, TokenSource = run };
         typeof(Bot).GetProperty("Botbase").SetValue(Kernel.Bot, botbase);
-        var loopType = training.GetType("TNBot.Training.Bundle.Loop.LoopBundle", true);
+        var loopType = training.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true);
         var loop = Activator.CreateInstance(loopType);
         const BindingFlags InstanceInternal = BindingFlags.Instance | BindingFlags.NonPublic;
         var wait = loopType.GetMethod("WaitForOtherItemUse", InstanceInternal);
@@ -113,11 +113,11 @@ internal static class TrainingItemStallProbe
             void AdvanceResponseAge() => typeof(ItemUseEvidence.Attempt).GetProperty("CompletedTick")
                 .SetValue(LastPotion(), Environment.TickCount64 - 16000);
             var core = typeof(Fellow).Assembly;
-            var update = core.GetType("TNBot.Core.Network.Handler.Agent.Entity.EntityUpdateStatusResponse", true)
+            var update = core.GetType("FunSro.Core.Network.Handler.Agent.Entity.EntityUpdateStatusResponse", true)
                 .GetMethod("UpdateFellowStatus", BindingFlags.Static | BindingFlags.NonPublic);
             var flagType = update.GetParameters()[1].ParameterType;
             var healthEvents = 0;
-            TNBot.Core.Event.EventManager.SubscribeEvent("OnFellowHealthUpdate", new System.Action(() => healthEvents++));
+            FunSro.Core.Event.EventManager.SubscribeEvent("OnFellowHealthUpdate", new System.Action(() => healthEvents++));
             void NativeStatus(byte flags, int hp = 0)
             {
                 var packet = new Packet(0);

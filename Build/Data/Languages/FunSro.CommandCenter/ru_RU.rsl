@@ -1,0 +1,8 @@
+FunSro.CommandCenter.Main.TabControl.TabPage.label1="Пишите эти команды в чат игры"
+FunSro.CommandCenter.Main.TabControl.TabPage.label2="<скоро>"
+FunSro.CommandCenter.Main.TabControl.tabPage1="Команды эмоций"
+FunSro.CommandCenter.Main.TabControl.tabPage2="Команды чата"
+FunSro.CommandCenter.Main.TabControl.tabPage3="Уведомления"
+FunSro.CommandCenter.Main.btnSave="Сохранить"
+FunSro.CommandCenter.Main.btnResetToDefaults="По умолчанию"
+FunSro.CommandCenter.Main.checkEnable="Включить Command center"

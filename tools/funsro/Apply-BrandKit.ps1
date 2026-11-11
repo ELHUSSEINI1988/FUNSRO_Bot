@@ -11,15 +11,15 @@ foreach($entry in $manifest){
 }
 $legacy=Join-Path $root 'branding\previous-concept'
 New-Item -ItemType Directory -Path $legacy -Force | Out-Null
-foreach($pair in @(@('Application\TNBot\app.ico','app.ico'),@('Application\TNBot\Resources\app.png','app.png'))){
+foreach($pair in @(@('Application\FunSro\app.ico','app.ico'),@('Application\FunSro\Resources\app.png','app.png'))){
     $destination=Join-Path $legacy $pair[1]
     if(-not(Test-Path -LiteralPath $destination)){Copy-Item -LiteralPath (Join-Path $root $pair[0]) -Destination $destination}
 }
 $approved=Join-Path $root 'branding\approved'
 New-Item -ItemType Directory -Path $approved -Force | Out-Null
 Get-ChildItem -LiteralPath $kit | ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination $approved -Recurse -Force}
-Copy-Item -LiteralPath (Join-Path $kit '02_App_Icons\FunSRO_Bot.ico') -Destination (Join-Path $root 'Application\TNBot\app.ico')
-Copy-Item -LiteralPath (Join-Path $kit '02_App_Icons\FunSRO_Icon_256.png') -Destination (Join-Path $root 'Application\TNBot\Resources\app.png')
+Copy-Item -LiteralPath (Join-Path $kit '02_App_Icons\FunSRO_Bot.ico') -Destination (Join-Path $root 'Application\FunSro\app.ico')
+Copy-Item -LiteralPath (Join-Path $kit '02_App_Icons\FunSRO_Icon_256.png') -Destination (Join-Path $root 'Application\FunSro\Resources\app.png')
 $runtime=Join-Path $root 'Dependencies\Branding'
 New-Item -ItemType Directory -Path $runtime -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $kit '03_Logos\FunSRO_Logo_Horizontal_740.png') -Destination (Join-Path $runtime 'logo.png')

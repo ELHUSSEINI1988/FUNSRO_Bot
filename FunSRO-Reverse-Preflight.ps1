@@ -2,15 +2,15 @@
 # Does not build, start, close, replace or modify game/bot binaries or profiles.
 [CmdletBinding()]
 param(
-    [string]$Root = 'E:\SRO\ISRO_R_PROJECT\06_Tools\FunSRO_TNBot_Fork'
+    [string]$Root = 'E:\SRO\ISRO_R_PROJECT\06_Tools\FunSRO_FunSro_Fork'
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Project missing: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $paths = @{
-    Ui = 'Botbases\TNBot.Training\Views\Main.cs'
-    Loop = 'Botbases\TNBot.Training\Bundle\Loop\LoopBundle.cs'
-    Policy = 'Botbases\TNBot.Training\Bundle\Loop\ReverseReturnPolicy.cs'
+    Ui = 'Botbases\FunSro.Training\Views\Main.cs'
+    Loop = 'Botbases\FunSro.Training\Bundle\Loop\LoopBundle.cs'
+    Policy = 'Botbases\FunSro.Training\Bundle\Loop\ReverseReturnPolicy.cs'
     Probe = 'tools\phase8\InstanceProbe\ReverseFallbackProbe.cs'
     Checkpoint = 'docs\DEVELOPMENT_CHECKPOINT.md'
 }
@@ -51,7 +51,7 @@ $observed.Evidence.ProbePresent = [bool]($probe -match 'Both ON prioritizes Reve
 try {
   $observed.RunningBots = @(
     Get-CimInstance Win32_Process |
-    Where-Object { $_.Name -match '^(FunSRO Bot|TNBot).*\.exe$' } |
+    Where-Object { $_.Name -match '^(FunSRO Bot|FunSro).*\.exe$' } |
     ForEach-Object { [ordered]@{ PID=$_.ProcessId; Name=$_.Name; ExecutablePath=$_.ExecutablePath } }
   )
 } catch { $observed.Notes += 'Unable to enumerate running processes: ' + $_.Exception.Message }
@@ -64,7 +64,7 @@ foreach ($candidate in $candidateRoots) {
    if ($rec.Exists) {
      $rec.Binaries = @(
        Get-ChildItem -LiteralPath $candidate -Recurse -File -ErrorAction SilentlyContinue |
-       Where-Object { $_.Name -in @('FunSRO Bot.exe','TNBot.Training.dll','TNBot.Core.dll') } |
+       Where-Object { $_.Name -in @('FunSRO Bot.exe','FunSro.Training.dll','FunSro.Core.dll') } |
        Select-Object -First 15 |
        ForEach-Object { [ordered]@{ Name=$_.Name; Path=$_.FullName; LastWriteTime=$_.LastWriteTime.ToString('o'); SHA256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } }
      )

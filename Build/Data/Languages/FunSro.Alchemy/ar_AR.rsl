@@ -1,0 +1,37 @@
+DisplayName="تطوير المعدات"
+TabText="تطوير المعدات"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.checkStopLuckyPowder="التوقف عند نفاد مسحوق الحظ"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.checkUseSteadyStones="استخدام أحجار الثبات"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.checkUseAstralStones="استخدام الأحجار النجمية"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.lblElixir="الإكسير:"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.checkUseImmortalStones="استخدام أحجار الخلود"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.checkUseLuckyStones="استخدام أحجار الحظ"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.lblPlus="+"
+FunSro.Alchemy.Main.Panel.Panel.EnhanceSettingsView.lblMaxOptLevel="أقصى تطوير:"
+FunSro.Alchemy.Main.Panel.Panel.radioAttributes="الخصائص"
+FunSro.Alchemy.Main.Panel.Panel.radioMagicOptions="الخصائص السحرية"
+FunSro.Alchemy.Main.Panel.Panel.radioEnhance="التطوير (+)"
+FunSro.Alchemy.Main.GroupBox.TabControl.tabMagicOptions="الخصائص السحرية"
+FunSro.Alchemy.Main.GroupBox.TabControl.tabPageAttributes="الخصائص"
+FunSro.Alchemy.Main.GroupBox.lblOptLevel="<لم يُحدد عنصر>"
+FunSro.Alchemy.Main.GroupBox.lblOptLevelText="&التعزيز:"
+FunSro.Alchemy.Main.GroupBox.lblItemSelection="العنصر:"
+FunSro.Alchemy.Main.GroupBox.lblDegree="<لم يُحدد عنصر>"
+FunSro.Alchemy.Main.GroupBox.lblDegreeText="&الدرجة:"
+FunSro.Alchemy.Main.groupItem="العنصر"
+
+FunSro.Alchemy.Main.GroupBox.buttonEnhanceQueue="قائمة التعزيز (0)"
+
+Queue.Button="قائمة التعزيز ({0})"
+
+FunSro.Alchemy.Columns.lvMagicOptions.0="الخاصية"
+
+FunSro.Alchemy.Columns.lvMagicOptions.1="الحالي"
+
+FunSro.Alchemy.Columns.lvMagicOptions.2="الأقصى"
+
+FunSro.Alchemy.Columns.lvMagicOptions.3="عدد الأحجار"
+
+FunSro.Alchemy.Columns.lvLog.0="العنصر"
+
+FunSro.Alchemy.Columns.lvLog.1="الرسالة"

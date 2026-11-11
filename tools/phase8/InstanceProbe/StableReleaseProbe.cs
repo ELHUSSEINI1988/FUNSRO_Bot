@@ -10,9 +10,9 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Update;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Update;
 
 namespace InstanceProbe;
 
@@ -50,28 +50,28 @@ internal static class StableReleaseProbe
     {
         // Synthetic configuration fixtures, not learned skill or account evidence.
         var names = new[] { "FixtureA_ChineseBow", "FixtureB_EuropeanWizard", "FixtureC_Different" };
-        var keys = new[] { "TNBot.Area.Radius", "TNBot.Skills.Imbue", "TNBot.Protection.HealthPercentage", "TNBot.Inventory.Rule", "TNBot.Loot.Rule", "TNBot.Movement.Rule", "TNBot.Party.Rule", "TNBot.Statistics.Kills" };
+        var keys = new[] { "FunSro.Area.Radius", "FunSro.Skills.Imbue", "FunSro.Protection.HealthPercentage", "FunSro.Inventory.Rule", "FunSro.Loot.Rule", "FunSro.Movement.Rule", "FunSro.Party.Rule", "FunSro.Statistics.Kills" };
         for (int i = 0; i < names.Length; i++)
         {
             PlayerConfig.Load(names[i]);
             foreach (var key in keys) PlayerConfig.Set(key, 100 + i);
-            PlayerConfig.SetArray("TNBot.Skills.Attacks_0", new[] { 10001 + i });
-            PlayerConfig.SetArray("TNBot.Skills.Buffs", new[] { 20001 + i });
+            PlayerConfig.SetArray("FunSro.Skills.Attacks_0", new[] { 10001 + i });
+            PlayerConfig.SetArray("FunSro.Skills.Buffs", new[] { 20001 + i });
             PlayerConfig.Save();
             Check(PlayerConfig.CreateConfiguration("Alternate"), "Create separate alternate configuration " + i);
         }
         for (int i = 0; i < names.Length; i++)
         {
             PlayerConfig.Load(names[i]);
-            Check(keys.All(k => PlayerConfig.Get<int>(k) == 100 + i) && PlayerConfig.GetArray<int>("TNBot.Skills.Attacks_0").Single() == 10001 + i &&
-                  PlayerConfig.GetArray<int>("TNBot.Skills.Buffs").Single() == 20001 + i, "Character settings isolation and reload " + i);
+            Check(keys.All(k => PlayerConfig.Get<int>(k) == 100 + i) && PlayerConfig.GetArray<int>("FunSro.Skills.Attacks_0").Single() == 10001 + i &&
+                  PlayerConfig.GetArray<int>("FunSro.Skills.Buffs").Single() == 20001 + i, "Character settings isolation and reload " + i);
             Check(PlayerConfig.SelectConfiguration("Alternate"), "Select alternate configuration " + i);
         }
         ProfileManager.Add("OtherAccountFixture"); ProfileManager.SetSelectedProfile("OtherAccountFixture");
-        PlayerConfig.Load(names[0]); Check(PlayerConfig.Get("TNBot.Area.Radius", 77) == 77, "Same character name in another account profile is isolated");
-        PlayerConfig.Set("TNBot.Area.Radius", 999); PlayerConfig.Save();
+        PlayerConfig.Load(names[0]); Check(PlayerConfig.Get("FunSro.Area.Radius", 77) == 77, "Same character name in another account profile is isolated");
+        PlayerConfig.Set("FunSro.Area.Radius", 999); PlayerConfig.Save();
         ProfileManager.SetSelectedProfile("AccountFixture"); PlayerConfig.Load(names[0]);
-        Check(PlayerConfig.Get<int>("TNBot.Area.Radius") == 100, "Switching account profile restores original character data");
+        Check(PlayerConfig.Get<int>("FunSro.Area.Radius") == 100, "Switching account profile restores original character data");
         Check(!PlayerConfig.SelectConfiguration("Missing"), "Missing configuration not silently selected");
         Reject(() => PlayerConfig.Load("../escape"), "Unsafe character configuration identifier rejected");
         var corrupt = Path.Combine(Kernel.UserPath, "CorruptFixture.rs"); File.WriteAllText(corrupt, "broken\nThreshold{not-a-number}\nSkills{1,oops,3}\n");
@@ -87,7 +87,7 @@ internal static class StableReleaseProbe
         var store = new FunSroUpdateStore(root, signer.ExportSubjectPublicKeyInfoPem());
         Check(!store.NetworkEnabled && store.FeedUrl == "", "Update architecture has no network source");
         var zip = Path.Combine(output, "synthetic-package.zip");
-        var contents = new Dictionary<string, string> { ["FunSRO Bot.exe"] = "SYNTHETIC NOT EXECUTABLE", ["TNBot.Core.dll"] = "SYNTHETIC CORE", ["Data/Bots/TNBot.Training.dll"] = "SYNTHETIC PLUGIN" };
+        var contents = new Dictionary<string, string> { ["FunSRO Bot.exe"] = "SYNTHETIC NOT EXECUTABLE", ["FunSro.Core.dll"] = "SYNTHETIC CORE", ["Data/Bots/FunSro.Training.dll"] = "SYNTHETIC PLUGIN" };
         using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
             foreach (var row in contents) { var entry = archive.CreateEntry(row.Key); using var stream = new StreamWriter(entry.Open()); stream.Write(row.Value); }
         var manifest = new FunSroUpdateManifest { Version = "2.11.1", PackageBytes = new FileInfo(zip).Length,
@@ -125,8 +125,8 @@ internal static class StableReleaseProbe
 
     private static void Map(string release, string output)
     {
-        var assembly = Assembly.LoadFrom(Path.Combine(release, "Data", "Plugins", "TNBot.Map.dll"));
-        var type = assembly.GetType("TNBot.Map.Views.Main", true);
+        var assembly = Assembly.LoadFrom(Path.Combine(release, "Data", "Plugins", "FunSro.Map.dll"));
+        var type = assembly.GetType("FunSro.Map.Views.Main", true);
         Check(!type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Any(f => f.FieldType == typeof(BufferedGraphics) || f.FieldType == typeof(Graphics)), "Minimap retains no window Graphics/HDC buffer");
         uint before = 0, after = 0;
         for (int i = 0; i < 16; i++)

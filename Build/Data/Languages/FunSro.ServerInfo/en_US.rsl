@@ -1,0 +1,6 @@
+
+DisplayName="Server information"
+
+FunSro.ServerInfo.Columns.lvServerInfo.0="Server"
+
+FunSro.ServerInfo.Columns.lvServerInfo.1="Capacity"

@@ -1,0 +1,40 @@
+DisplayName="الحقيبة"
+FunSro.Inventory.Main.Panel.buttonUseItem="استخدام"
+FunSro.Inventory.Main.Panel.label1="المخزون"
+FunSro.Inventory.Main.Panel.label2="الخانات الفارغة:"
+FunSro.Inventory.UseItemDialog.label2="العنصر  وفقا لقرارك الخاص يمكنك استخدام. سيتم فتح نافذة الشرط ومن هناك يمكنك تعيين الشروط التي تريدها"
+FunSro.Inventory.UseItemDialog.label1="إذا كنت ترغب في استخدام العنصر مباشرة،\n فقط انقر فوق الزر"
+FunSro.Inventory.UseItemDialog.buttonCancel="الاستخدام مع الشروط"
+FunSro.Inventory.UseItemDialog.buttonOk="استخدم مباشرة"
+
+FunSro.Inventory.Main.Panel.buttonSpecialty="البضائع الخاصة"
+
+FunSro.Inventory.Main.Panel.buttonGuildStorage="مخزن النقابة"
+
+FunSro.Inventory.Main.Panel.buttonGrabpet="مرافق جمع الغنائم"
+
+FunSro.Inventory.Main.Panel.buttonInventory="المخزون"
+
+FunSro.Inventory.Main.Panel.buttonFellowPet="المرافق القتالي"
+
+FunSro.Inventory.Main.Panel.buttonJobTransport="نقل المهنة"
+
+FunSro.Inventory.Main.Panel.buttonStorage="المخزن"
+
+FunSro.Inventory.Main.Panel.buttonJobEquipment="معدات المهنة"
+
+FunSro.Inventory.Main.Panel.buttonEquipment="المعدات"
+
+FunSro.Inventory.Main.Panel.buttonAvatars="الأزياء"
+
+FunSro.Inventory.Main.Panel.checkAutoSort="ترتيب تلقائي"
+
+FunSro.Inventory.Main.Panel.btnSort="ترتيب"
+
+FunSro.Inventory.Main.Panel.btnSmartSort="ترتيب بالمجموعات"
+
+FunSro.Inventory.Columns.listViewMain.0="الاسم"
+
+FunSro.Inventory.Columns.listViewMain.1="الكمية"
+
+FunSro.Inventory.Columns.listViewMain.2="الندرة"

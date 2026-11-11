@@ -5,14 +5,14 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using TNBot.Core;
-using TNBot.Core.Client;
-using TNBot.Core.Client.ReferenceObjects;
-using TNBot.Core.Components;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
-using TNBot.Core.Objects.Skill;
-using TNBot.Core.Objects.Spawn;
+using FunSro.Core;
+using FunSro.Core.Client;
+using FunSro.Core.Client.ReferenceObjects;
+using FunSro.Core.Components;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
+using FunSro.Core.Objects.Skill;
+using FunSro.Core.Objects.Spawn;
 
 namespace InstanceProbe;
 
@@ -39,8 +39,8 @@ internal static class FunSroProbe
             ProfileManager.Add("ExpBase");
             ProfileManager.SetSelectedProfile("ExpBase");
             GlobalConfig.Load();
-            GlobalConfig.Set("TNBot.SilkroadDirectory", Path.GetFullPath(args[0]));
-            GlobalConfig.Set("TNBot.Game.ClientType", GameClientType.Rigid);
+            GlobalConfig.Set("FunSro.SilkroadDirectory", Path.GetFullPath(args[0]));
+            GlobalConfig.Set("FunSro.Game.ClientType", GameClientType.Rigid);
             Game.ClientType = GameClientType.Rigid;
             Game.ReferenceManager = new ReferenceManager();
             Check(Game.InitializeArchiveFiles(), "Original media/data PK2 opened read-only");
@@ -74,30 +74,30 @@ internal static class FunSroProbe
             skill.SetCoolDown(10000);
             Check(!skill.HasCooldown, "Expired cooldown permits subsequent decision");
 
-            var training = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "TNBot.Training.dll"));
+            var training = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Bots", "FunSro.Training.dll"));
             TestCombatEvidence();
-            var textFixture = new Dictionary<string, string> { ["TNBot.Training.Main.GroupBox.checkUseMount"] = "اختبار" };
-            Check(LanguageManager.TryResolveControlText(textFixture, "TNBot.Training.Main.GroupBox.FlowLayoutPanel.checkUseMount", out var translated) && translated == "اختبار", "Legacy hierarchy resolves unambiguous same-form translation");
-            textFixture["TNBot.Training.Main.Panel.checkUseMount"] = "ambiguous";
-            Check(!LanguageManager.TryResolveControlText(textFixture, "TNBot.Training.Main.GroupBox.FlowLayoutPanel.checkUseMount", out _), "Ambiguous translation never guesses another control");
-            Check(!LanguageManager.TryResolveControlText(new Dictionary<string,string> { ["TNBot.Main.Character.label2"] = "Level" }, "TNBot.Main.GroupBox.label2", out _), "Generic label IDs cannot borrow a different container's translation");
+            var textFixture = new Dictionary<string, string> { ["FunSro.Training.Main.GroupBox.checkUseMount"] = "اختبار" };
+            Check(LanguageManager.TryResolveControlText(textFixture, "FunSro.Training.Main.GroupBox.FlowLayoutPanel.checkUseMount", out var translated) && translated == "اختبار", "Legacy hierarchy resolves unambiguous same-form translation");
+            textFixture["FunSro.Training.Main.Panel.checkUseMount"] = "ambiguous";
+            Check(!LanguageManager.TryResolveControlText(textFixture, "FunSro.Training.Main.GroupBox.FlowLayoutPanel.checkUseMount", out _), "Ambiguous translation never guesses another control");
+            Check(!LanguageManager.TryResolveControlText(new Dictionary<string,string> { ["FunSro.Main.Character.label2"] = "Level" }, "FunSro.Main.GroupBox.label2", out _), "Generic label IDs cannot borrow a different container's translation");
             PlayerConfig.Load("OfflineFixture");
             if (!PlayerConfig.GetConfigurations().Contains("TrainingReview")) Check(PlayerConfig.CreateConfiguration("TrainingReview"), "Create isolated Training test configuration");
             Check(PlayerConfig.SelectConfiguration("TrainingReview"), "Select isolated Training test configuration");
-            PlayerConfig.SetArray("TNBot.Skills.Attacks_0", new uint[] { 952 });
-            PlayerConfig.Set("TNBot.Skills.Imbue", 1385); PlayerConfig.Set("TNBot.Area.Radius", 15); PlayerConfig.Save();
+            PlayerConfig.SetArray("FunSro.Skills.Attacks_0", new uint[] { 952 });
+            PlayerConfig.Set("FunSro.Skills.Imbue", 1385); PlayerConfig.Set("FunSro.Area.Radius", 15); PlayerConfig.Save();
             PlayerConfig.Load("OfflineFixture");
-            Check(PlayerConfig.SelectedConfiguration == "TrainingReview" && PlayerConfig.Get<int>("TNBot.Area.Radius") == 15 && PlayerConfig.Get<int>("TNBot.Skills.Imbue") == 1385,
+            Check(PlayerConfig.SelectedConfiguration == "TrainingReview" && PlayerConfig.Get<int>("FunSro.Area.Radius") == 15 && PlayerConfig.Get<int>("FunSro.Skills.Imbue") == 1385,
                 "Training configuration selection radius and Imbue persist across reload");
             foreach (var reference in data.CharacterData.Values.Where(r => r.TypeID2 == 2 && r.TypeID3 == 1 && r.Level <= 5 && r.CodeName.Contains("MANG", StringComparison.Ordinal)).Take(12))
                 Console.WriteLine($"TRIAL_MONSTER_REFERENCE id={reference.ID} code={reference.CodeName} level={reference.Level}");
             var actualMangyang = data.CharacterData[1933];
-            var trialPolicy = training.GetType("TNBot.Training.BoundedTrainingPolicy", true);
+            var trialPolicy = training.GetType("FunSro.Training.BoundedTrainingPolicy", true);
             bool ActualAllowed(string code) => (bool)trialPolicy.GetMethod("AllowsMonster").Invoke(null, new object[] { code, (int)actualMangyang.Level, MonsterRarity.General });
             Check(new SpawnedMonster(actualMangyang.ID).IsMob && ActualAllowed(actualMangyang.CodeName), "Real v234 Mangyang record1933 passes trial filter");
             Check(!ActualAllowed("MOB_CH_MANGYANG") && !ActualAllowed("MOB_EVE_GM_MANGNYANG"), "Misspelled and event monster codes fail closed");
             TestBoundedTraining(training);
-            var policy = training.GetType("TNBot.Training.Bundle.TownBuffPolicy", true);
+            var policy = training.GetType("FunSro.Training.Bundle.TownBuffPolicy", true);
             bool Allowed(SkillInfo value, bool all) => (bool)policy.GetMethod("IsAllowedInTown").Invoke(null, new object[] { value, all });
             Check(!Allowed(skill, false), "Non-speed buff excluded from town default");
             fixture.Basic_Code = "SKILL_FIXTURE_MSPEED";
@@ -118,7 +118,7 @@ internal static class FunSroProbe
             var evidenceTarget = new SpawnedMonster(1933) { UniqueId = 77, Health = 10 };
             ((List<SpawnedEntity>)typeof(SpawnManager).GetField("_entities", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null)).Add(evidenceTarget);
             bool exactEvidence = false;
-            TNBot.Core.Event.EventManager.SubscribeEvent("OnTrainingCombatEvidence",
+            FunSro.Core.Event.EventManager.SubscribeEvent("OnTrainingCombatEvidence",
                 new Action<uint, uint, uint, int, bool, long>((action, id, targetId, damage, dead, stamp) =>
                     exactEvidence = action == 21 && id == 952 && targetId == 77 && damage == 12 && dead && stamp > 0));
             var body = new Packet(0xB070);
@@ -126,10 +126,10 @@ internal static class FunSroProbe
             body.WriteByte((byte)(ActionHitStateFlag.Damage | ActionHitStateFlag.Dead));
             body.WriteByte(1); body.WriteByte(12); body.WriteByte(0); body.WriteByte(0); body.WriteInt(0);
             body.Lock(); body.SeekRead(0, SeekOrigin.Begin);
-            var accepted = new TNBot.Core.Objects.Action { Id = 21, SkillId = 952, ExecutorId = player.UniqueId, TargetId = 77 };
+            var accepted = new FunSro.Core.Objects.Action { Id = 21, SkillId = 952, ExecutorId = player.UniqueId, TargetId = 77 };
             CombatEvidence.Accept(accepted);
             // Delayed B071 contains only action ID/target/flags, not executor or skill.
-            new TNBot.Core.Objects.Action { Id = 21, TargetId = 77, Flag = ActionStateFlag.Attack }.ReadPacket(body);
+            new FunSro.Core.Objects.Action { Id = 21, TargetId = 77, Flag = ActionStateFlag.Attack }.ReadPacket(body);
             Check(exactEvidence, "Delayed B071 decoder resolves acknowledged B070 action to own skill/damage/death");
             Check(evidenceTarget.State.LifeState == LifeState.Dead, "Synthetic decoder death flag updates native target state");
             SpawnManager.Clear();
@@ -144,22 +144,22 @@ internal static class FunSroProbe
             foreach (var component in new[] { "Target.TargetBundle", "Attack.AttackBundle", "Buff.BuffBundle",
                 "Protection.ProtectionBundle", "Movement.MovementBundle", "Loot.LootBundle" })
             {
-                var type = training.GetType("TNBot.Training.Bundle." + component, true);
+                var type = training.GetType("FunSro.Training.Bundle." + component, true);
                 Check(type.GetMethod("Invoke") != null && type.GetMethod("Refresh") != null && type.GetMethod("Stop") != null,
                     "Engine contract preserved: " + component);
             }
-            var targetType = training.GetType("TNBot.Training.Bundle.Target.TargetBundle", true);
+            var targetType = training.GetType("FunSro.Training.Bundle.Target.TargetBundle", true);
             var target = Activator.CreateInstance(targetType, true);
             targetType.GetMethod("Refresh").Invoke(target, null);
             targetType.GetMethod("Stop").Invoke(target, null);
             Check(true, "Target engine lifecycle refresh/stop");
-            PlayerConfig.Set("TNBot.Training.checkAttackWeakerFirst", false);
+            PlayerConfig.Set("FunSro.Training.checkAttackWeakerFirst", false);
             var obsoleteTarget = new SpawnedMonster(1933) { UniqueId = 501, Health = 100 };
             var replacementTarget = new SpawnedMonster(1933) { UniqueId = 502, Health = 100 };
             obsoleteTarget.State.LifeState = LifeState.Alive; replacementTarget.State.LifeState = LifeState.Alive;
             // Exercise the real subscriber gate before any botbase/item lookup.
-            var inventoryPlugin = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Plugins", "TNBot.Inventory.dll"));
-            var itemSubscriber = inventoryPlugin.GetType("TNBot.Inventory.Subscriber.UseItemAtTrainplaceSubscriber", true);
+            var inventoryPlugin = Assembly.LoadFrom(Path.Combine(args[2], "Data", "Plugins", "FunSro.Inventory.dll"));
+            var itemSubscriber = inventoryPlugin.GetType("FunSro.Inventory.Subscriber.UseItemAtTrainplaceSubscriber", true);
             var itemFlags = BindingFlags.Static | BindingFlags.NonPublic;
             var itemOwner = itemSubscriber.GetField("_itemUseOwner", itemFlags);
             var itemDeadline = itemSubscriber.GetField("_nextItemUseTick", itemFlags);
@@ -196,7 +196,7 @@ internal static class FunSroProbe
             // A native obstacle rejection arrives as an event and is queued for the next training tick,
             // never handled on the packet thread.
             Game.SelectedEntity = obsoleteTarget;
-            TNBot.Core.Event.EventManager.FireEvent("OnTrainingTargetRejected", 501u);
+            FunSro.Core.Event.EventManager.FireEvent("OnTrainingTargetRejected", 501u);
             // A replacement selected before that tick must survive the rejection raised for the old target.
             Game.SelectedEntity = replacementTarget;
             targetType.GetMethod("Invoke").Invoke(target, null);
@@ -205,7 +205,7 @@ internal static class FunSroProbe
             // The same rejection, with the reported target still selected, must deselect and defer it.
             spawnEntities.Remove(replacementTarget);
             Game.SelectedEntity = obsoleteTarget;
-            TNBot.Core.Event.EventManager.FireEvent("OnTrainingTargetRejected", 501u);
+            FunSro.Core.Event.EventManager.FireEvent("OnTrainingTargetRejected", 501u);
             targetType.GetMethod("Invoke").Invoke(target, null);
             Check(Game.SelectedEntity == null && IsBlacklisted(501),
                 "Obstacle rejection deselects and defers the target it was raised for");
@@ -216,7 +216,7 @@ internal static class FunSroProbe
             spawnEntities.Remove(obsoleteTarget);
             spawnEntities.Remove(replacementTarget);
             Game.SelectedEntity = null;
-            var attackType = training.GetType("TNBot.Training.Bundle.Attack.AttackBundle", true);
+            var attackType = training.GetType("FunSro.Training.Bundle.Attack.AttackBundle", true);
             attackType.GetMethod("Invoke").Invoke(Activator.CreateInstance(attackType, true), null);
             Check(true, "Attack engine does nothing without selected target");
             using var cancelledUse = new System.Threading.CancellationTokenSource(); cancelledUse.Cancel();
@@ -228,12 +228,12 @@ internal static class FunSroProbe
             typeof(SpawnedEntity).GetField("_lastCollisionTick", collisionFlags).SetValue(activeTarget, Kernel.TickCount);
             typeof(SpawnedEntity).GetField("_lastCollisionResult", collisionFlags).SetValue(activeTarget, false);
             Game.SelectedEntity = activeTarget; player.State.LifeState = LifeState.Alive;
-            PlayerConfig.Set("TNBot.Training.checkBoxDontFollowMobs", false);
-            PlayerConfig.Set("TNBot.Skills.checkUseTeleportSkill", false);
-            PlayerConfig.Set("TNBot.Skills.checkUseDefaultAttack", true);
+            PlayerConfig.Set("FunSro.Training.checkBoxDontFollowMobs", false);
+            PlayerConfig.Set("FunSro.Skills.checkUseTeleportSkill", false);
+            PlayerConfig.Set("FunSro.Skills.checkUseDefaultAttack", true);
             typeof(SkillManager).GetField("_baseSkills", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, new uint[] { 1 });
             SkillManager.LastCastedSkillId = 1385; SkillManager.ImbueSkill = null;
-            var actionStateType = typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Action.ActionCommandStateResponse", true);
+            var actionStateType = typeof(Game).Assembly.GetType("FunSro.Core.Network.Handler.Agent.Action.ActionCommandStateResponse", true);
             void State(byte kind, byte recurring) { var packet = new Packet(0xB074); packet.WriteByte(kind); packet.WriteByte(recurring); packet.Lock(); actionStateType.GetMethod("Invoke").Invoke(Activator.CreateInstance(actionStateType), new object[] { packet }); }
             var bundle = Activator.CreateInstance(attackType, true);
             // IsCurrent() requires the running bot's own live token, not just Running = true.
@@ -245,7 +245,7 @@ internal static class FunSroProbe
             State(2, 0);
             SkillManager.Skills = new Dictionary<MonsterRarity, List<SkillInfo>> { [MonsterRarity.General] = new() };
             int basicRequests = 0;
-            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.StartsWith("Normal Attacking to: 9876")) basicRequests++; }));
+            FunSro.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.StartsWith("Normal Attacking to: 9876")) basicRequests++; }));
             Tick();
             Check(!player.InAction && basicRequests == 1, "Native action completion releases bundle for exactly one next attack decision");
             State(1, 1); Kernel.Bot = new Bot { Running = true, TokenSource = new System.Threading.CancellationTokenSource() };
@@ -253,7 +253,7 @@ internal static class FunSroProbe
             attackType.GetField("_actionPlayer", collisionFlags).SetValue(bundle, player);
             attackType.GetField("_actionOwner", collisionFlags).SetValue(bundle, null);
             int cancelAttempts = 0;
-            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.StartsWith("[Attack] Target changed during action:")) cancelAttempts++; }));
+            FunSro.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.StartsWith("[Attack] Target changed during action:")) cancelAttempts++; }));
             Tick();
             Check(cancelAttempts == 1 && !Kernel.Bot.Running && player.InAction, "Changed target requests one native cancel; missing ACK stops without falsifying action state");
             Tick();
@@ -268,7 +268,7 @@ internal static class FunSroProbe
             // never produce. The debug line is the last point before submission, so it is the hook for
             // simulating a target change during the attack decision.
             int selectionChange = 0;
-            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => {
+            FunSro.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => {
                 if (selectionChange != 0 && message.StartsWith("Normal Attacking to: 9876"))
                     Game.SelectedEntity = selectionChange == 1 ? null : replacementTarget;
             }));
@@ -347,7 +347,7 @@ internal static class FunSroProbe
 
     private static void TestBoundedTraining(Assembly training)
     {
-        var type = training.GetType("TNBot.Training.BoundedTrainingPolicy", true);
+        var type = training.GetType("FunSro.Training.BoundedTrainingPolicy", true);
         bool Allowed(string code, int level, MonsterRarity rarity) => (bool)type.GetMethod("AllowsMonster").Invoke(null, new object[] { code, level, rarity });
         Check(Allowed("MOB_CH_MANGNYANG", 1, MonsterRarity.General) && Allowed("MOB_CH_MANGNYANG", 1, MonsterRarity.Champion), "Known low-level Mangyang normal/champion accepted");
         Check(!Allowed("MOB_CH_MANGNYANG", 1, MonsterRarity.Giant) && !Allowed("MOB_CH_MANGNYANG", 6, MonsterRarity.General), "Giant and excessive level rejected");

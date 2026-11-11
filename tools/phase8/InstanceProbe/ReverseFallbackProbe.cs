@@ -3,11 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Client;
-using TNBot.Core.Components;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
+using FunSro.Core;
+using FunSro.Core.Client;
+using FunSro.Core.Components;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
 
 namespace InstanceProbe;
 internal static class ReverseFallbackProbe
@@ -17,18 +17,18 @@ internal static class ReverseFallbackProbe
         Kernel.OfflineMode = true; Kernel.UserPath = Path.GetFullPath(args[1]); Directory.CreateDirectory(Kernel.UserPath);
         ProfileManager.Add("SyntheticReverse"); ProfileManager.SetSelectedProfile("SyntheticReverse"); GlobalConfig.Load();
         Game.ReferenceManager = new ReferenceManager(); Kernel.Bot = new Bot();
-        var assembly = Assembly.LoadFrom(Path.Combine(args[0], "TNBot.Training.dll"));
-        var policy = assembly.GetType("TNBot.Training.Bundle.Loop.ReverseReturnPolicy", true);
+        var assembly = Assembly.LoadFrom(Path.Combine(args[0], "FunSro.Training.dll"));
+        var policy = assembly.GetType("FunSro.Training.Bundle.Loop.ReverseReturnPolicy", true);
         int checks = 0;
         void Check(bool pass, string name) { if (!pass) throw new Exception(name); checks++; Console.WriteLine("PASS " + name); }
         if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "DailyLocalRoutesOnly.flag")))
         {
-            var local = assembly.GetType("TNBot.Training.Bundle.Loop.AutoRoutePathfinder", true);
+            var local = assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder", true);
             Check((bool)local.GetField("DailyLocalRoutesOnly", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null), "Daily package enables local-only policy");
             object[] routeArgs = { new Position(1000,1000), new Position(3000,1000), null, null };
             var watch = System.Diagnostics.Stopwatch.StartNew();
             Check(!(bool)local.GetMethod("TryBuild").Invoke(null,routeArgs) && routeArgs[2]==null && ((string)routeArgs[3]).Contains("1000m"), "Unsupported Daily trip fails before NavMesh load or any movement");
-            var world = assembly.GetType("TNBot.Training.Bundle.Loop.WorldNavigationPlanner", true);
+            var world = assembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationPlanner", true);
             object[] planArgs = { new Position(1000,1000), new Position(1010,1000), true, 10000, null, null };
             Check(!(bool)world.GetMethod("TryPlan",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,planArgs) && planArgs[4]==null && ((string)planArgs[5]).Contains("Daily release"), "Daily global fallback denied even with NPC option enabled");
             Check(watch.ElapsedMilliseconds<1000, "Unavailable Daily route returns promptly without hanging loop");
@@ -83,7 +83,7 @@ internal static class ReverseFallbackProbe
         Check(!PacketManager.SendObservedItemUse(new Packet(0x704C),null,null,null,null), "Unavailable connection cannot submit observed item use");
         bool general=false;try{PacketManager.SendObservedItemUse(new Packet(0x6103),null,null,null,null);}catch(ArgumentException){general=true;}
         Check(general,"Observed-use sender rejects unrelated opcodes");
-        var loopType=assembly.GetType("TNBot.Training.Bundle.Loop.LoopBundle",true);var loop=Activator.CreateInstance(loopType);
+        var loopType=assembly.GetType("FunSro.Training.Bundle.Loop.LoopBundle",true);var loop=Activator.CreateInstance(loopType);
         var waitingField=loopType.GetField("_waitingForOtherItemUse",BindingFlags.Instance|BindingFlags.NonPublic);
         var blockedField=loopType.GetField("_returnBlocked",BindingFlags.Instance|BindingFlags.NonPublic);
         var waitMethod=loopType.GetMethod("WaitForOtherItemUse",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -111,20 +111,20 @@ internal static class ReverseFallbackProbe
         owner=new object();packet=Request(owner);policy.GetMethod("Begin").Invoke(realGate,new object[]{ItemUseEvidence.For(packet),owner,0L,0L});
         loopType.GetMethod("Stop").Invoke(loop,null);
         Check((bool)policy.GetProperty("Pending").GetValue(realGate), "Actual Loop Stop preserves unresolved Reverse instead of allowing duplicate use");
-        var viewType=assembly.GetType("TNBot.Training.Views.Main",true);using var view=(Control)Activator.CreateInstance(viewType);
+        var viewType=assembly.GetType("FunSro.Training.Views.Main",true);using var view=(Control)Activator.CreateInstance(viewType);
         using var host=new Form{Text="FunSRO Reverse / SmartRoute — OFFLINE",Width=1000,Height=680};host.Controls.Add(view);view.Dock=DockStyle.Fill;host.Show();
         var reverse=view.Controls.Find("checkBoxUseReverse",true).Single();var auto=view.Controls.Find("checkAutoRoute",true).Single();
         var destination=(ComboBox)view.Controls.Find("comboReverseDestination",true).Single();
         var load=viewType.GetMethod("OnLoadCharacter",BindingFlags.Instance|BindingFlags.NonPublic);
         void Set(Control c,bool value)=>c.GetType().GetProperty("Checked").SetValue(c,value);
         bool Checked(Control c)=>(bool)c.GetType().GetProperty("Checked").GetValue(c);
-        PlayerConfig.Load("LegacyBeta1");PlayerConfig.Set("TNBot.Training.checkBoxUseReverse",true);PlayerConfig.Set("TNBot.Training.comboReverseDestination",1);load.Invoke(view,null);
+        PlayerConfig.Load("LegacyBeta1");PlayerConfig.Set("FunSro.Training.checkBoxUseReverse",true);PlayerConfig.Set("FunSro.Training.comboReverseDestination",1);load.Invoke(view,null);
         Check(reverse.Visible && Checked(reverse) && !Checked(auto) && destination.SelectedIndex==1,"Legacy Reverse key and Last recall load without schema conversion");
         Check(view.Controls.Find("comboReturnMode",true).Length==0,"Replacement return-mode dropdown is removed");
         Set(auto,true);Check(Checked(reverse)&&Checked(auto),"UI allows both options without auto-disable");PlayerConfig.Save();
         var configLoop=Activator.CreateInstance(loopType);loopType.GetMethod("Refresh").Invoke(configLoop,null);var config=loopType.GetProperty("Config").GetValue(configLoop);
         Check((bool)config.GetType().GetProperty("UseReverse").GetValue(config)&&(bool)config.GetType().GetProperty("UseAutoRoute").GetValue(config),"Actual Loop Refresh no longer masks Reverse when AutoRoute ON");
-        PlayerConfig.Load("LegacyBeta2");PlayerConfig.Set("TNBot.Training.checkBoxUseReverse",false);PlayerConfig.Set("TNBot.Training.checkAutoRoute",true);PlayerConfig.Set("TNBot.Training.comboReverseDestination",0);load.Invoke(view,null);PlayerConfig.Save();
+        PlayerConfig.Load("LegacyBeta2");PlayerConfig.Set("FunSro.Training.checkBoxUseReverse",false);PlayerConfig.Set("FunSro.Training.checkAutoRoute",true);PlayerConfig.Set("FunSro.Training.comboReverseDestination",0);load.Invoke(view,null);PlayerConfig.Save();
         Check(!Checked(reverse)&&Checked(auto)&&destination.SelectedIndex==0,"Other character independently preserves Walk-only and Last death");
         PlayerConfig.Load("LegacyBeta1");load.Invoke(view,null);
         Check(Checked(reverse)&&Checked(auto)&&destination.SelectedIndex==1,"Restart-style reload retains both options and original destination");

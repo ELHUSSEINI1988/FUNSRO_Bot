@@ -1,0 +1,37 @@
+DisplayName="الخريطة"
+FunSro.Map.Main.label3="لا تعمل هذه الوظيفة أثناء نشاط البوت.\n إذا كنت تريد أن يهاجم الروبوت تلقائيا أثناء النشاط ،\n تعيين التجنب."
+FunSro.Map.Main.checkBoxAutoSelectUniques="تلقائيا اختيار اليونيك"
+FunSro.Map.Main.label4="إظهار"
+FunSro.Map.Main.lblRegion="ليس في اللعبة"
+NoName="<No name>"
+NotConnected="الشخصية غير متصلة"
+
+MapUnavailable="الخريطة غير متاحة؛ لا توجد شخصية نشطة أو بيانات خريطة."
+
+FunSro.Map.Main.TabControl.mapCanvas="الخريطة المصغرة"
+
+FunSro.Map.Main.TabControl.tabNavMeshViewer="عارض NavMesh"
+
+FunSro.Map.Main.TabControl.TabPage.Panel.btnNvmResetToPlayer="العودة إلى الشخصية"
+
+FunSro.Map.Main.Panel.Panel.label4="عرض:"
+
+FunSro.Map.Main.Panel.checkEnableCollisions="تفعيل كشف التصادم"
+
+FunSro.Map.Main.Panel.label3="هذه الوظيفة لا تعمل أثناء التدريب.\nللهجوم التلقائي أثناء التدريب، اضبط التجنب."
+
+FunSro.Map.Columns.lvMonster.0="الاسم"
+
+FunSro.Map.Columns.lvMonster.1="النوع"
+
+FunSro.Map.Columns.lvMonster.2="المستوى"
+
+FunSro.Map.Columns.lvMonster.3="الموضع"
+
+ViewType.Monsters="الوحوش"
+ViewType.Players="اللاعبون"
+ViewType.Party="الفريق"
+ViewType.NPCs="الشخصيات غير اللاعبة"
+ViewType.COS="COS"
+ViewType.Portals="البوابات"
+ViewType.All="الكل"

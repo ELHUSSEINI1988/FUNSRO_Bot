@@ -17,7 +17,7 @@
 
   <PropertyGroup>
     <Product>FunSRO Bot</Product>
-    <AssemblyTitle Condition="'$(MSBuildProjectName)' == 'TNBot'">FunSRO Bot</AssemblyTitle>
+    <AssemblyTitle Condition="'$(MSBuildProjectName)' == 'FunSro'">FunSRO Bot</AssemblyTitle>
     <Edition Condition="'$(Edition)' == ''">Full</Edition>
   </PropertyGroup>
 

@@ -3,15 +3,15 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using System.Collections.Generic;
-using TNBot.Core.Objects;
+using FunSro.Core.Objects;
 namespace InstanceProbe;
 internal static class OasisNavigationProbe
 {
  public static int Run(string[] args)
  {
   ShopReferenceProbe.Run(args);Directory.CreateDirectory(args[3]);
-  var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/TNBot.Training.dll"));
-  var type=assembly.GetType("TNBot.Training.Bundle.Loop.NavLinkGraph",true);
+  var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll"));
+  var type=assembly.GetType("FunSro.Training.Bundle.Loop.NavLinkGraph",true);
   int checks=0;void Check(bool ok,string label){if(!ok)throw new Exception(label);checks++;Console.WriteLine("PASS "+label);}
   string Semantic(Position p)=>(string)type.GetMethod("SemanticName",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{p});
   Check(Semantic(new Position(6433.8f,1090.7f))==Semantic(new Position(6433.81f,1090.71f)),"Oasis semantic aliases merge same metre and region");

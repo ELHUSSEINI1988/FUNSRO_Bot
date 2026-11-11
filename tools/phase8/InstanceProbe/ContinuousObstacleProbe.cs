@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Network;
-using TNBot.Core.Objects;
-using TNBot.Core.Objects.Spawn;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Network;
+using FunSro.Core.Objects;
+using FunSro.Core.Objects.Spawn;
 
 namespace InstanceProbe;
 
@@ -16,8 +16,8 @@ internal static class ContinuousObstacleProbe
 {
     public static int Integration(string build)
     {
-        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/TNBot.Training.dll"));
-        var stopPolicy = assembly.GetType("TNBot.Training.Bundle.Movement.MovementBundle", true)
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var stopPolicy = assembly.GetType("FunSro.Training.Bundle.Movement.MovementBundle", true)
             .GetMethod("MustStopAfterDetour", BindingFlags.Static | BindingFlags.NonPublic);
         bool Stop(bool? result, bool unresolved, bool mandatory)
             => (bool)stopPolicy.Invoke(null, new object[] { result, unresolved, mandatory });
@@ -41,8 +41,8 @@ internal static class ContinuousObstacleProbe
     {
         const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Static;
         const BindingFlags instance = BindingFlags.NonPublic | BindingFlags.Instance;
-        var dll = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/TNBot.Training.dll"));
-        var movement = dll.GetType("TNBot.Training.Bundle.Movement.MovementBundle", true);
+        var dll = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var movement = dll.GetType("FunSro.Training.Bundle.Movement.MovementBundle", true);
         var observe = movement.GetMethod("ObserveOptional", hidden);
         var recent = movement.GetMethod("RejectRecentGoal", hidden);
         var session = new object();
@@ -90,9 +90,9 @@ internal static class ContinuousObstacleProbe
         player.SetSource(origin);
         typeof(Game).GetProperty("Player").SetValue(null, player);
         Kernel.Bot = new Bot { Running = true, TokenSource = new CancellationTokenSource() };
-        var botbase = Activator.CreateInstance(dll.GetType("TNBot.Training.Bot.Botbase", true));
+        var botbase = Activator.CreateInstance(dll.GetType("FunSro.Training.Bot.Botbase", true));
         botbase.GetType().GetProperty("Area").SetValue(botbase, new Area("ArabiaFixture", origin, 100));
-        dll.GetType("TNBot.Training.Container", true).GetProperty("Bot").SetValue(null, botbase);
+        dll.GetType("FunSro.Training.Container", true).GetProperty("Bot").SetValue(null, botbase);
         var id = Game.ReferenceManager.CharacterData.Values.First(r => r.CodeName.StartsWith("MOB_CH_", StringComparison.Ordinal)).ID;
         var blocked = new SpawnedMonster(id) { UniqueId = 2 };
         var alternative = new SpawnedMonster(id) { UniqueId = 3 };
@@ -102,7 +102,7 @@ internal static class ContinuousObstacleProbe
         var entities = (List<SpawnedEntity>)typeof(SpawnManager).GetField("_entities", hidden).GetValue(null);
         entities.Add(blocked);
         entities.Add(alternative);
-        var targetType = dll.GetType("TNBot.Training.Bundle.Target.TargetBundle", true);
+        var targetType = dll.GetType("FunSro.Training.Bundle.Target.TargetBundle", true);
         var targets = Activator.CreateInstance(targetType);
         targetType.GetMethod("Refresh").Invoke(targets, null);
         var select = targetType.GetMethod("GetNearestEnemy", instance);
@@ -118,12 +118,12 @@ internal static class ContinuousObstacleProbe
         Check(!(bool)keep.Invoke(null, new object[] { 100, true, true, 4d })
             && !(bool)keep.Invoke(null, new object[] { 10000, true, true, 0d }),
             "An optional target can be reconsidered after a position change or expiry");
-        var loop = dll.GetType("TNBot.Training.Bundle.Loop.LoopBundle", true);
+        var loop = dll.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true);
         var cancel = loop.GetMethod("CanCancelDistanceReturn", hidden);
         Check(!(bool)cancel.Invoke(null, new object[] { "OutsideTrainingRadius", true, true, 8d, 100 }),
             "Optional handling cannot waive independent Return");
         Kernel.Bot.TokenSource.Cancel();
-        var recovery = Activator.CreateInstance(dll.GetType("TNBot.Training.Bundle.Movement.LocalObstacleRecovery", true));
+        var recovery = Activator.CreateInstance(dll.GetType("FunSro.Training.Bundle.Movement.LocalObstacleRecovery", true));
         var walk = recovery.GetType().GetMethods(instance).Single(m => m.Name == "TryWalk" && m.GetParameters().Length == 3);
         object[] args = { tree, Kernel.Bot.TokenSource.Token, null };
         Check(walk.Invoke(recovery, args) == null && args[2] is false, "Stop does not admit a recovery move");

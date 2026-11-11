@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
     Verifies the per-instance configuration support (InstanceManager): path resolution, seeding,
-    directory lock, tolerant config parsing and TNBOT_HOME derivation.
+    directory lock, tolerant config parsing and FUNSRO_HOME derivation.
 
 .DESCRIPTION
     The test drives tools\phase8\InstanceProbe, a console harness that calls the same
-    TNBot.Core.Components.InstanceManager code as the application. No window is created and no game
+    FunSro.Core.Components.InstanceManager code as the application. No window is created and no game
     client is started, so the whole run takes a few seconds.
 
     The probe is built first (MSBuild). Every scenario runs in %TEMP%, the real Build\User and
@@ -176,13 +176,13 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $script:probe)) {
 
 Write-Host ("  probe: {0}" -f $script:probe)
 
-$script:scratch = [IO.Path]::GetFullPath((Join-Path $env:TEMP ("tnbot-instances-" + [guid]::NewGuid().ToString('N'))))
+$script:scratch = [IO.Path]::GetFullPath((Join-Path $env:TEMP ("funsro-instances-" + [guid]::NewGuid().ToString('N'))))
 New-Item -ItemType Directory -Path $script:scratch -Force | Out-Null
 
 # .NET resolves 8.3 short names (C:\Users\RUNNER~1\...) to their long form. Normalize the expected
 # paths the same way, otherwise the assertions fail on a GitHub runner.
 $home1 = [IO.Path]::GetFullPath((Join-Path $script:scratch "home"))
-$savedHomeVariable = $env:TNBOT_HOME
+$savedHomeVariable = $env:FUNSRO_HOME
 
 try {
     # -----------------------------------------------------------------------------------------
@@ -213,18 +213,18 @@ try {
     $legacyUser = Join-Path $home1 'User'
     $legacyProfileDirectory = Join-Path $legacyUser 'Default'
     New-Item -ItemType Directory -Path $legacyProfileDirectory -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $legacyUser 'Default.rs') -Value 'TNBot.Language{en_US}' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $legacyUser 'Default.rs') -Value 'FunSro.Language{en_US}' -Encoding ascii
     Set-Content -LiteralPath (Join-Path $legacyProfileDirectory 'autologin.data') -Value 'legacy-login' -Encoding ascii
-    Set-Content -LiteralPath (Join-Path $legacyProfileDirectory 'TN_CharLegacy.rs') -Value 'TNBot.Probe{legacy-player}' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $legacyProfileDirectory 'TN_CharLegacy.rs') -Value 'FunSro.Probe{legacy-player}' -Encoding ascii
 
     $result = Invoke-Probe @('prepare', '--home', $home1, '--instance', 'Alpha', '--copy-from', 'Default')
     $alphaDirectory = Join-Path $home1 'Instances\Alpha'
 
     Assert ($result.ExitCode -eq 0) 'prepare Alpha succeeds'
     Assert (Test-Path -LiteralPath (Join-Path $alphaDirectory 'Profiles.rs')) 'Profiles.rs is created'
-    Assert ((Get-Content -LiteralPath (Join-Path $alphaDirectory 'Profiles.rs') -Raw) -match 'TNBot\.SelectedProfile\{Alpha\}') 'Profiles.rs selects Alpha'
+    Assert ((Get-Content -LiteralPath (Join-Path $alphaDirectory 'Profiles.rs') -Raw) -match 'FunSro\.SelectedProfile\{Alpha\}') 'Profiles.rs selects Alpha'
     Assert (Test-Path -LiteralPath (Join-Path $alphaDirectory '.instance.lock')) '.instance.lock is created'
-    Assert ((Get-Content -LiteralPath (Join-Path $alphaDirectory 'Alpha.rs') -Raw) -match 'TNBot.Language\{en_US\}') 'Alpha.rs is copied from User\Default.rs'
+    Assert ((Get-Content -LiteralPath (Join-Path $alphaDirectory 'Alpha.rs') -Raw) -match 'FunSro.Language\{en_US\}') 'Alpha.rs is copied from User\Default.rs'
     Assert (-not (Test-Path -LiteralPath (Join-Path $alphaDirectory 'Alpha\autologin.data'))) 'account credentials are not cloned'
     Assert (Test-Path -LiteralPath (Join-Path $alphaDirectory 'Alpha\TN_CharLegacy.rs')) 'per-character config is copied'
 
@@ -260,27 +260,27 @@ try {
 
     Assert ($result.ExitCode -eq 0) 'prepare Beta --copy-from Alpha succeeds'
     Assert (Test-Path -LiteralPath (Join-Path $betaDirectory 'Beta.rs')) 'Beta.rs is created'
-    Assert ((Get-Content -LiteralPath (Join-Path $betaDirectory 'Beta.rs') -Raw) -match 'TNBot.Language\{en_US\}') 'Beta.rs has the content of Alpha'
+    Assert ((Get-Content -LiteralPath (Join-Path $betaDirectory 'Beta.rs') -Raw) -match 'FunSro.Language\{en_US\}') 'Beta.rs has the content of Alpha'
     Assert (Test-Path -LiteralPath (Join-Path $betaDirectory 'Beta\TN_CharLegacy.rs')) 'per-character config of Alpha is copied to Beta'
-    Assert ((Get-Content -LiteralPath (Join-Path $betaDirectory 'Profiles.rs') -Raw) -match 'TNBot\.Profiles\{Beta\}') 'Beta has its own Profiles.rs'
+    Assert ((Get-Content -LiteralPath (Join-Path $betaDirectory 'Profiles.rs') -Raw) -match 'FunSro\.Profiles\{Beta\}') 'Beta has its own Profiles.rs'
 
     # -----------------------------------------------------------------------------------------
     Step "5. Config survives a malformed file"
     # -----------------------------------------------------------------------------------------
     $broken = Join-Path $script:scratch "broken.rs"
-    [IO.File]::WriteAllText($broken, "TNBot.Probe{still-readable}`r`nBrokenLineWithoutBraces`r`n{TNBot.Other}", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText($broken, "FunSro.Probe{still-readable}`r`nBrokenLineWithoutBraces`r`n{FunSro.Other}", [Text.Encoding]::ASCII)
 
     $result = Invoke-Probe @('config', $broken)
     Assert ($result.ExitCode -eq 0) 'Config does not throw on a malformed file'
     Assert ($result.Output -match 'PROBE=still-readable') 'valid lines are still read'
 
     # -----------------------------------------------------------------------------------------
-    Step "6. TNBOT_HOME and the App\<id>\ location"
+    Step "6. FUNSRO_HOME and the App\<id>\ location"
     # -----------------------------------------------------------------------------------------
-    $result = Invoke-Probe @('paths', '--instance', 'Gamma') -Environment @{ TNBOT_HOME = $home1 }
+    $result = Invoke-Probe @('paths', '--instance', 'Gamma') -Environment @{ FUNSRO_HOME = $home1 }
     $values = Get-ProbeValues $result.Output
-    Assert ($values.HOME -eq $home1) 'TNBOT_HOME is used as home'
-    Assert ($values.USER -eq (Join-Path $home1 'Instances\Gamma')) 'instance lives below TNBOT_HOME'
+    Assert ($values.HOME -eq $home1) 'FUNSRO_HOME is used as home'
+    Assert ($values.USER -eq (Join-Path $home1 'Instances\Gamma')) 'instance lives below FUNSRO_HOME'
 
     $fakeHome = [IO.Path]::GetFullPath((Join-Path $script:scratch "fake-home"))
     $fakeApp = Join-Path $fakeHome 'App\abcd1234'
@@ -288,7 +288,7 @@ try {
     Copy-Item -Path (Join-Path $probeDirectory '*') -Destination $fakeApp -Recurse -Force
 
     # Run the probe from ...\App\<id>\ so it has to derive the home directory from its location.
-    $result = Invoke-Probe @('paths') -Environment @{ TNBOT_HOME = '' } `
+    $result = Invoke-Probe @('paths') -Environment @{ FUNSRO_HOME = '' } `
         -Executable (Join-Path $fakeApp 'InstanceProbe.exe') -WorkingDirectory $fakeApp
     $values = Get-ProbeValues $result.Output
 
@@ -303,7 +303,7 @@ try {
     Assert ((Test-Path -LiteralPath (Join-Path $buildDirectory 'Instances')) -eq $buildInstancesExisted) 'Existing Build\Instances directory state preserved'
 }
 finally {
-    $env:TNBOT_HOME = $savedHomeVariable
+    $env:FUNSRO_HOME = $savedHomeVariable
     Get-Process InstanceProbe -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
     if ($KeepTemp) {

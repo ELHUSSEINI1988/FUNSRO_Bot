@@ -4,7 +4,7 @@
 
 ## Current scope
 
-Application release: **2.11.1**, compatible native Core API family **2.11**, configuration schema **1**. Namespaces, loader DLL names, plugin identifiers and configuration serialization keys remain TNBot-compatible. This document describes implemented local update primitives, not a deployed online update service.
+Application release: **2.11.1**, compatible native Core API family **2.11**, configuration schema **1**. Namespaces, loader DLL names, plugin identifiers and configuration serialization keys remain FunSro-compatible. This document describes implemented local update primitives, not a deployed online update service.
 
 `FunSroUpdateStore` is the new offline foundation. The inherited upstream update coordinator remains disabled. Default upstream feed/release URLs are empty and startup checking defaults off. No production endpoint or production signing key has been invented. A future network adapter must be configured with an explicit trusted HTTPS feed AND an independently provisioned public signing key before enabling checks. Neither a downloaded key nor a SHA256 value from an unsigned feed establishes authenticity.
 
@@ -31,7 +31,7 @@ The product now includes an explicit local-maintenance host and Start-FunSRO-Upd
 
 Fresh flat installations default to `%LOCALAPPDATA%\FunSRO Bot` for user data. Explicit `--home`, portable `App/<id>` layouts, populated legacy User/Instances and `--user-dir` keep their established paths. Existing files are not moved automatically. Each account should use its own instance/profile scope; character settings remain separated within that scope using the trusted native character name. Character path identifiers are validated. No JID is added to a public window title or configuration filename.
 
-Keep account/character selection in native TNBot flow. Do not infer credentials or silently merge equal names across profiles/servers. Actual multiple-account live switching was not exercised by these offline tests.
+Keep account/character selection in native FunSro flow. Do not infer credentials or silently merge equal names across profiles/servers. Actual multiple-account live switching was not exercised by these offline tests.
 
 ## Local verification
 

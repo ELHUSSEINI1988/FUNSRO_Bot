@@ -4,7 +4,7 @@
 
 ## Actual reuse
 
-NavLinkGraph now adapts Oasis NavigationManager.GetSemanticName, semantic grouping from CalculatePathToTrainingArea, nearest single start/end anchor under1000m from GetNearestNodeId and bidirectional walk adjacency. Existing TNBot script execution is retained; no additional movement engine created. WorldNavigationPlanner prefers this data path when covered, then falls back to the existing native planner. Native teleport validation, fees, cancellation and Stop remain separate; Oasis blind retries/remote auto-download were not imported.
+NavLinkGraph now adapts Oasis NavigationManager.GetSemanticName, semantic grouping from CalculatePathToTrainingArea, nearest single start/end anchor under1000m from GetNearestNodeId and bidirectional walk adjacency. Existing FunSro script execution is retained; no additional movement engine created. WorldNavigationPlanner prefers this data path when covered, then falls back to the existing native planner. Native teleport validation, fees, cancellation and Stop remain separate; Oasis blind retries/remote auto-download were not imported.
 
 Two adapter defects were reproduced and corrected: overlapping sets of8 start/goal anchors could return without traversing a NavLink edge; matching Oasis's single nearest-anchor selection removes that shortcut. Raw node coordinates also reset a resolved nonzero native height back to zero, producing an invalid zero-distance ray during final validation. Endpoints are now resolved once and continuation uses the last resolved waypoint. Semantic aliases at the same floored world metre/region are merged as in Oasis, with each resulting physical connector still validated.
 

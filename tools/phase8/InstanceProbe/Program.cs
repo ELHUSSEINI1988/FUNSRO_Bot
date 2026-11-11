@@ -1,9 +1,9 @@
 ﻿using System;
 using System.IO;
 using System.Threading;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Update;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Update;
 
 namespace InstanceProbe
 {
@@ -167,7 +167,7 @@ namespace InstanceProbe
                         }
 
                         var config = new Config(options[0]);
-                        Console.WriteLine("PROBE=" + config.Get("TNBot.Probe", "missing"));
+                        Console.WriteLine("PROBE=" + config.Get("FunSro.Probe", "missing"));
                         return 0;
 
                     case "kernel":
@@ -212,7 +212,7 @@ namespace InstanceProbe
             var feed = GetOption(options, "--feed") ?? string.Empty;
             var edition = GetOption(options, "--edition") ?? "full";
             var mode = GetOption(options, "--mode") ?? "single";
-            var launcher = GetOption(options, "--launcher") ?? Path.Combine(home, "TNBot.exe");
+            var launcher = GetOption(options, "--launcher") ?? Path.Combine(home, "FunSro.exe");
             var current = GetOption(options, "--current") ?? "0.0.0";
             var apply = HasFlag(options, "--apply");
 

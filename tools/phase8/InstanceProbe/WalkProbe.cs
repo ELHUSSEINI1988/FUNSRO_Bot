@@ -6,14 +6,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Windows.Forms;
-using TNBot.Core;
-using TNBot.Core.Components;
-using TNBot.Core.Components.Scripting;
-using TNBot.Core.Event;
-using TNBot.Core.Objects;
-using TNBot.Core.Objects.Cos;
-using TNBot.Core.Objects.Inventory;
-using TNBot.Core.Network;
+using FunSro.Core;
+using FunSro.Core.Components;
+using FunSro.Core.Components.Scripting;
+using FunSro.Core.Event;
+using FunSro.Core.Objects;
+using FunSro.Core.Objects.Cos;
+using FunSro.Core.Objects.Inventory;
+using FunSro.Core.Network;
 
 namespace InstanceProbe;
 internal static class WalkProbe
@@ -100,24 +100,24 @@ internal static class WalkProbe
         Kernel.Proxy = proxy;
 
         var position = new Position(20059, 1009, 997, -460);
-        Game.ReferenceManager = new TNBot.Core.Client.ReferenceManager();
-        Game.ReferenceManager.CharacterData[1] = new TNBot.Core.Client.ReferenceObjects.RefObjChar();
-        Game.ReferenceManager.ItemData[1] = new TNBot.Core.Client.ReferenceObjects.RefObjItem { CodeName = "TEST_DROP" };
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        Game.ReferenceManager.CharacterData[1] = new FunSro.Core.Client.ReferenceObjects.RefObjChar();
+        Game.ReferenceManager.ItemData[1] = new FunSro.Core.Client.ReferenceObjects.RefObjItem { CodeName = "TEST_DROP" };
         var pet = new SilentPickupPet { Inventory = new InventoryItemCollection(56) };
         pet.Movement.Source = position;
         var player = new Player(1) { AbilityPet = pet };
         player.Movement.Source = position;
         typeof(Game).GetProperty("Player").SetValue(null, player);
         typeof(Game).GetProperty("Ready").SetValue(null, true);
-        typeof(Game).GetProperty("Party").SetValue(null, new TNBot.Core.Objects.Party.Party());
-        var entities = (List<TNBot.Core.Objects.Spawn.SpawnedEntity>)typeof(SpawnManager)
+        typeof(Game).GetProperty("Party").SetValue(null, new FunSro.Core.Objects.Party.Party());
+        var entities = (List<FunSro.Core.Objects.Spawn.SpawnedEntity>)typeof(SpawnManager)
             .GetField("_entities", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
 
-        TNBot.Core.Objects.Spawn.SpawnedItem Spawn(uint uid = 202)
+        FunSro.Core.Objects.Spawn.SpawnedItem Spawn(uint uid = 202)
         {
-            var item = new TNBot.Core.Objects.Spawn.SpawnedItem { Id = 1, UniqueId = uid };
+            var item = new FunSro.Core.Objects.Spawn.SpawnedItem { Id = 1, UniqueId = uid };
             item.Movement.Source = position;
-            typeof(TNBot.Core.Objects.Spawn.SpawnedEntity)
+            typeof(FunSro.Core.Objects.Spawn.SpawnedEntity)
                 .GetField("_lastCollisionTick", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(item, Kernel.TickCount);
             return item;
         }
@@ -162,8 +162,8 @@ internal static class WalkProbe
     {
         _checks = 0;
         Kernel.OfflineMode = true;
-        var training = Assembly.LoadFrom(Path.Combine(botDirectory, "TNBot.Training.dll"));
-        var resume = training.GetType("TNBot.Training.Bundle.Loop.LoopBundle", true)
+        var training = Assembly.LoadFrom(Path.Combine(botDirectory, "FunSro.Training.dll"));
+        var resume = training.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true)
             .GetMethod("CanResumeCorrectedWalk", BindingFlags.Static | BindingFlags.NonPublic);
         bool Resume(string failure, bool stopped, long sequence, int attempts = 1, int limit = 1)
             => (bool)resume.Invoke(null, new object[] { failure, stopped, sequence, 4L, attempts, limit });
@@ -214,7 +214,7 @@ internal static class WalkProbe
         Check(new WaypointProgress(start,target,0,0).ObserveCompatibility(200,start,correction,session,false,true,false,true)=="ServerPositionCorrection","Actual divergent correction stops old route");
         Check(WaypointProgress.ClassifyFailure("StuckOrMissingEngineProgress",null,0,200)=="PositionEvidenceUnavailable","Missing engine progress without source is not an obstacle");
         Check(WaypointProgress.ClassifyFailure("StuckOrMissingEngineProgress",correction,0,200)=="NoObservedServerProgress","Fresh native correction remains eligible for existing gated recovery evaluation");
-        Game.ReferenceManager=new TNBot.Core.Client.ReferenceManager();var player=new Player(123);typeof(Game).GetProperty("Player").SetValue(null,player);typeof(Game).GetProperty("Ready").SetValue(null,true);Kernel.Bot=new Bot();ScriptManager.Initialize();
+        Game.ReferenceManager=new FunSro.Core.Client.ReferenceManager();var player=new Player(123);typeof(Game).GetProperty("Player").SetValue(null,player);typeof(Game).GetProperty("Ready").SetValue(null,true);Kernel.Bot=new Bot();ScriptManager.Initialize();
         var old=ScriptManager.CommandHandlers.ToArray();var fixture=new MoveFixture();fixture.Release.Set();ScriptManager.CommandHandlers.Clear();ScriptManager.CommandHandlers.Add(fixture);
         var cmd=FormattableString.Invariant($"move {target.XOffset} {target.YOffset} 0 {target.Region.X} {target.Region.Y}");player.Movement.Source=start;
         ScriptManager.Load(new[]{cmd,cmd,cmd});ScriptManager.RunScript(false,true,true);
@@ -310,14 +310,14 @@ internal static class WalkProbe
     public static int Protocol()
     {
         _checks = 0; Kernel.OfflineMode = true;
-        Game.ReferenceManager = new TNBot.Core.Client.ReferenceManager();
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
         var player = new Player(0) { UniqueId = 123 };
         player.State.RunSpeed = 100; player.State.WalkSpeed = 100;
         var source = new Position(-8650,-740) { ZOffset = -432.64346f };
         var target = new Position(-8680,-750) { ZOffset = -432 };
         var correction = new Position(-8655,-742) { ZOffset = -432.64f };
         player.SetSource(source); typeof(Game).GetProperty("Player").SetValue(null,player);
-        var handler = typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Entity.EntityUpdateMovementResponse",true);
+        var handler = typeof(Game).Assembly.GetType("FunSro.Core.Network.Handler.Agent.Entity.EntityUpdateMovementResponse",true);
         void Move(Position? from)
         {
             var packet = new Packet(0xB021); packet.WriteUInt(player.UniqueId); packet.WriteBool(true);
@@ -347,7 +347,7 @@ internal static class WalkProbe
         Check(progress.Observe(now,changed,true,false,false)=="Interrupted","Cancel halts observation without sending any command");
         var packetStop=new Packet(0xB023);packetStop.WriteUInt(player.UniqueId);packetStop.WriteUShort(target.Region);
         packetStop.WriteFloat(target.XOffset);packetStop.WriteFloat(target.ZOffset);packetStop.WriteFloat(target.YOffset);packetStop.WriteShort(0);packetStop.Lock();
-        var stop=typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Entity.EntityUpdatePositionResponse",true);
+        var stop=typeof(Game).Assembly.GetType("FunSro.Core.Network.Handler.Agent.Entity.EntityUpdatePositionResponse",true);
         stop.GetMethod("Invoke").Invoke(Activator.CreateInstance(stop),new object[]{packetStop});
         Check(!player.Movement.Moving && player.Position.DistanceTo(target)<.01,"Real B023 applies stopped position when such a packet exists");
         Check(progress.Observe(Environment.TickCount64,WaypointPositions.Read(player,Kernel.Proxy),false,true,false)=="Arrived","Actual fresh stopped position can establish arrival; fixture does not imply packet is mandatory");
@@ -402,7 +402,7 @@ internal static class WalkProbe
         Check(borderProgress.ObserveEngine(300,borderBefore,false,true,false,true)=="Waiting","Acceptance on old side cannot complete a one-metre portal");
         Check(borderProgress.Observe(300,Sample(borderBefore),false,true,false)=="Waiting","Fresh source sample on wrong side cannot prove border arrival");
         Check(borderProgress.ObserveEngine(400,borderAfter,false,true,false,true)=="ArrivedByEngine","Border arrival requires target region engine state");
-        var crossing=new TNBot.Core.Objects.Spawn.SpawnedEntity { Movement=new Movement { Source=borderBefore } };
+        var crossing=new FunSro.Core.Objects.Spawn.SpawnedEntity { Movement=new Movement { Source=borderBefore } };
         crossing.State.RunSpeed=100; crossing.State.WalkSpeed=100;
         crossing.Move(borderAfter);
         Check(crossing.Movement.Moving&&crossing.Movement.HasDestination,"One-metre cross-region movement must retain native engine progression");
@@ -425,7 +425,7 @@ internal static class WalkProbe
         Check(Progress().Observe(15100, null, false, true, false) == "StuckOrMissingServerProgress", "Stuck or missing server evidence halts without retry");
         var advancing = Progress(); advancing.Observe(14000, Sample(new Position(1010, 1000), 6, 14000), true, true, false);
         Check(advancing.Observe(20000, null, true, true, false) == "Waiting", "Real server progress renews stuck window");
-        Game.ReferenceManager = new TNBot.Core.Client.ReferenceManager();
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
         var player = new Player(0) { UniqueId = 123 }; var session = new object();
         WaypointPositions.Record(player, source, session);
         Check(WaypointPositions.Read(player, new object()) == null && WaypointPositions.Read(new Player(0), session) == null, "Evidence cannot cross proxy or player identity");
@@ -433,13 +433,13 @@ internal static class WalkProbe
         // Exercise the actual existing packet decoder, not just the observer's Record method.
         var packet = new Packet(0xB023); packet.WriteUInt(player.UniqueId); packet.WriteUShort(target.Region);
         packet.WriteFloat(target.XOffset); packet.WriteFloat(target.ZOffset); packet.WriteFloat(target.YOffset); packet.WriteShort(0); packet.Lock();
-        var handlerType = typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Entity.EntityUpdatePositionResponse", true);
+        var handlerType = typeof(Game).Assembly.GetType("FunSro.Core.Network.Handler.Agent.Entity.EntityUpdatePositionResponse", true);
         handlerType.GetMethod("Invoke").Invoke(Activator.CreateInstance(handlerType), new object[] { packet });
         Check(WaypointPositions.Read(player, Kernel.Proxy)?.Position.DistanceTo(target) < .1 && !player.Movement.Moving, "Actual B023 decoder records authoritative stopped position Offline");
         var sourceSample=WaypointPositions.Read(player,Kernel.Proxy);
         var acceptedPacket=new Packet(0xB021);acceptedPacket.WriteUInt(player.UniqueId);acceptedPacket.WriteBool(true);
         acceptedPacket.WriteUShort(target.Region);acceptedPacket.WriteShort(target.XOffset);acceptedPacket.WriteShort(target.ZOffset);acceptedPacket.WriteShort(target.YOffset);acceptedPacket.WriteBool(false);acceptedPacket.Lock();
-        var moveHandler=typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Entity.EntityUpdateMovementResponse",true);
+        var moveHandler=typeof(Game).Assembly.GetType("FunSro.Core.Network.Handler.Agent.Entity.EntityUpdateMovementResponse",true);
         moveHandler.GetMethod("Invoke").Invoke(Activator.CreateInstance(moveHandler),new object[]{acceptedPacket});
         Check(WaypointPositions.ReadDestination(player,Kernel.Proxy)?.Position.DistanceTo(target)<.1,"Actual B021 decoder correlates accepted destination");
         Check(ReferenceEquals(sourceSample,WaypointPositions.Read(player,Kernel.Proxy)),"Destination acceptance never fabricated as actual source position");
@@ -470,7 +470,7 @@ internal static class WalkProbe
         public bool Execute(string[] args) { Interlocked.Increment(ref Calls); Entered.Set(); Release.Wait(3000); return true; }
         public void Stop() { }
     }
-    private sealed class MountFixture : TNBot.Core.Objects.Cos.Cos
+    private sealed class MountFixture : FunSro.Core.Objects.Cos.Cos
     {
         public int Calls;public System.Action OnDismount;
         public override bool Dismount(){Calls++;OnDismount?.Invoke();return true;}
@@ -479,8 +479,8 @@ internal static class WalkProbe
     {
         Kernel.UserPath = Path.GetFullPath(args[1]); Directory.CreateDirectory(Kernel.UserPath);
         ProfileManager.Add("SyntheticWalk"); ProfileManager.SetSelectedProfile("SyntheticWalk"); GlobalConfig.Load();
-        var assembly = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "TNBot.Training.dll"));
-        var prepare=assembly.GetType("TNBot.Training.Bundle.Loop.WorldNavigationExecutor",true).GetMethod("PrepareFootTravel",BindingFlags.NonPublic|BindingFlags.Static);
+        var assembly = Assembly.LoadFrom(Path.Combine(Path.GetFullPath(args[0]), "FunSro.Training.dll"));
+        var prepare=assembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationExecutor",true).GetMethod("PrepareFootTravel",BindingFlags.NonPublic|BindingFlags.Static);
         var actor=Game.Player;actor.Movement.Moving=false;
         bool Prep(Func<bool> current){object[] call={actor,current,null,20};return (bool)prepare.Invoke(null,call);}
         actor.Vehicle=null;Check(Prep(()=>true),"Strict preparation accepts unmounted stationary actor without commands");
@@ -495,7 +495,7 @@ internal static class WalkProbe
         actor.Movement.Moving=false;bool currentSession=true;mountFixture.OnDismount=()=>{actor.Vehicle=null;currentSession=false;};
         Check(!Prep(()=>currentSession)&&mountFixture.Calls==1,"Session loss during dismount cannot start walking");
         actor.Vehicle=null;
-        var viewType = assembly.GetType("TNBot.Training.Views.Main", true);
+        var viewType = assembly.GetType("FunSro.Training.Views.Main", true);
         using var view = (Control)Activator.CreateInstance(viewType);
         var load = viewType.GetMethod("LoadSettings", BindingFlags.Instance | BindingFlags.NonPublic);
         var loaded = viewType.GetField("_settingsLoaded", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -503,24 +503,24 @@ internal static class WalkProbe
         var auto = view.Controls.Find("checkAutoRoute", true).Single();
         bool Checked(Control c) => (bool)c.GetType().GetProperty("Checked").GetValue(c);
         void Set(Control c, bool value) => c.GetType().GetProperty("Checked").SetValue(c, value);
-        PlayerConfig.Load("SyntheticWalkA"); PlayerConfig.Set("TNBot.Training.checkBoxUseReverse", false);
-        PlayerConfig.Set("TNBot.Training.checkUseMount", false); PlayerConfig.Set("TNBot.Training.checkUseSpeedDrug", false);
+        PlayerConfig.Load("SyntheticWalkA"); PlayerConfig.Set("FunSro.Training.checkBoxUseReverse", false);
+        PlayerConfig.Set("FunSro.Training.checkUseMount", false); PlayerConfig.Set("FunSro.Training.checkUseSpeedDrug", false);
         loaded.SetValue(view, false); load.Invoke(view, null); loaded.SetValue(view, true);
         var mount = view.Controls.Find("checkUseMount", true).Single();
         Check(!Checked(reverse) && !Checked(mount), "Nested Walk settings actually load saved false values");
-        Set(reverse,true); Check(PlayerConfig.Get<bool>("TNBot.Training.checkBoxUseReverse"), "Reverse checkbox saves original compatible setting");
-        Set(reverse,false); Check(!PlayerConfig.Get<bool>("TNBot.Training.checkBoxUseReverse"), "Walk-only selection persists Reverse disabled");
+        Set(reverse,true); Check(PlayerConfig.Get<bool>("FunSro.Training.checkBoxUseReverse"), "Reverse checkbox saves original compatible setting");
+        Set(reverse,false); Check(!PlayerConfig.Get<bool>("FunSro.Training.checkBoxUseReverse"), "Walk-only selection persists Reverse disabled");
         Set(reverse,true); Set(auto,true);
         Check(Checked(reverse) && Checked(auto), "Reverse and automatic fallback remain independently enabled");
         Set(reverse,false);
         Check(Checked(auto), "Disabling Reverse preserves Automatic route");
-        PlayerConfig.Save(); PlayerConfig.Load("SyntheticWalkB"); PlayerConfig.Set("TNBot.Training.checkBoxUseReverse", true);
+        PlayerConfig.Save(); PlayerConfig.Load("SyntheticWalkB"); PlayerConfig.Set("FunSro.Training.checkBoxUseReverse", true);
         loaded.SetValue(view, false); load.Invoke(view, null); loaded.SetValue(view, true);
         Check(Checked(reverse), "Profile B independently loads Reverse");
         PlayerConfig.Load("SyntheticWalkA"); loaded.SetValue(view, false); load.Invoke(view, null); loaded.SetValue(view, true);
-        Check(!Checked(reverse) && Checked(auto) && !PlayerConfig.Get<bool>("TNBot.Training.checkUseSpeedDrug"), "A reload preserves independent options and consumable preferences");
-        var loopType = assembly.GetType("TNBot.Training.Bundle.Loop.LoopBundle", true);
-        var bundles = assembly.GetType("TNBot.Training.Bundle.Bundles", true);
+        Check(!Checked(reverse) && Checked(auto) && !PlayerConfig.Get<bool>("FunSro.Training.checkUseSpeedDrug"), "A reload preserves independent options and consumable preferences");
+        var loopType = assembly.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true);
+        var bundles = assembly.GetType("FunSro.Training.Bundle.Bundles", true);
         var loop = bundles.GetProperty("Loop").GetValue(null);
         var savedPlayer=Game.Player;typeof(Game).GetProperty("Player").SetValue(null,null);Kernel.Bot.Running=false;
         typeof(Game).GetProperty("Ready").SetValue(null,true);
@@ -529,7 +529,7 @@ internal static class WalkProbe
         loopType.GetField("_returnBlocked", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(loop, true);
         Kernel.Bot.Running = true; Game.Player.State.LifeState = LifeState.Alive;
         typeof(Game).GetProperty("Ready").SetValue(null, true);
-        var bootstrap = Activator.CreateInstance(assembly.GetType("TNBot.Training.Bootstrap", true));
+        var bootstrap = Activator.CreateInstance(assembly.GetType("FunSro.Training.Bootstrap", true));
         bootstrap.GetType().GetMethod("Tick").Invoke(bootstrap, null);
         Check((bool)loopType.GetProperty("SuppressTraining").GetValue(loop), "Actual Training tick cannot clear failed walk using legacy 80m proximity band");
         Kernel.Bot.Running = false; loopType.GetMethod("Stop").Invoke(loop, null);
@@ -537,12 +537,12 @@ internal static class WalkProbe
         Check(!(bool)loopType.GetProperty("SuppressTraining").GetValue(loop), "Actual Loop Stop clears failed-walk suppression");
         var shortSource=new Position(1000,1000);var shortGoal=new Position(1020,1000);
         Game.Player.Movement=new Movement { Source=shortSource };
-        PlayerConfig.Set("TNBot.Area.Region",shortGoal.Region.Id);PlayerConfig.Set("TNBot.Area.X",shortGoal.XOffset);PlayerConfig.Set("TNBot.Area.Y",shortGoal.YOffset);PlayerConfig.Set("TNBot.Area.Z",0);PlayerConfig.Set("TNBot.Area.Radius",5);
-        PlayerConfig.Set("TNBot.Training.checkAutoRoute",false);PlayerConfig.Set("TNBot.Training.checkBoxUseReverse",false);
-        PlayerConfig.Set("TNBot.Walkback.File",Path.Combine(Kernel.UserPath,"missing-selected-short-route.rbs"));
-        var trainingBot=Activator.CreateInstance(assembly.GetType("TNBot.Training.Bot.Botbase",true));
+        PlayerConfig.Set("FunSro.Area.Region",shortGoal.Region.Id);PlayerConfig.Set("FunSro.Area.X",shortGoal.XOffset);PlayerConfig.Set("FunSro.Area.Y",shortGoal.YOffset);PlayerConfig.Set("FunSro.Area.Z",0);PlayerConfig.Set("FunSro.Area.Radius",5);
+        PlayerConfig.Set("FunSro.Training.checkAutoRoute",false);PlayerConfig.Set("FunSro.Training.checkBoxUseReverse",false);
+        PlayerConfig.Set("FunSro.Walkback.File",Path.Combine(Kernel.UserPath,"missing-selected-short-route.rbs"));
+        var trainingBot=Activator.CreateInstance(assembly.GetType("FunSro.Training.Bot.Botbase",true));
         trainingBot.GetType().GetMethod("Reload").Invoke(trainingBot,null);
-        assembly.GetType("TNBot.Training.Container",true).GetProperty("Bot").SetValue(null,trainingBot);
+        assembly.GetType("FunSro.Training.Container",true).GetProperty("Bot").SetValue(null,trainingBot);
         Kernel.Bot.Running=true;typeof(Game).GetProperty("Ready").SetValue(null,true);
         bootstrap.GetType().GetMethod("Tick").Invoke(bootstrap,null);
         Check((bool)loopType.GetProperty("SuppressTraining").GetValue(loop),"Selected short walkscript cannot be bypassed by ordinary training within 80m");

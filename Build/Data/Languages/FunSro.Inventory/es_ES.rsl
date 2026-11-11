@@ -1,0 +1,22 @@
+DisplayName="Inventario"
+FunSro.Inventory.Main.Panel.buttonUseItem="Usar"
+FunSro.Inventory.Main.Panel.buttonInventory="Inventario"
+FunSro.Inventory.Main.Panel.buttonJobTransport="Job Transp."
+FunSro.Inventory.Main.Panel.buttonEquipment="Equipo"
+FunSro.Inventory.Main.Panel.buttonAvatars="Avatars"
+FunSro.Inventory.Main.Panel.buttonStorage="Storage"
+FunSro.Inventory.Main.Panel.buttonGuildStorage="Gremio Store"
+FunSro.Inventory.Main.Panel.buttonSpecialty="Especial"
+FunSro.Inventory.Main.Panel.buttonGrabpet="Grab Pet"
+FunSro.Inventory.Main.Panel.buttonJobEquipment="Job Equipo"
+FunSro.Inventory.Main.Panel.label1="Inventario:"
+FunSro.Inventory.Main.Panel.label2="Sitios libres:"
+FunSro.Inventory.UseItemDialog.label2="Artículo según su propia decisión
+  puedes usar. Se abrirá una ventana de condición
+y allí puedes establecer lo que quieras"
+FunSro.Inventory.UseItemDialog.label1="Si desea utilizar el elemento directamente,
+ simplemente haga clic en el botón"
+FunSro.Inventory.UseItemDialog.buttonCancel="Usar con condiciones"
+FunSro.Inventory.UseItemDialog.buttonOk="Usar directamente"
+FunSro.Inventory.Main.UseItemDialog.useToolStripMenuItem="Usa1"
+FunSro.Inventory.UseItemDialog.useItemAtTrainingPlaceMenuItem="Usa1"

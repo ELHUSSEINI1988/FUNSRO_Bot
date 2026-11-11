@@ -3,11 +3,11 @@
     Builds the native loader (Client.Library.dll) with MSBuild / MSVC.
 
 .DESCRIPTION
-    The only C++ project of the solution is Library\TNBot.Loader.Library\TNBot.Loader.Library.vcxproj.
+    The only C++ project of the solution is Library\FunSro.Loader.Library\FunSro.Loader.Library.vcxproj.
     It must be built for Win32 (x86) with the v143 toolset (or v145, which Visual Studio 2026
     installs instead); `dotnet build` cannot build .vcxproj.
 
-    The output goes to TNBot\Build\Client.Library.dll (the path ClientManager expects).
+    The output goes to FunSro\Build\Client.Library.dll (the path ClientManager expects).
 
     MSBuild is located in this order:
       1. -MSBuildPath parameter
@@ -32,7 +32,7 @@ $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $vcxproj = if ($ProjectPath) { $ProjectPath } else {
-    Join-Path $projectRoot 'Library\TNBot.Loader.Library\TNBot.Loader.Library.vcxproj'
+    Join-Path $projectRoot 'Library\FunSro.Loader.Library\FunSro.Loader.Library.vcxproj'
 }
 $output = Join-Path $projectRoot 'Build\Client.Library.dll'
 
