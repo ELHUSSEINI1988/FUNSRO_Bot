@@ -10,7 +10,38 @@ on:
 permissions:
   contents: read
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
 jobs:
+  unit-tests:
+    name: Unit tests (x86)
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      # Pinned by commit SHA: a tag such as v4 can be moved. Bump both the SHA and the comment.
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Cache NuGet packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'version.json', 'Directory.Build.props') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      # The test project is not part of TNBot.sln: it ships nothing and TNBot.Core is 32-bit, so the
+      # test host must be x86 too.
+      - name: Run the unit tests
+        shell: pwsh
+        run: |
+          dotnet --info
+          dotnet test tests\TNBot.Tests\TNBot.Tests.csproj -a x86 --nologo
+
   build-and-test:
     name: Build ${{ matrix.edition }} and run the tests
     runs-on: windows-latest
@@ -22,10 +53,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'version.json', 'Directory.Build.props') }}
@@ -52,9 +83,19 @@ jobs:
         shell: pwsh
         run: ./tools/phase7/Test-SourceEncoding.ps1
 
+      # Needs a real game client (PK2 archives), which a hosted runner does not have. Enable it by
+      # defining a repository variable FUNSRO_CLIENT_DIR that points at a prepared client; a fork
+      # with no such client simply skips the step instead of failing every pull request.
+      - name: Offline acceptance
+        if: ${{ vars.FUNSRO_CLIENT_DIR != '' }}
+        shell: pwsh
+        env:
+          FUNSRO_CLIENT_DIR: ${{ vars.FUNSRO_CLIENT_DIR }}
+        run: ./tools/funsro/Test-Offline.ps1
+
       - name: Upload the build
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build-${{ matrix.edition }}
           path: |
