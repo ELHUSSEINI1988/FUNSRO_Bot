@@ -148,6 +148,8 @@ public class NetBase(bool isClient = false)
     /// </summary>
     private void ProcessQueuedPackets()
     {
+        long patrolGeneration = 0;
+        int frameSize = 0, written = 0;
         try
         {
             if (IsClosing || !EnablePacketDispatcher)
@@ -172,19 +174,52 @@ public class NetBase(bool isClient = false)
                 }
             }
 
-            var buffers = _protocol?.TransferOutgoing();
+            var buffers = _protocol?.TransferOutgoingFrames();
             if (buffers == null)
                 return;
 
-            foreach (var buffer in buffers)
+            int framesWritten = 0;
+            foreach (var (buffer, generation) in buffers)
             {
-                if (_socket == null || IsClosing || !EnablePacketDispatcher || !_socket.Connected)
+                var socket = _socket;
+                if (socket == null || IsClosing || !EnablePacketDispatcher || !socket.Connected)
                     return;
 
-                _socket.Send(buffer);
+                if (generation != 0)
+                {
+                    patrolGeneration = generation;
+                    frameSize = buffer.Length;
+                    written = 0;
+                }
+                for (int offset = 0; offset < buffer.Length;)
+                {
+                    try
+                    {
+                        var sent = socket.Send(buffer, offset, buffer.Length - offset, SocketFlags.None);
+                        if (sent == 0) throw new SocketException((int)SocketError.ConnectionReset);
+                        offset += sent;
+                        if (generation != 0) written = offset;
+                    }
+                    catch (SocketException)
+                    {
+                        // A partially written frame cannot be followed by a new frame on this stream.
+                        if (ReferenceEquals(socket, _socket) && !IsClosing)
+                        {
+                            EnablePacketDispatcher = false;
+                            OnDisconnected();
+                        }
+                        return;
+                    }
+                }
+                if (++framesWritten == 32) break;
             }
         }
         catch { }
+        finally
+        {
+            if (patrolGeneration != 0)
+                Log.Notify($"[PatrolReceipt] socket generation={patrolGeneration}; bytes={written}/{frameSize}; tick={Environment.TickCount64}.");
+        }
     }
 
     /// <summary>

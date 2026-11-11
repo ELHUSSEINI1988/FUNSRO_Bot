@@ -38,7 +38,8 @@ internal class EntityUpdateMovementResponse : IPacketHandler
             // Set source from movement
             if (movement.HasSource)
             {
-                WaypointPositions.Record(Game.Player, movement.Source, Kernel.Proxy, "B021Source");
+                if (!movement.HasDestination)
+                    WaypointPositions.Record(Game.Player, movement.Source, Kernel.Proxy, "B021Source");
                 Game.Player.SetSource(movement.Source);
             }
 
@@ -52,7 +53,9 @@ internal class EntityUpdateMovementResponse : IPacketHandler
             }
 
             // Movement through click
-            if (movement.HasDestination) WaypointPositions.RecordDestination(Game.Player, movement.Destination, Kernel.Proxy);
+            if (movement.HasDestination)
+                WaypointPositions.RecordDestination(Game.Player, movement.Destination, Kernel.Proxy,
+                    movement.HasSource ? movement.Source : null);
             Game.Player.Move(movement.Destination);
             EventManager.FireEvent("OnPlayerMove");
 

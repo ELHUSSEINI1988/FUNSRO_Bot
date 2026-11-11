@@ -1,0 +1,26 @@
+# Integrated movement and Training audit — 2026-11-10
+
+## Patrol 14
+
+The adopted build recorded generation 14, its 7021 destination and a failed callback. That proves the request was prepared and passed to the generic send path. There is no historical socket-write record for this generation, no matching B021 and no newer server position. The AgentServer and GameServer counters do not identify a request or character. The surrounding item messages and later Panic warning do not establish causation. No B021 request identifier is known. Matching uses the current player and connection, a newer sample and the destination. An identical, delayed update on the same connection can remain ambiguous.
+
+The opt-in trace records local socket byte counts, decoded packet arrival at the Proxy, ledger state after dispatch and callback outcome. A complete local socket write does not establish remote handling. A subsequent B021 that matches the ledger establishes acceptance, while arrival still requires separate position evidence. Trace output contains no packet payloads or credentials.
+
+## Proven problems and changes
+
+| Area | Finding and scope |
+| --- | --- |
+| Admission | The Training bundle checked item/action state before route validation and sent through a generic callback API afterwards. An automated item or skill could enter in between. The tracked movement path now rechecks state and reserves the callback under the existing PacketManager lock before calling the same native sender. Automated observed items and skills wait for that callback window to close. Manual client forwarding and movement after a confirmed acceptance use their existing rules. |
+| Late responses and cancellation | The tracked callback is removed on completion, timeout or cancellation. The movement ledger still receives native updates. An unknown optional movement stays fenced after Start until there is matching acceptance and a later fresh stopped position on the current connection, or the original session is retired. The old goal is not replayed. A B023 alone cannot settle a request with no accepted destination. |
+| Item handling | The training-item subscriber previously treated false from a use call as a rejection whenever it saw no pending item. A request denied by admission never went to the server. The subscriber now blacklists only a correlated rejection. An unsent or unknown result leaves the item eligible without duplicating an unresolved use. |
+| Receive and dispatch | Item response reconciliation runs before handlers and callbacks. Waiters run outside the admission lock. The socket worker still synchronously writes under the protocol iterator lock and some worker exceptions are suppressed. This is a possible contention or visibility issue, with no evidence of it occurring on Patrol 14. |
+| Training and targets | Native collision and local detour checks still require trustworthy server position and clearance. The previous Daily log demonstrated deferring a blocked target, retiring a settled optional Patrol goal and continuing target selection. A physical obstacle detour has not been confirmed live. |
+| Combat and Watchdog | Matching B070 or subsequent native evidence governs attack progress. The existing recovery budget does not retry an unresolved skill indefinitely. Buff uses the same skill admission. No natural Watchdog recovery was observed in this run. |
+| Return and pickup | Mandatory Return retains its separate guard and cannot use an unacknowledged movement as a retry trigger. Gold Pig uses its own bounded pickup lease and receipt attribution. The shared Core changes were checked against both paths Offline. |
+| Pending and run ownership | An unknown item use can retain its fence on the same connection. There is no time-based success or forced cleanup. The narrow Fellow exception permits safe combat under its existing conditions. Restart, Stop and disconnect continue to use the run and connection guards. The focused tests do not establish absence of every possible deadlock. |
+
+## Evidence and release decision
+
+The isolated live build ran with byte-identical copies of TheOnly's settings. Three natural Patrol commands each wrote 15 of 15 bytes to the socket and matched a B021. One B023 was also observed. Hit and Dodging Scroll buffs and B04C traffic were recorded, and Training changed targets seven times before manual Stop. The original Auto Revive setting automatically requested a Fellow revival, which the server confirmed, followed by Summon. The run did not intentionally trigger a revival or use Reverse or Clock. The original Patrol 14 failure, a confirmed obstacle detour and a natural Watchdog recovery were not reproduced.
+
+Offline results were 6/6 admission, 9/9 B021 matching, 23 Training/Fellow/Stop checks, 11/11 Return and pickup gates, and 14/14 pickup receipts. The final stricter restart gate passed 14/14 Patrol checks after the one live window. That final Training binary has Offline evidence only. The installed PatrolCorrection Daily remains the release baseline. Its previous Daily remains available for Rollback. Both installed packages matched 229/229 hashes, original settings matched 7/7, and desktop shortcuts matched 2/2. See the checkpoint and `artifacts/IntegratedMovement20261110` for evidence.

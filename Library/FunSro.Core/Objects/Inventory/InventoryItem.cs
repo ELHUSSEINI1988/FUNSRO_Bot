@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using FunSro.Core.Client.ReferenceObjects;
+using FunSro.Core.Components;
 using FunSro.Core.Network;
 using FunSro.Core.Objects.Inventory;
 using FunSro.Core.Objects.Item;
@@ -177,6 +178,16 @@ public class InventoryItem
 
     public bool Use(CancellationToken cancellation)
         => Use(cancellation, null, out _);
+
+    public bool Use(CancellationToken cancellation, out ItemUseEvidence.Attempt attempt)
+        => Use(cancellation, null, out attempt);
+
+    public bool UseTrainingItem(Bot bot, CancellationToken cancellation, out ItemUseEvidence.Attempt attempt)
+    {
+        attempt = null;
+        return bot?.TrainingActionsAllowed == true && Use(cancellation,
+            () => ReferenceEquals(bot, Kernel.Bot) && bot.TrainingActionsAllowed, out attempt);
+    }
 
     internal bool Use(CancellationToken cancellation, Func<bool> reserve,
         out FunSro.Core.Components.ItemUseEvidence.Attempt attempt)

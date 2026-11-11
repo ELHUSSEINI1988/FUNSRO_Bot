@@ -21,7 +21,7 @@ public class AmmunitionHandler : AbstractTownHandler
     private static void SubscribeEvents()
     {
         EventManager.SubscribeEvent("OnUpdateAmmunition", OnUpdateAmmunition);
-        EventManager.SubscribeEvent("OnStartBot", OnStartBot);
+        EventManager.SubscribeEvent("OnTrainingActionsReady", OnStartBot);
     }
 
     private static void OnStartBot()

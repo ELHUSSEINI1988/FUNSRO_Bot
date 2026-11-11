@@ -1,4 +1,5 @@
-﻿using FunSro.Core.Event;
+using FunSro.Core.Components;
+using FunSro.Core.Event;
 
 namespace FunSro.Core.Network.Handler.Agent;
 
@@ -27,6 +28,7 @@ internal class GameResetRequest : IPacketHandler
     public void Invoke(Packet packet)
     {
         Game.Ready = false;
+        WaypointPositions.ClearTraversal(Game.Player);
         Log.Debug("Game client is loading...");
 
         if (Game.Clientless)

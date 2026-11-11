@@ -186,7 +186,10 @@ public partial class ClientManager
                 return false;
             }
 
+            var startupVisibility = CaptureStartupVisibility(sroProcess);
             ResumeThread(pi.hThread);
+            if (startupVisibility.Hide)
+                _ = ApplyStartupVisibilityAsync(startupVisibility, 120000);
 
             _process.Refresh();
             if (_process.HasExited)
@@ -444,11 +447,143 @@ public partial class ClientManager
     /// <summary>
     /// Change client visibility
     /// </summary>
-    public static void SetVisible(bool visible)
+    private static readonly object VisibilityGate = new();
+    private static OwnedClientIdentity _visibilityOwner;
+    private static IntPtr _clientWindow;
+    private static (IntPtr Window, bool Visible)? _visibilityReported;
+    private static bool _visibilityFailureReported;
+    private sealed record StartupVisibility(Process Process, OwnedClientIdentity Identity, bool Hide);
+    private static StartupVisibility _startupVisibility;
+    private static bool _visibilityOverridden;
+
+    private static StartupVisibility CaptureStartupVisibility(Process process)
     {
-        if (_process != null && _process.MainWindowHandle != IntPtr.Zero)
-            ShowWindow(_process.MainWindowHandle, visible ? SW_SHOW : SW_HIDE);
+        lock (VisibilityGate)
+        {
+            _visibilityOverridden = false;
+            var hide = GlobalConfig.Get<bool>("FunSro.General.HideOnStartClient");
+            _startupVisibility = new StartupVisibility(process, _ownedIdentity, hide);
+            Log.Notify($"[ClientVisibility] Startup PID={process.Id}; autoHide={hide}; profile={ProfileManager.SelectedProfile}.");
+            return _startupVisibility;
+        }
     }
+
+    public static bool StartupHidesClient
+    {
+        get { lock (VisibilityGate) return _startupVisibility?.Hide == true; }
+    }
+
+    public static void RecheckStartupVisibility()
+    {
+        lock (VisibilityGate)
+            if (_startupVisibility?.Hide == true && !_visibilityOverridden)
+                _ = ApplyStartupVisibilityAsync(_startupVisibility, 10000);
+    }
+
+    private static async Task ApplyStartupVisibilityAsync(StartupVisibility request, int durationMs)
+    {
+        var deadline = Environment.TickCount64 + durationMs;
+        bool applied = false;
+        while (Environment.TickCount64 < deadline)
+        {
+            await Task.Delay(500).ConfigureAwait(false);
+            lock (VisibilityGate)
+            {
+                if (_visibilityOverridden || !ReferenceEquals(_startupVisibility, request)
+                    || !ReferenceEquals(_process, request.Process) || !Equals(_ownedIdentity, request.Identity)
+                    || request.Process.HasExited)
+                    return;
+                applied = ApplyOwnedVisibility(false);
+            }
+        }
+        if (!applied)
+        {
+            lock (VisibilityGate)
+                if (ReferenceEquals(_startupVisibility, request) && !_visibilityOverridden)
+                    ReportVisibilityFailure($"PID={request.Identity.ProcessId}; no hidden owned HWND confirmed before deadline");
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr window);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool ShowWindowAsync(IntPtr window, uint command);
+
+    private static bool IsOwnedWindow(IntPtr window, int processId)
+        => window != IntPtr.Zero && GetWindowThreadProcessId(window, out var owner) != 0 && owner == processId;
+
+    public static void SetVisible(bool visible) => TrySetVisible(visible);
+
+    public static bool TrySetVisible(bool visible)
+    {
+        lock (VisibilityGate)
+        {
+            _visibilityOverridden = true;
+            return ApplyOwnedVisibility(visible);
+        }
+    }
+
+    private static bool ApplyOwnedVisibility(bool visible)
+    {
+        lock (VisibilityGate)
+        {
+            var process = _process;
+            var identity = _ownedIdentity;
+            if (process == null || identity == null) return false;
+            try
+            {
+                if (process.HasExited || process.Id != identity.ProcessId
+                    || !ClientRecoveryOwnership.Matches(identity, IdentityOf(process), _clientOwner, false))
+                    return false;
+                if (!Equals(_visibilityOwner, identity))
+                {
+                    _visibilityOwner = identity;
+                    _clientWindow = IntPtr.Zero;
+                    _visibilityReported = null;
+                    _visibilityFailureReported = false;
+                }
+                process.Refresh();
+                var current = process.MainWindowHandle;
+                if (IsOwnedWindow(current, identity.ProcessId))
+                    _clientWindow = current;
+                var window = _clientWindow;
+                if (!IsOwnedWindow(window, identity.ProcessId) || !ReferenceEquals(process, _process)
+                    || !Equals(identity, _ownedIdentity))
+                    return false;
+                if (IsWindowVisible(window) != visible)
+                {
+                    if (!ShowWindowAsync(window, visible ? SW_SHOW : SW_HIDE))
+                    {
+                        ReportVisibilityFailure($"PID={identity.ProcessId}; HWND=0x{window:X}; error={System.Runtime.InteropServices.Marshal.GetLastWin32Error()}");
+                        return false;
+                    }
+                    if (IsWindowVisible(window) != visible) return false;
+                }
+                if (_visibilityReported != (window, visible))
+                    Log.Notify($"[ClientVisibility] PID={identity.ProcessId}; HWND=0x{window:X}; visible={visible}.");
+                _visibilityReported = (window, visible);
+                _visibilityFailureReported = false;
+                return true;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                ReportVisibilityFailure($"PID={identity.ProcessId}; {ex.Message}");
+                return false;
+            }
+        }
+    }
+
+    private static void ReportVisibilityFailure(string detail)
+    {
+        if (_visibilityFailureReported) return;
+        _visibilityFailureReported = true;
+        Log.Warn($"[ClientVisibility] Request could not be applied; {detail}.");
+    }
+
 
     /// <summary>
     /// Handles client process exit event

@@ -15,6 +15,7 @@ public sealed record LoginRecoveryOptions(bool Enabled = false, int TimeoutSecon
 public sealed class LoginRecoveryPolicy
 {
     private readonly object _gate = new();
+    public bool RecoveringPatrol { get; private set; }
     public LoginRecoveryOptions Options { get; private set; } = new();
     public LoginStage Stage { get; private set; }
     public LoginFailure? Failure { get; private set; }
@@ -32,6 +33,7 @@ public sealed class LoginRecoveryPolicy
         lock (_gate)
         {
             Options = options.Validated(); Attempt = 1; TotalAttempts = 1; Failure = null; FailedStage = null;
+            RecoveringPatrol = false;
             return BeginAttempt(now);
         }
     }
@@ -53,7 +55,7 @@ public sealed class LoginRecoveryPolicy
             if (Stage == LoginStage.Ready && stage != LoginStage.Ready) return false;
             Stage = stage;
             Deadline = stage is LoginStage.Ready or LoginStage.Queued ? 0 : now + Options.TimeoutSeconds * 1000L;
-            if (stage == LoginStage.Ready) { Failure = null; NextRetry = 0; }
+            if (stage == LoginStage.Ready) { Failure = null; NextRetry = 0; RecoveringPatrol = false; }
             return true;
         }
     }
@@ -85,7 +87,7 @@ public sealed class LoginRecoveryPolicy
             if (Stage == LoginStage.Ready) Attempt = 0; // A later disconnect starts a new consecutive-failure budget.
             FailedStage = Stage; Failure = failure; Deadline = 0;
             bool temporary = failure is LoginFailure.ConnectionTimeout or LoginFailure.GatewayUnavailable or LoginFailure.NetworkFailure or LoginFailure.ClientStartupFailure or LoginFailure.ClientCrash or LoginFailure.InitializationTimeout or LoginFailure.Maintenance;
-            if (!temporary || !Options.Enabled || (!Options.KeepReconnecting && Attempt >= Options.MaximumAttempts))
+            if (!temporary || !Options.Enabled || ((!Options.KeepReconnecting || RecoveringPatrol) && Attempt >= Options.MaximumAttempts))
             { Stage = LoginStage.ManualInterventionRequired; NextRetry = 0; return true; }
             long backoff = Math.Min(600, Options.RetryDelaySeconds * (1L << Math.Min(Attempt, 6)) / 2);
             // Open the circuit between exhausted batches; never turn persistence into rapid retries.
@@ -95,11 +97,23 @@ public sealed class LoginRecoveryPolicy
         }
     }
 
+    public bool TryBeginPatrolRecovery(long generation, long now)
+    {
+        lock (_gate)
+        {
+            if (generation != Generation || Stage != LoginStage.Ready || !Options.Enabled || !Options.RestartClient)
+                return false;
+            RecoveringPatrol = true;
+            return Fail(generation, LoginFailure.NetworkFailure, now);
+        }
+    }
+
     public void CheckTimeout(long now, bool ready)
     {
         lock (_gate)
         {
-            if (ready && Stage != LoginStage.Idle && Stage != LoginStage.Stopped) { Stage = LoginStage.Ready; Deadline = NextRetry = 0; Failure = null; return; }
+            if (ready && RecoveringPatrol && Stage == LoginStage.Retrying) return;
+            if (ready && Stage != LoginStage.Idle && Stage != LoginStage.Stopped) { Stage = LoginStage.Ready; Deadline = NextRetry = 0; Failure = null; RecoveringPatrol = false; return; }
             if (Active && Deadline > 0 && now >= Deadline) Fail(Generation, LoginFailure.InitializationTimeout, now);
         }
     }
@@ -140,6 +154,7 @@ public sealed class LoginRecoveryPolicy
         {
             if (reason.HasValue) { FailedStage = Stage; Failure = reason; }
             Generation++; Stage = requireManual ? LoginStage.ManualInterventionRequired : LoginStage.Stopped; Deadline = NextRetry = 0;
+            RecoveringPatrol = false;
         }
     }
 }

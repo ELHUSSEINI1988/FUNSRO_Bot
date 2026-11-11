@@ -22,7 +22,7 @@ public class NoHealthPotionsHandler : AbstractTownHandler
     private static void SubscribeEvents()
     {
         EventManager.SubscribeEvent("OnUseItem", new Action<byte>(OnUseItem));
-        EventManager.SubscribeEvent("OnStartBot", OnStartBot);
+        EventManager.SubscribeEvent("OnTrainingActionsReady", OnStartBot);
     }
 
     private static void OnStartBot()

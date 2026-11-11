@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using FunSro.Core.Objects;
 
@@ -8,7 +9,10 @@ namespace FunSro.Core.Components;
 public static class WaypointPositions
 {
     public sealed record Sample(long Sequence, long Tick, Position Position, object Session)
-    { public string Origin { get; init; } = "Unspecified"; }
+    {
+        public string Origin { get; init; } = "Unspecified";
+        public Sample CommandSource { get; init; }
+    }
     public static bool CanRecover(Sample sample, object session, long now, bool current, bool stopped, Sample destination = null)
         => current && stopped && sample != null && ReferenceEquals(sample.Session, session)
         && sample.Origin == "B023StopPosition" && sample.Tick <= now && now - sample.Tick <= 3000
@@ -27,6 +31,7 @@ public static class WaypointPositions
     private sealed class State
     {
         public Sample Last, Destination;
+        public readonly List<Sample> Traversed = new(12);
         public MoveAttempt Move;
         public long Sequence, Generation, LastSnapshot;
         public Position? Target;
@@ -66,8 +71,14 @@ public static class WaypointPositions
 
     public static bool ConfirmsMove(MoveAttempt move, Sample destination)
         => move?.Opcode == 0x7021 && destination?.Origin == "B021DestinationAccepted" && ReferenceEquals(destination.Session, move.Session)
-        && destination.Sequence > move.Baseline && destination.Position.Region.Id == move.Goal.Region.Id
-        && destination.Position.DistanceTo(move.Goal) <= .75;
+        && destination.Sequence > move.Baseline && MatchesDestination(move, destination.Position);
+
+    internal static bool MatchesDestination(MoveAttempt move, Position destination)
+        => destination.Region.Id == move.Goal.Region.Id && destination.DistanceTo(move.Goal) <= .75;
+
+    internal static bool ConfirmsCallback(MoveAttempt move, long generation, Movement movement, Sample destination)
+        => move?.Generation == generation && movement.HasDestination
+        && MatchesDestination(move, movement.Destination) && ConfirmsMove(move, destination);
 
     public static void Snapshot(Player player, object session, object connection, string reason, string decision, bool force = false)
     {
@@ -94,7 +105,62 @@ public static class WaypointPositions
     {
         if (player == null) return;
         var state = States.GetOrCreateValue(player);
-        lock (state) { state.Last = new Sample(++state.Sequence, Environment.TickCount64, position, session) { Origin = source }; Trace(state, player, position, session, source); }
+        lock (state)
+        {
+            CheckTraversalBoundary(state, position, session, source == "CharacterSpawnSource");
+            state.Last = new Sample(++state.Sequence, Environment.TickCount64, position, session) { Origin = source };
+            if (source == "B023StopPosition" && state.Destination is { CommandSource: { } start } accepted
+                && ReferenceEquals(accepted.Session, session) && start.Position.Region.Id == position.Region.Id
+                && position.DistanceTo(start.Position) is >= 1.25 and <= 30
+                && position.Region.Id == accepted.Position.Region.Id && position.DistanceTo(accepted.Position) <= .75)
+            {
+                RememberTraversed(state, start);
+                RememberTraversed(state, state.Last);
+            }
+            Trace(state, player, position, session, source);
+        }
+    }
+
+    private static void CheckTraversalBoundary(State state, Position position, object session, bool spawn)
+    {
+        if (spawn || state.Last is { } last
+            && (!ReferenceEquals(last.Session, session) || last.Position.Region.Id != position.Region.Id))
+        {
+            state.Traversed.Clear();
+            state.Destination = null;
+        }
+    }
+
+    internal static void ClearTraversal(Player player)
+    {
+        if (player == null || !States.TryGetValue(player, out var state)) return;
+        lock (state)
+        {
+            state.Traversed.Clear();
+            state.Last = null;
+            state.Destination = null;
+        }
+    }
+    private static void RememberTraversed(State state, Sample sample)
+    {
+        if (state.Traversed.Count > 0 && state.Traversed[^1].Sequence >= sample.Sequence) return;
+        if (state.Traversed.Count == 12) state.Traversed.RemoveAt(0);
+        state.Traversed.Add(sample);
+    }
+
+    public static IReadOnlyList<Position> ReadTraversed(Player player, object session, ushort region, long now)
+    {
+        var positions = new List<Position>();
+        if (player == null || !States.TryGetValue(player, out var state)) return positions;
+        lock (state)
+            for (int i = state.Traversed.Count - 1; i >= 0; i--)
+            {
+                var sample = state.Traversed[i];
+                if (!ReferenceEquals(sample.Session, session) || sample.Position.Region.Id != region
+                    || now - sample.Tick is < 0 or > 60000) break;
+                positions.Add(sample.Position);
+            }
+        return positions;
     }
     public static Sample Read(Player player, object session)
     {
@@ -102,10 +168,27 @@ public static class WaypointPositions
         lock (state) return ReferenceEquals(state.Last?.Session, session) ? state.Last : null;
     }
     public static void RecordDestination(Player player, Position position, object session)
+        => RecordDestination(player, position, session, null);
+
+    internal static void RecordDestination(Player player, Position position, object session, Position? source)
     {
         if (player == null) return;
         var state = States.GetOrCreateValue(player);
-        lock (state) { state.Destination = new Sample(++state.Sequence, Environment.TickCount64, position, session); Trace(state, player, position, session, "B021DestinationAccepted"); }
+        lock (state)
+        {
+            var tick = Environment.TickCount64;
+            Sample commandSource = null;
+            if (source is Position sourcePosition)
+            {
+                CheckTraversalBoundary(state, sourcePosition, session, false);
+                commandSource = new Sample(++state.Sequence, tick, sourcePosition, session) { Origin = "B021Source" };
+                state.Last = commandSource;
+                Trace(state, player, sourcePosition, session, commandSource.Origin);
+            }
+            state.Destination = new Sample(++state.Sequence, tick, position, session)
+                { Origin = "B021DestinationAccepted", CommandSource = commandSource };
+            Trace(state, player, position, session, state.Destination.Origin);
+        }
     }
     internal static void InvalidateStoppedMove(Player player)
     {

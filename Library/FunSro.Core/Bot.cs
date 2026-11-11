@@ -14,6 +14,42 @@ public class Bot
     private bool _stopping;
     private long _stopRevision;
     private FunSro.Core.Network.Server _manualStopServer;
+    private bool _patrolRecoveryUsed;
+    private volatile bool _trainingActionsAllowed;
+    private int _trainingAdmissionPublished;
+
+    public bool TrainingActionsAllowed => Running &&
+        (Botbase?.Name != "FunSro.Training" || _trainingActionsAllowed);
+
+    public void SetTrainingActionsAllowed(bool allowed)
+    {
+        _trainingActionsAllowed = allowed;
+        if (allowed && Running && Interlocked.Exchange(ref _trainingAdmissionPublished, 1) == 0)
+            EventManager.FireEvent("OnTrainingActionsReady");
+    }
+    private static int _patrolRecoveryPending;
+    public static event Func<FunSro.Core.Network.Server, bool> PatrolRecoveryRequested;
+    public static bool PatrolRecoveryPending => Volatile.Read(ref _patrolRecoveryPending) != 0;
+
+    public static void SetPatrolRecoveryPending(bool pending)
+    {
+        var value = pending ? 1 : 0;
+        if (Interlocked.Exchange(ref _patrolRecoveryPending, value) != value)
+            EventManager.FireEvent("OnPatrolRecoveryChanged");
+    }
+
+    public bool TryRecoverPatrol(CancellationTokenSource run, FunSro.Core.Network.Server server)
+    {
+        lock (_runGate)
+        {
+            if (_patrolRecoveryUsed || !Running || _stopping || run?.IsCancellationRequested != false
+                || !ReferenceEquals(run, TokenSource) || !MayResume(server, _stopRevision))
+                return false;
+            if (PatrolRecoveryRequested?.Invoke(server) != true) return false;
+            _patrolRecoveryUsed = true;
+            return true;
+        }
+    }
 
     public long StopRevision => Interlocked.Read(ref _stopRevision);
 
@@ -44,8 +80,13 @@ public class Bot
         }
         lock (_runGate)
         {
-            if (presentedRevision == _stopRevision && ReferenceEquals(presentedRun, TokenSource))
-                Start();
+            if (presentedRevision != _stopRevision || !ReferenceEquals(presentedRun, TokenSource)) return;
+            Start();
+            if (Running && !ReferenceEquals(presentedRun, TokenSource))
+            {
+                _manualStopServer = null;
+                _patrolRecoveryUsed = false;
+            }
         }
     }
 
@@ -59,6 +100,7 @@ public class Bot
             Interlocked.Increment(ref _stopRevision);
             run = TokenSource;
         }
+        EventManager.FireEvent("OnManualTrainingStop");
         StopRun(run);
     }
     /// <summary>
@@ -109,6 +151,8 @@ public class Bot
         if (!Game.Ready || Running || _stopping || Botbase == null || _runTask?.IsCompleted == false) return;
         TokenSource?.Dispose();
         var source = new CancellationTokenSource();
+        _trainingActionsAllowed = false;
+        _trainingAdmissionPublished = 0;
         TokenSource = source;
         Running = true; // Claim before queuing, preventing simultaneous Start calls.
         var caller = new System.Diagnostics.StackTrace(false).GetFrame(1)?.GetMethod();

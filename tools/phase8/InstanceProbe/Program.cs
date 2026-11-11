@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading;
 using FunSro.Core;
@@ -31,6 +31,8 @@ namespace InstanceProbe
             {
                 switch (command)
                 {
+                    case "client-visibility":
+                        return ClientVisibilityProbe.Run();
                     case "compatibility-field-boundary":
                         return WalkProbe.FieldBoundary();
                     case "movement-compatibility":

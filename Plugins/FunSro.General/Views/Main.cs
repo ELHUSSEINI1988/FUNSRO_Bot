@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -21,7 +21,9 @@ namespace FunSro.General.Views;
 [ToolboxItem(false)]
 internal partial class Main : DoubleBufferedControl
 {
-    private bool _clientVisible;
+    private bool _clientVisible = true;
+    private long _visibilityDeadline;
+    private bool _loadingVisibility;
     private bool _refreshingLocalization;
     private int _rebindingSelections;
 
@@ -33,6 +35,10 @@ internal partial class Main : DoubleBufferedControl
         CheckForIllegalCrossThreadCalls = false;
 
         InitializeComponent();
+        components ??= new Container();
+        var visibilityTimer = new System.Windows.Forms.Timer(components) { Interval = 1000 };
+        visibilityTimer.Tick += (_, _) => ApplyClientVisibility();
+        visibilityTimer.Start();
         SubscribeEvents();
         LoginRecovery.Configure(() => StartClientProcess(true));
         InitializeRecoveryButton();
@@ -81,6 +87,7 @@ internal partial class Main : DoubleBufferedControl
     private void OnProfileChanged()
     {
         LoginRecovery.Stop();
+        LoadClientVisibilitySetting();
         Accounts.Load();
         LoadAccounts();
     }
@@ -136,7 +143,7 @@ internal partial class Main : DoubleBufferedControl
         numLoginDelay.Value = GlobalConfig.Get("FunSro.General.LoginDelay", 3);
         checkWaitAfterDC.Checked = GlobalConfig.Get<bool>("FunSro.General.EnableWaitAfterDC");
         numWaitAfterDC.Value = GlobalConfig.Get("FunSro.General.WaitAfterDC", 3);
-        checkHideClient.Checked = GlobalConfig.Get<bool>("FunSro.General.HideOnStartClient");
+        LoadClientVisibilitySetting();
         checkCharAutoSelect.Checked = GlobalConfig.Get<bool>("FunSro.General.CharacterAutoSelect");
         radioAutoSelectFirst.Checked = GlobalConfig.Get<bool>("FunSro.General.CharacterAutoSelectFirst", true);
         radioAutoSelectHigher.Checked = GlobalConfig.Get<bool>("FunSro.General.CharacterAutoSelectHigher");
@@ -287,11 +294,10 @@ internal partial class Main : DoubleBufferedControl
     {
         btnStartClient.Enabled = false;
         btnStartClientless.Enabled = false;
-        _clientVisible = true;
         btnClientHideShow.Enabled = true;
-
-        if (GlobalConfig.Get<bool>("FunSro.General.HideOnStartClient"))
-            ClientManager.SetVisible(false);
+        _visibilityDeadline = 0;
+        _clientVisible = !ClientManager.StartupHidesClient;
+        UpdateClientVisibilityCaption();
     }
 
     /// <summary>
@@ -301,7 +307,7 @@ internal partial class Main : DoubleBufferedControl
     {
         if (!LoginRecovery.PreparingClient && (!Game.Ready || !GlobalConfig.Get<bool>("FunSro.General.StayConnected"))) LoginRecovery.Fail(LoginFailure.ClientCrash);
         LoginRecovery.Publish(true);
-        _clientVisible = false;
+        _visibilityDeadline = 0;
         btnStartClient.Text = LanguageManager.GetLang("Start") + " Client";
 
         if (Game.Clientless)
@@ -345,7 +351,6 @@ internal partial class Main : DoubleBufferedControl
         if (!Game.Clientless)
         {
             btnClientHideShow.Enabled = true;
-            btnClientHideShow.Text = LanguageManager.GetLang("Hide") + " Client";
             btnStartClient.Enabled = true;
             btnStartClient.Text = LanguageManager.GetLang("Kill") + " Client";
             btnGoClientless.Enabled = true;
@@ -362,6 +367,8 @@ internal partial class Main : DoubleBufferedControl
         if (!LoginRecovery.Current(generation) || !Game.Ready || Game.Player == null) return;
         if (!string.IsNullOrEmpty(expectedCharacter) && Game.Player.Name != expectedCharacter)
         { LoginRecovery.Fail(LoginFailure.CharacterSelectionFailed); return; }
+
+        if (!Game.Clientless) ClientManager.RecheckStartupVisibility();
 
         var startBot = GlobalConfig.Get<bool>("FunSro.General.StartBot");
         var useReturnScroll = GlobalConfig.Get<bool>("FunSro.General.UseReturnScroll");
@@ -708,18 +715,32 @@ internal partial class Main : DoubleBufferedControl
         if (!ClientManager.IsRunning)
             return;
 
-        if (!_clientVisible)
-        {
-            _clientVisible = true;
-            ClientManager.SetVisible(true);
-            btnClientHideShow.Text = LanguageManager.GetLang("Hide") + " Client";
-        }
-        else
-        {
-            _clientVisible = false;
-            ClientManager.SetVisible(false);
-            btnClientHideShow.Text = LanguageManager.GetLang("Show") + " Client";
-        }
+        RequestClientVisibility(!_clientVisible);
+    }
+
+    private void RequestClientVisibility(bool visible)
+    {
+        _clientVisible = visible;
+        _visibilityDeadline = Environment.TickCount64 + 10000;
+        UpdateClientVisibilityCaption();
+        ApplyClientVisibility();
+    }
+
+    private void ApplyClientVisibility()
+    {
+        if (_visibilityDeadline == 0) return;
+        if (Environment.TickCount64 >= _visibilityDeadline || ClientManager.TrySetVisible(_clientVisible))
+            _visibilityDeadline = 0;
+    }
+
+    private void UpdateClientVisibilityCaption()
+        => btnClientHideShow.Text = LanguageManager.GetLang(_clientVisible ? "Hide" : "Show") + " Client";
+
+    private void LoadClientVisibilitySetting()
+    {
+        _loadingVisibility = true;
+        try { checkHideClient.Checked = GlobalConfig.Get<bool>("FunSro.General.HideOnStartClient"); }
+        finally { _loadingVisibility = false; }
     }
 
     /// <summary>
@@ -802,7 +823,9 @@ internal partial class Main : DoubleBufferedControl
     /// <param name="e"></param>
     private void checkHideClient_CheckedChanged(object sender, EventArgs e)
     {
+        if (_loadingVisibility) return;
         GlobalConfig.Set("FunSro.General.HideOnStartClient", checkHideClient.Checked);
+        RequestClientVisibility(!checkHideClient.Checked);
     }
 
     /// <summary>

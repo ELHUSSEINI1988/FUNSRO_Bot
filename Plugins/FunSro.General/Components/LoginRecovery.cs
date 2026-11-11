@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using FunSro.Core;
 using FunSro.Core.Components;
 using FunSro.Core.Event;
+using FunSro.Core.Network;
 
 namespace FunSro.General.Components;
 
@@ -39,6 +40,8 @@ internal static class LoginRecovery
     {
         _start = start;
         if (_timer != null) return;
+        Bot.PatrolRecoveryRequested += RequestPatrolRecovery;
+        EventManager.SubscribeEvent("OnManualTrainingStop", () => { if (Policy.RecoveringPatrol) Stop(); });
         EventManager.SubscribeEvent("OnProfileChanged", Stop);
         EventManager.SubscribeEvent("OnGatewayServerConntected", () => Advance(LoginStage.ConnectingGateway));
         EventManager.SubscribeEvent("OnAgentServerConnected", () => Advance(LoginStage.ConnectingAgent));
@@ -46,6 +49,24 @@ internal static class LoginRecovery
         EventManager.SubscribeEvent("OnStartBot", () => { if (Game.Ready) AutoResumeAllowed = GlobalConfig.Get("FunSro.General.StartBot", false); });
         EventManager.SubscribeEvent("OnStopBot", () => { if (!PreparingClient) AutoResumeAllowed = false; });
         _timer = new System.Threading.Timer(_ => Tick(), null, 1000, 1000);
+    }
+
+    private static bool RequestPatrolRecovery(Server server)
+    {
+        var proxy = Kernel.Proxy;
+        var options = ReadOptions();
+        if (!Game.Ready || Game.Clientless || proxy?.IsConnectedToAgentserver != true
+            || !ReferenceEquals(proxy.Server, server) || !server.IsConnected || server.IsClosing
+            || !ClientManager.IsRunning || ClientManager.OwnedIdentity == null || ClientManager.StartInProgress
+            || !AutoResumeAllowed || !options.Enabled || !options.RestartClient
+            || !GlobalConfig.Get<bool>("FunSro.General.EnableAutomatedLogin")
+            || GlobalConfig.Get<bool>("FunSro.General.UseReturnScroll")
+            || !Current(Generation) || !Policy.TryBeginPatrolRecovery(Generation, Environment.TickCount64))
+            return false;
+        Log.Notify("[Recovery] Unsettled Patrol. Closing the current transport for bounded owned-client recovery.");
+        Publish();
+        server.Disconnect();
+        return true;
     }
 
     internal static long Begin()
@@ -104,6 +125,7 @@ internal static class LoginRecovery
 
     internal static void Publish(bool force = false)
     {
+        Bot.SetPatrolRecoveryPending(Policy.Active && Policy.RecoveringPatrol);
         if (Policy.Stage == LoginStage.Idle) return;
         var text = DisplayStatus;
         if (!force && text == _lastStatus) return;

@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using FunSro.Core;
 using System;
 using System.Collections.Generic;
@@ -14,8 +14,10 @@ internal class MovementBundle : IBundle
 {
     private WaypointPositions.MoveAttempt _optionalMove;
     private Player _optionalPlayer;
-    private long _acceptedSequence, _correctionSince;
-    private bool _waitingLogged;
+    private CancellationTokenSource _optionalRun;
+    private Position? _acknowledgedStart;
+    private long _acceptedSequence, _correctionSince, _stationaryWithoutStopSince, _resyncSince;
+    private bool _waitingLogged, _positionCorrection, _checkedCommandSource, _awaitingRestartStop;
     private readonly List<(Position Goal, long Until)> _failedGoals = new(4);
 
     internal static bool RejectRecentGoal(Position goal, Position? failed, long until, long now)
@@ -23,6 +25,32 @@ internal class MovementBundle : IBundle
 
     internal static bool MustStopAfterDetour(bool? result, bool unresolvedMovement, bool mandatory)
         => result == false && (unresolvedMovement || mandatory);
+
+    internal static Position? RebaseAcknowledgedStart(WaypointPositions.MoveAttempt move,
+        WaypointPositions.Sample accepted, long now, Func<Position, Position, bool> hasClearance)
+    {
+        if (!WaypointPositions.ConfirmsMove(move, accepted) || accepted.CommandSource is not { } source
+            || source.Origin != "B021Source" || !ReferenceEquals(source.Session, move.Session)
+            || source.Sequence <= move.Baseline || source.Sequence != accepted.Sequence - 1
+            || source.Tick != accepted.Tick || now - source.Tick is < 0 or > 3000)
+            return null;
+
+        var position = source.Position;
+        if (position.Region.Id != move.EngineStart.Region.Id && position.Region.Id != move.Goal.Region.Id)
+            return null;
+        if (!float.IsFinite(position.X) || !float.IsFinite(position.Y) || !float.IsFinite(position.ZOffset)
+            || position.DistanceTo(move.EngineStart) > 155 || position.DistanceTo(move.Goal) > 150)
+            return null;
+        return hasClearance(position, move.Goal) ? position : null;
+    }
+
+    internal static bool CanReleaseInterruptedPatrol(WaypointPositions.MoveAttempt move,
+        WaypointPositions.Sample stop, WaypointPositions.Sample latestDestination, long acceptedSequence,
+        long now, bool moving)
+        => WaypointPositions.CanRecover(stop, move.Session, now, true, !moving, latestDestination)
+        && stop.Sequence > Math.Max(move.Baseline, acceptedSequence)
+        && (stop.Position.Region.Id == move.EngineStart.Region.Id || stop.Position.Region.Id == move.Goal.Region.Id)
+        && stop.Position.DistanceTo(move.EngineStart) <= 155;
 
     private void RememberFailedGoal(Position goal, long now)
     {
@@ -51,55 +79,172 @@ internal class MovementBundle : IBundle
             if (progress.ObserveCompatibility(now, stopped.Position, stopped, move.Session, true, true, false, true)
                 == "ServerPositionCorrection")
                 return "CorrectionPending";
-            if (stopped.Origin == "3028Source" && !moving && ReferenceEquals(stopped.Session, move.Session)
-                && now - stopped.Tick is >= 0 and <= 3000 && stopped.Position.Region.Id == move.Goal.Region.Id
-                && stopped.Position.DistanceTo(move.Goal) <= 3)
-                return "ProgressObservedNearGoal";
         }
         return "ProgressUnconfirmed";
     }
 
+    internal static bool CanRetireObservedPatrol(WaypointPositions.MoveAttempt move, WaypointPositions.Sample accepted,
+        WaypointPositions.Sample stop, Position currentSource, long now, bool moving, bool correcting)
+        => move?.Kind == "Patrol" && !moving && !correcting && WaypointPositions.ConfirmsMove(move, accepted)
+        && stop is { Origin: "B023StopPosition" } && ReferenceEquals(stop.Session, move.Session)
+        && stop.Sequence > accepted.Sequence && stop.Tick >= accepted.Tick && now - stop.Tick > 3000
+        && (stop.Position.Region.Id == move.EngineStart.Region.Id || stop.Position.Region.Id == move.Goal.Region.Id)
+        && stop.Position.Region.Id == currentSource.Region.Id
+        && stop.Position.WorldId == currentSource.WorldId && stop.Position.LayerId == currentSource.LayerId
+        && float.IsFinite(stop.Position.ZOffset) && Math.Abs(stop.Position.ZOffset - currentSource.ZOffset) <= .1
+        && stop.Position.DistanceTo(currentSource) <= .1 && stop.Position.DistanceTo(move.EngineStart) <= 155;
+
+    internal bool HasUnsettledMovement => _optionalMove != null;
+
+    private static bool TryRecoverUnsettledPatrol(WaypointPositions.MoveAttempt move,
+        WaypointPositions.MoveAttempt latest, Player player, Server owner, CancellationTokenSource run)
+        => owner != null && move.Kind == "Patrol" && ReferenceEquals(move, latest) && !player.Movement.Moving
+        && !player.InAction && player.Teleportation == null && !Bundles.Loop.SuppressTraining
+        && !ItemUseEvidence.HasPending(owner) && !PacketManager.HasPendingAction(owner)
+        && Kernel.Bot.TryRecoverPatrol(run, owner);
+
     internal bool HoldUnsettledMovement()
     {
+        if (ObstacleRecovery.TakeInterruptedLeg() is { } interrupted)
+        {
+            Kernel.Bot?.SetTrainingActionsAllowed(false);
+            _optionalMove = interrupted.Move;
+            _optionalPlayer = interrupted.Player;
+            _optionalRun = interrupted.Run;
+            _acceptedSequence = 0;
+            _correctionSince = Environment.TickCount64;
+            _awaitingRestartStop = true;
+        }
         var move = _optionalMove;
         if (move == null) return false;
         var player = Game.Player;
         var proxy = Kernel.Proxy;
         var owner = proxy?.Server;
         var run = Kernel.Bot?.TokenSource;
-        if (run?.IsCancellationRequested != false || player == null || !ReferenceEquals(player, _optionalPlayer)
+        if (player == null || !ReferenceEquals(player, _optionalPlayer)
             || !ReferenceEquals(move.Session, proxy)
-            || !ReferenceEquals(move.Connection, owner)
-            || (_correctionSince == 0 && !ReferenceEquals(WaypointPositions.ReadMove(player, proxy, owner), move)))
+            || !ReferenceEquals(move.Connection, owner))
         {
             _optionalMove = null;
             return false;
         }
+        Kernel.Bot.SetTrainingActionsAllowed(false);
+        if (run?.IsCancellationRequested != false) return true;
         var now = Environment.TickCount64;
         var accepted = WaypointPositions.ReadDestination(player, proxy);
-        if (_acceptedSequence == 0 && WaypointPositions.ConfirmsMove(move, accepted)) _acceptedSequence = accepted.Sequence;
-        if (_acceptedSequence != 0 && accepted?.Sequence != _acceptedSequence && _correctionSince == 0)
+        var sample = WaypointPositions.Read(player, proxy);
+        var latestMove = WaypointPositions.ReadMove(player, proxy, owner);
+        if (_acceptedSequence == 0 && ReferenceEquals(latestMove, move) && WaypointPositions.ConfirmsMove(move, accepted))
+            _acceptedSequence = accepted.Sequence;
+        if (!ReferenceEquals(_optionalRun, run))
+        {
+            _optionalRun = run;
+            _awaitingRestartStop = true;
+            _correctionSince = now;
+            WaypointPositions.Snapshot(player, proxy, owner, "InterruptedPatrol", "Await fresh stopped server position before Training", force: true);
+        }
+        if (_awaitingRestartStop)
+        {
+            var baseline = Math.Max(_acceptedSequence, latestMove?.Baseline ?? 0);
+            if (_acceptedSequence != 0 && CanReleaseInterruptedPatrol(move, sample, accepted, baseline, now, player.Movement.Moving))
+            {
+                _optionalMove = null;
+                RememberFailedGoal(move.Goal, now);
+                WaypointPositions.Snapshot(player, proxy, owner, "InterruptedPatrolSettled", "Retire old Patrol without retrying it", force: true);
+                return false;
+            }
+            if (now - _correctionSince >= 5000)
+            {
+                if (TryRecoverUnsettledPatrol(move, latestMove, player, owner, run)) return true;
+                WaypointPositions.Snapshot(player, proxy, owner, "InterruptedPatrolStopUnconfirmed", "Stop Training; old Patrol still lacks a fresh stopped position", force: true);
+                Kernel.Bot.StopRun(run);
+            }
+            return true;
+        }
+        if (_resyncSince == 0 && _correctionSince == 0 && !ReferenceEquals(latestMove, move))
+        {
+            _optionalMove = null;
+            return false;
+        }
+        if (_acceptedSequence != 0 && accepted?.Sequence != _acceptedSequence && _correctionSince == 0 && _resyncSince == 0)
         {
             WaypointPositions.Snapshot(player, proxy, owner, "MovementSuperseded", "Release optional patrol observation");
             _optionalMove = null;
             return false;
         }
-        var sample = WaypointPositions.Read(player, proxy);
-        var result = ObserveOptional(move, accepted?.Sequence == _acceptedSequence ? accepted : null,
-            sample, now, player.Movement.Moving, _correctionSince != 0);
-        if (result is "ArrivalObserved" or "ProgressObservedNearGoal" or "StoppedOffGoal")
+        var matchingDestination = accepted?.Sequence == _acceptedSequence ? accepted : null;
+        if (!_checkedCommandSource && matchingDestination != null)
+        {
+            _checkedCommandSource = true;
+            _acknowledgedStart = RebaseAcknowledgedStart(move, matchingDestination, now,
+                (source, goal) => Kernel.EnableCollisionDetection && source.TryGetNavMeshTransform(out var from)
+                    && goal.TryGetNavMeshTransform(out var to) && NavMeshManager.Raycast(from, to, NavMeshRaycastType.Move));
+            if (_acknowledgedStart is Position corrected && corrected.DistanceTo(move.EngineStart) > 3)
+                WaypointPositions.Snapshot(player, proxy, owner, "PatrolSourceRebased", "Validated the accepted segment from its B021 source", force: true);
+            else if (_acknowledgedStart == null && matchingDestination.CommandSource is { } source
+                && ObserveOptional(move, matchingDestination, source, now, player.Movement.Moving, false) == "CorrectionPending")
+                _positionCorrection = true;
+        }
+        var observedMove = _acknowledgedStart is Position start ? move with { EngineStart = start } : move;
+        var result = ObserveOptional(observedMove, matchingDestination,
+            sample, now, player.Movement.Moving, _positionCorrection);
+        _positionCorrection |= result == "CorrectionPending";
+        if (result is "ArrivalObserved" or "StoppedOffGoal")
         {
             _optionalMove = null;
             if (result != "StoppedOffGoal") return false;
             RememberFailedGoal(move.Goal, now);
             WaypointPositions.Snapshot(player, proxy, owner, result, "Do not repeat the optional destination; check native detour");
             if (Bundles.Loop.SuppressTraining) return false;
-            var detour = ObstacleRecovery.TryWalk(move.Goal, run.Token, out var unresolvedMovement);
+            var detour = ObstacleRecovery.TryWalk(move.Goal, run.Token, out var unresolvedMovement, move);
             if (MustStopAfterDetour(detour, unresolvedMovement, mandatory: false)) Kernel.Bot.StopRun(run);
             return detour.HasValue;
         }
         if (result == "ProgressUnconfirmed")
         {
+            // A late Training tick may still retire an accepted optional command.
+            // Old stop evidence must never supply the start of a recovery move.
+            if (ReferenceEquals(latestMove, move) && CanRetireObservedPatrol(observedMove, matchingDestination,
+                sample, player.Movement.Source, now, player.Movement.Moving, _positionCorrection))
+            {
+                if (!ReferenceEquals(WaypointPositions.ReadMove(player, proxy, owner), move)
+                    || !ReferenceEquals(WaypointPositions.Read(player, proxy), sample)
+                    || !ReferenceEquals(WaypointPositions.ReadDestination(player, proxy), matchingDestination)
+                    || player.Movement.Moving)
+                    return true;
+                _optionalMove = null;
+                RememberFailedGoal(move.Goal, now);
+                WaypointPositions.Snapshot(player, proxy, owner, "PatrolStopObservedLate",
+                    "Retire settled optional Patrol without using the old stop for a detour", force: true);
+                return false;
+            }
+            if (move.Kind == "Patrol")
+            {
+                if (player.Movement.Moving)
+                    _stationaryWithoutStopSince = 0;
+                else if (_stationaryWithoutStopSince == 0)
+                    _stationaryWithoutStopSince = now;
+                if (_resyncSince != 0 || !player.Movement.Moving && _stationaryWithoutStopSince != 0
+                    && now - move.Tick >= 12000 && now - _stationaryWithoutStopSince >= 5000)
+                {
+                    if (_resyncSince == 0)
+                    {
+                        _resyncSince = now;
+                        WaypointPositions.Snapshot(player, proxy, owner, "PatrolResynchronizing",
+                            "Pause Training actions and await authoritative movement evidence", force: true);
+                    }
+                    if (now - _resyncSince < 5000) return true;
+                    if (!ReferenceEquals(WaypointPositions.ReadMove(player, proxy, owner), move)
+                        || !ReferenceEquals(WaypointPositions.Read(player, proxy), sample)
+                        || !ReferenceEquals(WaypointPositions.ReadDestination(player, proxy), matchingDestination))
+                        return true;
+                    if (TryRecoverUnsettledPatrol(move, latestMove, player, owner, run)) return true;
+                    WaypointPositions.Snapshot(player, proxy, owner, "PatrolResynchronizationUnavailable",
+                        "Stop Training; authoritative stop unavailable and owned recovery not admitted", force: true);
+                    Kernel.Bot.StopRun(run);
+                    return true;
+                }
+            }
             if (!_waitingLogged && now - move.Tick >= 12000)
             {
                 _waitingLogged = true;
@@ -110,6 +255,15 @@ internal class MovementBundle : IBundle
         if (_correctionSince == 0) _correctionSince = now;
         if (now - _correctionSince >= 5000)
         {
+            if (result == "AcceptanceUnconfirmed" && WaypointPositions.ConfirmsMove(move,
+                WaypointPositions.ReadDestination(player, proxy)))
+                return true;
+            if (result == "AcceptanceUnconfirmed" && move.Kind == "Patrol" && move.MoveCallback == false
+                && ReferenceEquals(latestMove, move) && !player.Movement.Moving && !player.InAction
+                && player.Teleportation == null && !Bundles.Loop.SuppressTraining
+                && !ItemUseEvidence.HasPending(owner) && !PacketManager.HasPendingAction(owner)
+                && Kernel.Bot.TryRecoverPatrol(run, owner))
+                return true;
             WaypointPositions.Snapshot(player, proxy, owner, result, "Stop Training; movement is unresolved", force: true);
             Kernel.Bot.StopRun(run);
         }
@@ -133,16 +287,25 @@ internal class MovementBundle : IBundle
             return;
         }
         var previous = WaypointPositions.ReadMove(player, proxy, owner)?.Generation;
-        player.MoveTo(goal, sleep, cancellation, kind);
+        var run = Kernel.Bot?.TokenSource;
+        Kernel.Bot?.SetTrainingActionsAllowed(false);
+        player.MoveTo(goal, sleep, cancellation, kind, requireMatchedDestination: true);
         var move = WaypointPositions.ReadMove(player, proxy, owner);
-        if (move?.Opcode == 0x7021 && move.Generation != previous && !cancellation.IsCancellationRequested)
+        if (move?.Opcode == 0x7021 && move.Generation != previous)
         {
             _optionalMove = move;
             _optionalPlayer = player;
+            _optionalRun = run;
             var accepted = WaypointPositions.ReadDestination(player, proxy);
             _acceptedSequence = WaypointPositions.ConfirmsMove(move, accepted) ? accepted.Sequence : 0;
             _correctionSince = 0;
+            _stationaryWithoutStopSince = 0;
+            _resyncSince = 0;
             _waitingLogged = false;
+            _positionCorrection = false;
+            _acknowledgedStart = null;
+            _checkedCommandSource = false;
+            _awaitingRestartStop = false;
         }
     }
     internal static bool CanWalkDirectly(Position source, Position destination)
@@ -293,7 +456,8 @@ internal class MovementBundle : IBundle
     public void Stop()
     {
         LastEntityWasBehindObstacle = false;
-        if (_correctionSince == 0) { _optionalMove = null; _optionalPlayer = null; }
+        // Retain the optional movement fence across a manual or automatic Stop.
+        // The next run settles it against the current server session before moving.
         _failedGoals.Clear();
     }
 }

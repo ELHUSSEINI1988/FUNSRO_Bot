@@ -14,6 +14,601 @@ namespace InstanceProbe;
 
 internal static class ContinuousObstacleProbe
 {
+    public static int PatrolTransportLock()
+    {
+        var protocol = new FunSro.Core.Network.Protocol.SecurityProtocol();
+        typeof(FunSro.Core.Network.Protocol.SecurityProtocol)
+            .GetField("m_accepted_handshake", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(protocol, true);
+        using var first = new Packet(0x7021);
+        using var second = new Packet(0x704C);
+        protocol.Send(first);
+        using var frames = protocol.TransferOutgoing().GetEnumerator();
+        int count = 0;
+        void Check(bool passed, string label)
+        {
+            if (!passed) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+            count++;
+        }
+        Check(frames.MoveNext(), "Worker dequeues the first frame");
+        var initial = frames.Current;
+        var concurrent = System.Threading.Tasks.Task.Run(() =>
+        {
+            protocol.TransferIncoming();
+            protocol.Send(second);
+        });
+        Check(concurrent.Wait(1000), "Receive and enqueue can acquire the protocol lock while the writer holds a frame");
+        Check(frames.MoveNext() && initial[2] == 0x21 && initial[3] == 0x70
+            && frames.Current[2] == 0x4C && frames.Current[3] == 0x70 && !frames.MoveNext(),
+            "Movement and item frames retain their FIFO order");
+        Console.WriteLine($"PATROL_TRANSPORT_LOCK {count}/{count}");
+        return 0;
+    }
+
+    public static int PatrolReconnect()
+    {
+        int count = 0;
+        void Check(bool passed, string label)
+        {
+            if (!passed) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+            count++;
+        }
+        var policy = new LoginRecoveryPolicy();
+        var options = new LoginRecoveryOptions(true, 60, 10, 2, true) { KeepReconnecting = true };
+        long generation = policy.Begin(options, 0);
+        policy.Advance(generation, LoginStage.Ready, 1);
+        Check(policy.TryBeginPatrolRecovery(generation, 2), "Ready owned-restart policy can schedule recovery");
+        policy.CheckTimeout(3, ready: true);
+        Check(policy.Stage == LoginStage.Retrying && !policy.TryClaimRecovery(20000, true, out _),
+            "Recovery is retained during disconnect and cannot restart a ready client");
+        Check(policy.TryClaimRecovery(20000, false, out var claim) && policy.RestartAfterRecovery(claim, 20000)
+            && policy.Generation != generation, "Recovery allocates a new login generation");
+        policy.Fail(policy.Generation, LoginFailure.NetworkFailure, 30000);
+        Check(policy.TryClaimRecovery(50000, false, out claim) && policy.RestartAfterRecovery(claim, 50000),
+            "The configured retry budget permits its second attempt");
+        policy.Fail(policy.Generation, LoginFailure.NetworkFailure, 60000);
+        Check(policy.Stage == LoginStage.ManualInterventionRequired,
+            "Patrol recovery remains bounded even with KeepReconnecting enabled");
+        generation = policy.Begin(options with { Enabled = false }, 0);
+        policy.Advance(generation, LoginStage.Ready, 1);
+        Check(!policy.TryBeginPatrolRecovery(generation, 2), "Disabled reconnect cannot schedule Patrol recovery");
+        generation = policy.Begin(options, 0);
+        policy.Advance(generation, LoginStage.Ready, 1);
+        Check(policy.TryBeginPatrolRecovery(generation, 2), "Movement recovery can be pending before the manual Stop");
+
+        var proxy = Kernel.Proxy = new Proxy();
+        var server = new Server();
+        typeof(Proxy).GetProperty("Server").SetValue(proxy, server);
+        using var run = new CancellationTokenSource();
+        var bot = Kernel.Bot = new Bot { Running = true, TokenSource = run };
+        int requests = 0;
+        bool Recover(Server _) { requests++; return true; }
+        Bot.PatrolRecoveryRequested += Recover;
+        try
+        {
+            Check(bot.TryRecoverPatrol(run, server) && !bot.TryRecoverPatrol(run, server) && requests == 1,
+                "The bot consumes only one autonomous recovery opportunity");
+            FunSro.Core.Event.EventManager.SubscribeEvent("OnManualTrainingStop", () =>
+            {
+                policy.Stop();
+                Bot.SetPatrolRecoveryPending(false);
+            });
+            Bot.SetPatrolRecoveryPending(true);
+            bot.Running = false; // The previous Training run has already stopped after disconnect.
+            bot.ApplyTrainingButton(true, run, bot.StopRevision);
+            Check(policy.Stage == LoginStage.Stopped && !Bot.PatrolRecoveryPending
+                && !policy.TryClaimRecovery(50000, false, out _)
+                && !bot.TryRecoverPatrol(run, server) && requests == 1,
+                "The original Stop command cancels recovery even after Training stopped");
+        }
+        finally { Bot.PatrolRecoveryRequested -= Recover; }
+        Console.WriteLine($"PATROL_RECONNECT {count}/{count}; no live input");
+        return 0;
+    }
+
+    public static int MovementAdmission()
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
+        socket.Connect(listener.LocalEndpoint);
+        using var peer = listener.AcceptSocket();
+        var connection = new Server();
+        typeof(NetBase).GetField("_socket", BindingFlags.Instance | hidden).SetValue(connection, socket);
+        typeof(NetBase).GetField("_protocol", BindingFlags.Instance | hidden).SetValue(connection,
+            new FunSro.Core.Network.Protocol.SecurityProtocol());
+        var proxy = Kernel.Proxy = new Proxy();
+        typeof(Proxy).GetProperty("Server").SetValue(proxy, connection);
+        Kernel.OfflineMode = false;
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        var player = new Player(0) { UniqueId = 17 };
+        typeof(Game).GetProperty("Player").SetValue(null, player);
+        typeof(Game).GetProperty("Ready").SetValue(null, true);
+
+        var sendMove = typeof(PacketManager).GetMethod("TrySendTrainingMovement", BindingFlags.Static | hidden);
+        var remove = typeof(PacketManager).GetMethod("RemoveTrainingMovementCallback", BindingFlags.Static | hidden);
+        var responseOwner = typeof(AwaitCallback).GetProperty("TrainingMovementOwner", BindingFlags.Instance | hidden);
+        var prepared = 0;
+        AwaitCallback NewMoveCallback()
+        {
+            var cb = new AwaitCallback(_ => AwaitCallbackResult.Success, 0xB021);
+            responseOwner.SetValue(cb, connection);
+            return cb;
+        }
+        bool Move(AwaitCallback cb, CancellationToken cancellation = default)
+            => (bool)sendMove.Invoke(null, new object[] { new Packet(0x7021), proxy, connection, player,
+                cancellation, cb, (System.Action)(() => Interlocked.Increment(ref prepared)) });
+        bool Item()
+        {
+            var packet = new Packet(0x704C);
+            packet.WriteByte(37);
+            return PacketManager.SendObservedItemUse(packet, proxy, connection,
+                new AwaitCallback(_ => AwaitCallbackResult.ConditionFailed, 0xB04C), player);
+        }
+        void ItemAck()
+        {
+            using var packet = new Packet(0xB04C);
+            packet.WriteByte(1);
+            packet.WriteByte(37);
+            packet.WriteUShort(0);
+            packet.Lock();
+            ItemUseEvidence.Response(connection, packet);
+        }
+        int count = 0;
+        void Check(bool passed, string label)
+        {
+            if (!passed) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+            count++;
+        }
+
+        Check(Item() && !Move(NewMoveCallback()) && prepared == 0,
+            "An item admitted before final Patrol dispatch prevents registration and sending");
+        ItemAck();
+        var movement = NewMoveCallback();
+        Check(Move(movement) && prepared == 1 && !Item(),
+            "A movement registered before sending excludes overlapping automated items");
+        using (var skill = new Packet(0x7074))
+            Check(!PacketManager.TrySendSkillAction(skill, 0, 20, 100),
+                "Attack or Buff admission cannot enter during the movement receipt window");
+        movement.AwaitResponse(1);
+        remove.Invoke(null, new object[] { movement });
+        Check(movement.HasTimedOut && !movement.IsCompleted && Item(),
+            "Timeout is not success and releases the callback admission fence");
+        ItemAck();
+        using (var cancelled = new CancellationTokenSource())
+        {
+            cancelled.Cancel();
+            Check(!Move(NewMoveCallback(), cancelled.Token) && prepared == 1,
+                "Stop cancellation before admission does not register a movement");
+        }
+        using (var stopped = new CancellationTokenSource())
+        {
+            var pending = NewMoveCallback();
+            Check(Move(pending) && !Move(NewMoveCallback()), "A second movement cannot enter while the first awaits a reply");
+            var waiting = pending.AwaitResponseAsync(5000, stopped.Token);
+            stopped.Cancel();
+            waiting.GetAwaiter().GetResult();
+            remove.Invoke(null, new object[] { pending });
+            Check(pending.IsClosed && !pending.IsCompleted && !pending.HasTimedOut && Item(),
+                "Stop cancels a live callback wait without success or a retained admission lock");
+            ItemAck();
+        }
+        using var start = new ManualResetEventSlim();
+        var concurrent = NewMoveCallback();
+        var moveTask = System.Threading.Tasks.Task.Run(() => { start.Wait(); return Move(concurrent); });
+        var itemTask = System.Threading.Tasks.Task.Run(() => { start.Wait(); return Item(); });
+        start.Set();
+        Check(System.Threading.Tasks.Task.WaitAll(new System.Threading.Tasks.Task[] { moveTask, itemTask }, 2000)
+            && moveTask.Result != itemTask.Result, "Concurrent admissions finish and exactly one operation enters");
+        Console.WriteLine($"MOVEMENT_ADMISSION {count}/{count}; loopback transport with no packet worker");
+        return 0;
+    }
+
+    public static int PatrolCorrection(string build)
+    {
+        const BindingFlags hidden = BindingFlags.Static | BindingFlags.NonPublic;
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var bundle = assembly.GetType("FunSro.Training.Bundle.Movement.MovementBundle", true);
+        var observe = bundle.GetMethod("ObserveOptional", hidden);
+        var rebase = bundle.GetMethod("RebaseAcknowledgedStart", hidden);
+        var release = bundle.GetMethod("CanReleaseInterruptedPatrol", hidden);
+        var session = new object();
+        var origin = new Position(-8368.1f, -2596.1f);
+        var goal = new Position(-8413.8f, -2588.3f);
+        var corrected = new Position(-8362.6f, -2597.4f) { ZOffset = -406.2f };
+        var move = new WaypointPositions.MoveAttempt(1, 1000, session, new object(), "Patrol", 0, origin, goal,
+            null, 5, true, 0x7021);
+        var source = new WaypointPositions.Sample(6, 1100, corrected, session) { Origin = "B021Source" };
+        var ack = new WaypointPositions.Sample(7, 1100, goal, session)
+            { Origin = "B021DestinationAccepted", CommandSource = source };
+        var later = source with { Sequence = 8, Tick = 1200, Origin = "3028Source",
+            Position = new Position(-8370, -2588) };
+        var stopped = source with { Sequence = 9, Tick = 1300, Origin = "B023StopPosition" };
+        string Observe(WaypointPositions.MoveAttempt candidate, WaypointPositions.Sample sample)
+            => (string)observe.Invoke(null, new object[] { candidate, ack, sample, 1500L, false, false });
+        Position? Rebase(WaypointPositions.Sample receipt, Func<Position, Position, bool> clear)
+            => (Position?)rebase.Invoke(null, new object[] { move, receipt, 1500L, clear });
+        bool Release(WaypointPositions.Sample sample, WaypointPositions.Sample destination = null,
+            bool moving = false, long now = 1500)
+            => (bool)release.Invoke(null, new object[] { move, sample, destination ?? ack, ack.Sequence, now, moving });
+
+        var rebased = Rebase(ack, (from, to) => from.DistanceTo(corrected) < .01 && to.DistanceTo(goal) < .01);
+        Kernel.OfflineMode = true;
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        var player = new Player(0) { UniqueId = 17 };
+        player.SetSource(corrected);
+        typeof(Game).GetProperty("Player").SetValue(null, player);
+        var proxy = Kernel.Proxy = new Proxy();
+        using var oldRun = new CancellationTokenSource();
+        using var newRun = new CancellationTokenSource();
+        oldRun.Cancel();
+        Kernel.Bot = new Bot { Running = true, TokenSource = newRun };
+        var record = typeof(WaypointPositions).GetMethod("RecordDestination", hidden, null,
+            new[] { typeof(Player), typeof(Position), typeof(object), typeof(Position?) }, null);
+        record.Invoke(null, new object[] { player, goal, proxy, corrected });
+        var recorded = WaypointPositions.ReadDestination(player, proxy);
+        var observer = Activator.CreateInstance(bundle, nonPublic: true);
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        void Set(string name, object value) => bundle.GetField(name, fields).SetValue(observer, value);
+        Set("_optionalMove", move with { Session = proxy, Connection = null, Baseline = 0 });
+        Set("_optionalPlayer", player);
+        Set("_optionalRun", oldRun);
+        Set("_acceptedSequence", recorded.Sequence);
+        Set("_correctionSince", Environment.TickCount64 - 10000);
+        var hold = bundle.GetMethod("HoldUnsettledMovement", fields);
+        WaypointPositions.Record(player, corrected, proxy, "CharacterSpawnSource");
+        var cleanObserver = Activator.CreateInstance(bundle, nonPublic: true);
+        var cleanStart = !(bool)hold.Invoke(cleanObserver, null)
+            && WaypointPositions.ReadDestination(player, proxy) == null;
+        var freshWait = (bool)hold.Invoke(observer, null) && Kernel.Bot.Running
+            && (long)bundle.GetField("_correctionSince", fields).GetValue(observer) > Environment.TickCount64 - 5000;
+        WaypointPositions.Record(player, corrected, proxy, "B023StopPosition");
+        var retired = !(bool)hold.Invoke(observer, null) && bundle.GetField("_optionalMove", fields).GetValue(observer) == null;
+        typeof(WaypointPositions).GetMethod("BeginMove", hidden).Invoke(null,
+            new object[] { player, proxy, null, goal, "Patrol", (ushort)0x7021 });
+        Set("_optionalMove", WaypointPositions.ReadMove(player, proxy, null));
+        Set("_acceptedSequence", 0L);
+        Set("_correctionSince", 0L);
+        Set("_awaitingRestartStop", false);
+        var unconfirmedHeld = (bool)hold.Invoke(observer, null);
+        WaypointPositions.Record(player, corrected, proxy, "B023StopPosition");
+        var stopAloneHeld = (bool)hold.Invoke(observer, null);
+        using var retryRun = new CancellationTokenSource();
+        Kernel.Bot.TokenSource = retryRun;
+        var restartStillHeld = (bool)hold.Invoke(observer, null);
+        WaypointPositions.RecordDestination(player, goal, proxy);
+        var lateAckAloneHeld = (bool)hold.Invoke(observer, null);
+        WaypointPositions.Record(player, corrected, proxy, "B023StopPosition");
+        var unconfirmedRetired = !(bool)hold.Invoke(observer, null)
+            && bundle.GetField("_optionalMove", fields).GetValue(observer) == null;
+        typeof(WaypointPositions).GetMethod("BeginMove", hidden).Invoke(null,
+            new object[] { player, proxy, null, goal, "Patrol", (ushort)0x7021 });
+        Set("_optionalMove", WaypointPositions.ReadMove(player, proxy, null));
+        Set("_acceptedSequence", 0L);
+        Set("_correctionSince", Environment.TickCount64 - 6000);
+        var expiredStopsSafely = (bool)hold.Invoke(observer, null) && !Kernel.Bot.Running
+            && retryRun.IsCancellationRequested && bundle.GetField("_optionalMove", fields).GetValue(observer) != null;
+        var cancelledStillFenced = (bool)hold.Invoke(observer, null);
+        var replacement = new Player(0) { UniqueId = player.UniqueId };
+        replacement.SetSource(corrected);
+        typeof(Game).GetProperty("Player").SetValue(null, replacement);
+        var newProxy = Kernel.Proxy = new Proxy();
+        WaypointPositions.Record(replacement, corrected, newProxy, "CharacterSpawnSource");
+        WaypointPositions.RecordDestination(player, goal, proxy);
+        using var reconnectedRun = new CancellationTokenSource();
+        Kernel.Bot = new Bot { Running = true, TokenSource = reconnectedRun };
+        var reconnectStarts = !(bool)hold.Invoke(observer, null)
+            && bundle.GetField("_optionalMove", fields).GetValue(observer) == null
+            && WaypointPositions.ReadDestination(replacement, newProxy) == null
+            && WaypointPositions.Read(replacement, newProxy)?.Origin == "CharacterSpawnSource";
+        typeof(WaypointPositions).GetMethod("BeginMove", hidden).Invoke(null,
+            new object[] { replacement, newProxy, null, goal, "ObstacleDetour", (ushort)0x7021 });
+        var detourMove = WaypointPositions.ReadMove(replacement, newProxy, null);
+        var recovery = bundle.GetProperty("ObstacleRecovery", fields | BindingFlags.Public).GetValue(observer);
+        var interruptedField = recovery.GetType().GetField("_interruptedLeg", fields);
+        var interruptedLeg = Activator.CreateInstance(interruptedField.FieldType, detourMove, replacement, oldRun);
+        interruptedField.SetValue(recovery, interruptedLeg);
+        var detourHeld = (bool)hold.Invoke(observer, null)
+            && Equals(bundle.GetField("_optionalMove", fields).GetValue(observer), detourMove);
+        WaypointPositions.Record(replacement, corrected, newProxy, "B023StopPosition");
+        var detourStopAloneHeld = (bool)hold.Invoke(observer, null);
+        WaypointPositions.RecordDestination(replacement, goal, newProxy);
+        WaypointPositions.Record(replacement, corrected, newProxy, "B023StopPosition");
+        var detourRetired = !(bool)hold.Invoke(observer, null);
+        var cases = new[]
+        {
+            (Observe(move, source) == "CorrectionPending", "Incident reproduces the old estimated-start corridor failure"),
+            (rebased is Position position && position.DistanceTo(corrected) < .01
+                && Observe(move with { EngineStart = position }, source) == "ProgressUnconfirmed",
+                "Paired B021 source rebases a clear segment without proving arrival"),
+            (Rebase(ack, (_, _) => false) == null, "Missing native clearance cannot rebase a corrected segment"),
+            (Rebase(ack with { CommandSource = source with { Sequence = 5 } }, (_, _) => true) == null,
+                "A source from before the command cannot rebase it"),
+            (Rebase(ack with { CommandSource = source with { Session = new object() } }, (_, _) => true) == null,
+                "A foreign source cannot rebase the segment"),
+            (Observe(move with { EngineStart = corrected }, later) == "CorrectionPending",
+                "Subsequent off-corridor correction remains fenced"),
+            (!Release(source) && !Release(null), "Restart does not release on B021 or missing evidence"),
+            (!Release(stopped with { Sequence = 7 }) && !Release(stopped, now: 4301),
+                "Restart rejects pre-acceptance and stale stopped positions"),
+            (!Release(stopped, ack with { Sequence = 10 }) && !Release(stopped, moving: true),
+                "Newer movement or active motion prevents restart release"),
+            (!Release(stopped with { Session = new object() }), "Restart rejects a different session"),
+            (Release(stopped), "Fresh stopped server position can retire the old optional patrol"),
+            (recorded.CommandSource == source with { Sequence = 1, Tick = recorded.Tick, Session = proxy }
+                && recorded.Sequence == 2, "Ledger keeps the source paired with the command receipt"),
+            (freshWait && retired, "Real restart guard ignores the expired run timer, fences input, then retires the old patrol on a newer stop"),
+            (unconfirmedHeld && stopAloneHeld && restartStillHeld && lateAckAloneHeld && unconfirmedRetired,
+                "Without B021 the optional move stays fenced across Start until late matching acceptance and a newer server stop"),
+            (cleanStart, "Clean Start uses spawn and discards prior receipts without an outstanding move"),
+            (expiredStopsSafely && cancelledStillFenced, "Permanently absent B021 stops the current run and keeps unsafe movement fenced"),
+            (reconnectStarts, "Replacement session starts from spawn and cannot read an old player's late receipt"),
+            (detourHeld && detourStopAloneHeld && detourRetired, "An interrupted detour is fenced across Start until matching acceptance and a newer stop")
+        };
+        foreach (var (passed, label) in cases)
+        {
+            if (!passed) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+        }
+        Console.WriteLine($"PATROL_CORRECTION {cases.Length}/{cases.Length}; no live input");
+        return 0;
+    }
+
+    public static int PatrolLateStop(string build)
+    {
+        const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+        const BindingFlags hidden = BindingFlags.Static | BindingFlags.NonPublic;
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var type = assembly.GetType("FunSro.Training.Bundle.Movement.MovementBundle", true);
+        var observer = Activator.CreateInstance(type, nonPublic: true);
+        var observe = type.GetMethod("ObserveOptional", hidden);
+        var retire = type.GetMethod("CanRetireObservedPatrol", hidden);
+        var hold = type.GetMethod("HoldUnsettledMovement", instance);
+        var ledger = typeof(WaypointPositions);
+        var proxy = Kernel.Proxy = new Proxy();
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        var player = new Player(0) { UniqueId = 17 };
+        typeof(Game).GetProperty("Player").SetValue(null, player);
+        using var run = new CancellationTokenSource();
+        Kernel.Bot = new Bot { Running = true, TokenSource = run };
+        var start = new Position(-8290.4f, -2534.2f) { ZOffset = -411 };
+        var goal = new Position(-8285.3f, -2613.3f);
+        var stoppedAt = new Position(-8289.7f, -2544.9f) { ZOffset = -432.9f };
+        player.SetSource(start);
+        WaypointPositions.Record(player, start, proxy, "CharacterSpawnSource");
+        ledger.GetMethod("BeginMove", hidden).Invoke(null,
+            new object[] { player, proxy, null, goal, "Patrol", (ushort)0x7021 });
+        var move = WaypointPositions.ReadMove(player, proxy, null);
+        WaypointPositions.RecordDestination(player, goal, proxy);
+        player.StopMoving(stoppedAt);
+        WaypointPositions.Record(player, stoppedAt, proxy, "B023StopPosition");
+        var now = Environment.TickCount64;
+        var ack = WaypointPositions.ReadDestination(player, proxy) with { Tick = now - 12000 };
+        var stop = WaypointPositions.Read(player, proxy) with { Tick = now - 5000 };
+        var states = ledger.GetField("States", hidden).GetValue(null);
+        object[] stateLookup = { player, null };
+        states.GetType().GetMethod("TryGetValue").Invoke(states, stateLookup);
+        var state = stateLookup[1];
+        state.GetType().GetField("Destination").SetValue(state, ack);
+        state.GetType().GetField("Last").SetValue(state, stop);
+        void Set(string key, object value) => type.GetField(key, instance).SetValue(observer, value);
+        Set("_optionalMove", move);
+        Set("_optionalPlayer", player);
+        Set("_optionalRun", run);
+        bool Retire(WaypointPositions.Sample accepted, WaypointPositions.Sample sample, Position source,
+            bool moving = false, bool correcting = false, WaypointPositions.MoveAttempt request = null)
+            => (bool)retire.Invoke(null, new object[] { request ?? move, accepted, sample, source, now, moving, correcting });
+        int count = 0;
+        void Check(bool condition, string label)
+        {
+            if (!condition) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+            count++;
+        }
+        Check((string)observe.Invoke(null, new object[] { move, ack, stop, now, false, false }) == "ProgressUnconfirmed",
+            "The late B023 reproduces ProgressUnconfirmed under the original freshness rule");
+        Check(!WaypointPositions.CanRecover(stop, proxy, now, true, true, ack),
+            "The historical stop remains ineligible as a recovery start");
+        Check(!Retire(null, stop, stoppedAt) && !Retire(ack, null, stoppedAt)
+            && !Retire(ack, stop with { Sequence = ack.Sequence }, stoppedAt)
+            && !Retire(ack, stop with { Session = new object() }, stoppedAt)
+            && !Retire(ack, stop with { Tick = ack.Tick - 1 }, stoppedAt),
+            "No acceptance, missing stop, older packet and foreign session cannot retire Patrol");
+        Check(!Retire(ack, stop, start) && !Retire(ack, stop, stoppedAt, moving: true)
+            && !Retire(ack, stop, stoppedAt, correcting: true)
+            && !Retire(ack, stop, stoppedAt, request: move with { Kind = "ObstacleDetour" }),
+            "Changed source, active movement, correction and detour retain their guards");
+        Check(!(bool)hold.Invoke(observer, null) && type.GetField("_optionalMove", instance).GetValue(observer) == null
+            && ReferenceEquals(move, WaypointPositions.ReadMove(player, proxy, null))
+            && Kernel.Bot.Running && !run.IsCancellationRequested,
+            "Production gate retires the settled Patrol without a detour command and allows the next Training tick");
+        var failed = (List<(Position Goal, long Until)>)type.GetField("_failedGoals", instance).GetValue(observer);
+        Check(failed.Count == 1 && failed[0].Goal.DistanceTo(goal) < .01 && failed[0].Until > now,
+            "The failed Patrol destination is suppressed temporarily");
+        Set("_optionalMove", move);
+        Set("_awaitingRestartStop", true);
+        Set("_correctionSince", Environment.TickCount64);
+        Check((bool)hold.Invoke(observer, null) && type.GetField("_optionalMove", instance).GetValue(observer) != null,
+            "Restart still requires fresh stopped evidence");
+        using var pendingRun = new CancellationTokenSource();
+        Kernel.Bot = new Bot { Running = true, TokenSource = pendingRun };
+        var pending = move with { Tick = Environment.TickCount64 - 15000 };
+        var departure = stop with { Origin = "B021Source", Sequence = ack.Sequence - 1, Position = start };
+        state.GetType().GetField("Move").SetValue(state, pending);
+        state.GetType().GetField("Last").SetValue(state, departure);
+        player.SetSource(start);
+        Set("_optionalMove", pending);
+        Set("_optionalRun", pendingRun);
+        Set("_awaitingRestartStop", false);
+        Set("_correctionSince", 0L);
+        Set("_stationaryWithoutStopSince", Environment.TickCount64 - 6000);
+        player.Movement.Moving = true;
+        Check(!(bool)hold.Invoke(observer, null) && Kernel.Bot.Running
+            && (long)type.GetField("_stationaryWithoutStopSince", instance).GetValue(observer) == 0,
+            "Active accepted movement does not exhaust the stationary stop-evidence wait");
+        player.Movement.Moving = false;
+        Check(!(bool)hold.Invoke(observer, null) && Kernel.Bot.Running
+            && ReferenceEquals(pending, type.GetField("_optionalMove", instance).GetValue(observer)),
+            "An accepted Patrol without B023 remains fenced during the grace window");
+        Set("_stationaryWithoutStopSince", Environment.TickCount64 - 6000);
+        Check((bool)hold.Invoke(observer, null) && Kernel.Bot.Running && !pendingRun.IsCancellationRequested,
+            "Missing stop evidence pauses Training for bounded resynchronization");
+        var sourceOnly = stop with { Origin = "3028Source", Sequence = ack.Sequence + 1,
+            Tick = Environment.TickCount64, Position = goal };
+        Check((string)observe.Invoke(null, new object[] { pending, ack, sourceOnly, Environment.TickCount64, false, false })
+            == "ProgressUnconfirmed", "3028 near the goal and local stationary do not prove a server stop");
+        player.StopMoving(goal);
+        WaypointPositions.Record(player, goal, proxy, "B023StopPosition");
+        Check(!(bool)hold.Invoke(observer, null) && Kernel.Bot.Running && !pendingRun.IsCancellationRequested
+            && type.GetField("_optionalMove", instance).GetValue(observer) == null,
+            "A fresh B023 during resynchronization resumes Training on the same session");
+        player.SetSource(start);
+        state.GetType().GetField("Last").SetValue(state, departure);
+        Set("_optionalMove", pending);
+
+        Set("_resyncSince", Environment.TickCount64 - 6000);
+        Check((bool)hold.Invoke(observer, null) && !Kernel.Bot.Running && pendingRun.IsCancellationRequested
+            && ReferenceEquals(pending, WaypointPositions.ReadMove(player, proxy, null)),
+            "Unavailable owned recovery stops safely without another movement generation");
+        type.GetMethod("Stop").Invoke(observer, null);
+        using var restarted = new CancellationTokenSource();
+        Kernel.Bot = new Bot { Running = true, TokenSource = restarted };
+        Check((bool)hold.Invoke(observer, null) && ReferenceEquals(pending, type.GetField("_optionalMove", instance).GetValue(observer)),
+            "Stop and Start preserve the outstanding movement fence without B023");
+        player.StopMoving(goal);
+        WaypointPositions.Record(player, goal, proxy, "B023StopPosition");
+        Check(!(bool)hold.Invoke(observer, null) && Kernel.Bot.Running
+            && type.GetField("_optionalMove", instance).GetValue(observer) == null,
+            "A newer genuine B023 still settles the interrupted accepted Patrol");
+
+        var owner = new Server();
+        typeof(Proxy).GetProperty("Server").SetValue(proxy, owner);
+        var recoveryMove = pending with { Connection = owner };
+        state.GetType().GetField("Move").SetValue(state, recoveryMove);
+        state.GetType().GetField("Last").SetValue(state, departure);
+        player.SetSource(start);
+        Set("_optionalMove", recoveryMove);
+        Set("_optionalRun", restarted);
+        Set("_awaitingRestartStop", false);
+        Set("_correctionSince", 0L);
+        Set("_resyncSince", Environment.TickCount64 - 6000);
+        int recoveries = 0;
+        bool Request(Server connection)
+        {
+            if (!ReferenceEquals(connection, owner)) return false;
+            recoveries++;
+            return true;
+        }
+        Bot.PatrolRecoveryRequested += Request;
+        try
+        {
+            Check((bool)hold.Invoke(observer, null) && Kernel.Bot.Running && recoveries == 1
+                && ReferenceEquals(recoveryMove, WaypointPositions.ReadMove(player, proxy, owner)),
+                "An accepted Patrol requests the existing owned recovery once when admitted without replaying motion");
+        }
+        finally { Bot.PatrolRecoveryRequested -= Request; }
+
+
+        using var trainingRun = new CancellationTokenSource();
+        var gated = Kernel.Bot = new Bot { Running = true, TokenSource = trainingRun };
+        var bootstrap = (FunSro.Core.Plugins.IBotbase)Activator.CreateInstance(
+            assembly.GetType("FunSro.Training.Bootstrap", true));
+        typeof(Bot).GetProperty("Botbase").SetValue(gated, bootstrap);
+        var item = new InventoryItem();
+        Check(!gated.TrainingActionsAllowed && !item.UseTrainingItem(gated, trainingRun.Token, out var blockedUse)
+            && blockedUse == null && !player.UseReturnScroll(),
+            "A blocked Start admits neither training item nor Return scroll");
+        int admissions = 0;
+        FunSro.Core.Event.EventManager.SubscribeEvent("OnTrainingActionsReady", () => admissions++);
+        gated.SetTrainingActionsAllowed(true);
+        gated.SetTrainingActionsAllowed(false);
+        gated.SetTrainingActionsAllowed(true);
+        Check(gated.TrainingActionsAllowed && admissions == 1,
+            "Training actions reopen after settlement and startup checks run only once");
+        trainingRun.Cancel();
+        using var correction = new Packet(0x3028);
+        correction.WriteUShort(start.Region.Id);
+        correction.WriteFloat(start.XOffset);
+        correction.WriteFloat(start.ZOffset);
+        correction.WriteFloat(start.YOffset);
+        correction.WriteShort(0);
+        correction.WriteUInt(player.UniqueId);
+        correction.Lock();
+        using var stopPacket = new Packet(0xB023);
+        stopPacket.WriteUInt(player.UniqueId);
+        stopPacket.Lock();
+        var filter = typeof(Proxy).GetMethod("IsForActor", hidden);
+        bool TraceActor(Packet packet, uint actor) => (bool)filter.Invoke(null, new object[] { packet, actor });
+        Check(TraceActor(correction, player.UniqueId) && TraceActor(stopPacket, player.UniqueId)
+            && !TraceActor(correction, player.UniqueId + 1), "Trace matches 3028's trailing UID and B023's leading UID");
+
+        Console.WriteLine($"PATROL_LATE_STOP {count}/{count}; Offline; no packets sent");
+        return 0;
+    }
+
+    public static int PatrolReceipt()
+    {
+        var session = new object();
+        var goal = new Position(-8301.6f, -2539.5f);
+        var move = new WaypointPositions.MoveAttempt(1, 1000, session, new object(), "Patrol",
+            0, new Position(-8360, -2541.2f), goal, null, 0, null, 0x7021);
+        var matcher = typeof(WaypointPositions).GetMethod("ConfirmsCallback", BindingFlags.Static | BindingFlags.NonPublic);
+        Movement Decode(Position? destination)
+        {
+            var packet = new Packet(0xB021);
+            packet.WriteUInt(17u);
+            packet.WriteBool(destination.HasValue);
+            if (destination is Position position)
+            {
+                packet.WriteUShort(position.Region);
+                packet.WriteShort(position.XOffset);
+                packet.WriteShort(position.ZOffset);
+                packet.WriteShort(position.YOffset);
+            }
+            else
+            {
+                packet.WriteByte(0);
+                packet.WriteShort(0);
+            }
+            packet.WriteBool(false);
+            packet.Lock();
+            if (packet.ReadUInt() != 17u) throw new InvalidOperationException("Wrong fixture actor");
+            return Movement.MotionFromPacket(packet);
+        }
+        bool Match(long generation, Movement movement, WaypointPositions.Sample sample)
+            => (bool)matcher.Invoke(null, new object[] { move, generation, movement, sample });
+        var matching = Decode(goal);
+        Kernel.OfflineMode = true;
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        var player = new Player(0) { UniqueId = 17 };
+        WaypointPositions.RecordDestination(player, matching.Destination, session);
+        var receipt = WaypointPositions.ReadDestination(player, session);
+        var cases = new[]
+        {
+            (receipt?.Origin == "B021DestinationAccepted" && WaypointPositions.Read(player, session) == null,
+                "Ledger labels the destination without creating a server position fix"),
+            (Match(1, matching, receipt), "Decoded matching destination confirms receipt"),
+            (!Match(1, Decode(null), receipt), "Same actor angle update is not a patrol receipt"),
+            (!Match(1, Decode(new Position(-8305, -2539.5f)), receipt), "Same actor different destination is rejected"),
+            (!Match(2, matching, receipt), "Superseded generation is rejected"),
+            (!Match(1, matching, receipt with { Sequence = 0 }), "Old ledger receipt is rejected"),
+            (!Match(1, matching, receipt with { Session = new object() }), "Foreign session is rejected"),
+            (!Match(1, matching, null), "Matching packet alone cannot bypass the ledger"),
+            (!WaypointPositions.IsStoppedAfterMove(null, receipt, receipt, session, 1100, true, false),
+                "Matched receipt alone does not prove arrival")
+        };
+        foreach (var (passed, label) in cases)
+        {
+            if (!passed) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+        }
+        Console.WriteLine($"PATROL_RECEIPT {cases.Length}/{cases.Length}; no live input");
+        return 0;
+    }
+
     public static int Integration(string build)
     {
         var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));

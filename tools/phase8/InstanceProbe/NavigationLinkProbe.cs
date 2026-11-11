@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections;
@@ -56,6 +56,16 @@ internal static class NavigationLinkProbe
  {
   if (args.Length > 4 && args[4] == "obstacle-integration")
       return ContinuousObstacleProbe.Integration(args[2]);
+  if (args.Length > 4 && args[4] == "patrol-receipt")
+      return ContinuousObstacleProbe.PatrolReceipt();
+  if (args.Length > 4 && args[4] == "patrol-correction")
+      return ContinuousObstacleProbe.PatrolCorrection(args[2]);
+  if (args.Length > 4 && args[4] == "movement-admission")
+      return ContinuousObstacleProbe.MovementAdmission();
+  if (args.Length > 4 && args[4] == "patrol-reconnect")
+      return ContinuousObstacleProbe.PatrolReconnect();
+  if (args.Length > 4 && args[4] == "patrol-transport-lock")
+      return ContinuousObstacleProbe.PatrolTransportLock();
   if(args.Length>4&&args[4]=="minimap-freeze")
   {
    int freezeChecks=0;void FreezeCheck(bool ok,string label){if(!ok)throw new InvalidOperationException(label);freezeChecks++;Console.WriteLine("PASS "+label);}
@@ -79,6 +89,14 @@ internal static class NavigationLinkProbe
   ShopReferenceProbe.Run(args);Directory.CreateDirectory(args[3]);
   if (args.Length > 4 && args[4] == "local-obstacle")
       return LocalObstacleProbe.Run(args[2], args[3]);
+  if (args.Length > 4 && args[4] == "backtrack-alternate")
+      return LocalObstacleProbe.ObservedBacktrack(args[2], replay: true, failBoth: true);
+  if (args.Length > 4 && args[4] == "backtrack-execution")
+      return LocalObstacleProbe.ObservedBacktrack(args[2], replay: true);
+  if (args.Length > 4 && args[4] == "patrol-late-stop")
+      return ContinuousObstacleProbe.PatrolLateStop(args[2]);
+  if (args.Length > 4 && args[4] == "observed-backtrack")
+      return LocalObstacleProbe.ObservedBacktrack(args[2]);
   if (args.Length > 4 && args[4] == "return-correction")
       return LocalObstacleProbe.ReturnCorrection(args[2], args[3]);
   if (args.Length > 4 && args[4] == "return-radius-integration")

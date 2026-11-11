@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FunSro.Core;
+using FunSro.Core.Components;
 using FunSro.Core.Event;
 
 namespace FunSro.Inventory.Subscriber;
@@ -27,12 +28,13 @@ internal class UseItemAtTrainplaceSubscriber
 
     private static void UseConfiguredItems()
     {
-        if (!Game.Ready || Game.Player == null || Kernel.Bot?.Running != true) return;
+        var bot = Kernel.Bot;
+        if (!Game.Ready || Game.Player == null || bot?.TrainingActionsAllowed != true) return;
         var player = Game.Player; var server = Kernel.Proxy?.Server;
         if (!ReferenceEquals(_itemUseOwner, server))
         { _itemUseOwner = server; _nextItemUseTick = 0; }
         if (Environment.TickCount64 < _nextItemUseTick) return;
-        var cancellation = Kernel.Bot.TokenSource?.Token ?? default;
+        var cancellation = bot.TokenSource?.Token ?? default;
         //Retry blacklisted items after 5 minutes
         if (Environment.TickCount64 - _lastTick >= 300000)
         { _blacklistedItems.Clear(); _lastTick = Environment.TickCount64; }
@@ -64,9 +66,9 @@ internal class UseItemAtTrainplaceSubscriber
             if (invItem.ItemSkillInUse)
                 continue;
 
-            Log.Notify($"Use [{invItem.Record.GetRealName()}] at training place");
-
-            if (invItem.Use(cancellation))
+            var accepted = invItem.UseTrainingItem(bot, cancellation, out var attempt);
+            if (attempt != null) Log.Notify($"Use [{invItem.Record.GetRealName()}] at training place");
+            if (accepted)
             {
                 // An item ACK is not permission to cast the next scroll in the same tick.
                 // Respect the native skill reuse interval; do not guess a fixed sleep.
@@ -79,7 +81,7 @@ internal class UseItemAtTrainplaceSubscriber
             }
 
             // A competing/native unknown use is deferred, not falsely blacklisted or retried.
-            if (FunSro.Core.Components.ItemUseEvidence.HasPending(server)) return;
+            if (attempt == null || attempt.Outcome != ItemUseOutcome.Rejected) return;
 
             //e.g. overlapping with another buff
             _blacklistedItems.Add(invItem.Record.CodeName);

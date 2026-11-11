@@ -74,6 +74,8 @@ public class Bootstrap : IBotbase
             return;
         }
 
+        Kernel.Bot.SetTrainingActionsAllowed(!Bundles.Movement.HasUnsettledMovement);
+        if (!Kernel.Bot.Running) return;
         var area = Container.Bot.Area;
         var distanceToArea = area.Position.DistanceToPlayer();
         var inTown = FunSro.Core.Client.RegionInfoManager.IsTownRegion(movement.Source.Region);

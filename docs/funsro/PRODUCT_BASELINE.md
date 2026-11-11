@@ -1,6 +1,56 @@
 # FunSRO Bot product baseline
 
-## Official Daily RC — ReturnCorrection PatrolGuard — 2026-11-10
+## Official Daily RC — ContinuousTrainingRecovery — 2026-11-11
+
+The exact release package ran live with a byte-matched isolated TheOnly profile. The previous owned session and the test session were closed normally. Auto Hide read True and hid Silkroad PID 10108, HWND 0x1D0CEE. Turning it off in the isolated profile restored the actual window, and turning it back on hid the same window. Training and the same connection continued during both changes.
+
+TheOnly logged in and Auto Start ran at 11:40:04 Kuwait. Patrol 1 matched B021 and received B023; PatrolStopObservedLate retired it. A second Patrol was accepted, followed by combat target changes. No automatic Stop or resynchronization was observed in the 34-second Training window. Manual Stop succeeded at 11:40:38. A natural owned reconnect and live HWND recreation did not occur, so automatic recovery and reapplication to a recreated window remain Offline validated. The saved AutoReconnect, RestartOwnedClient, automated login and Auto Start are enabled, and login Return Scroll is disabled. The configured KeepReconnecting remains subject to the bounded Patrol recovery policy.
+
+Configured automation applied Hit Scroll and Dodging Scroll and issued an Energy of life 4th degree request. No Revival Stone, Reverse or Clock use was logged; inventory counts were not audited. No original settings were edited. Both packages verified 229/229 and the seven protected settings matched. Both shortcuts now use this package and the original TheOnly profile and User directory. No session was launched again after the test.
+
+Rollback: artifacts/ObservedBacktrack20261111/ContinuousTrainingRecoveryRollback. Evidence: artifacts/ObservedBacktrack20261111/continuous-cutover-live-evidence.log.
+
+## Previous Daily RC — PatrolStopEvidence — 2026-11-11
+
+Live acceptance used the already running isolated TheOnly session (bot PID 16152, owned client PID 2356). Training was resumed at 09:04:02 Kuwait. The natural qualifying case occurred at 09:08:11, about four minutes later, with no induced obstacle or restart. Patrol generation 19 wrote one 15/15-byte request to (-8400.3, -2548.2), Region 20059, and matched B021. The latest server sample remained the departure B021Source #725. At 09:08:23 PatrolStopEvidenceTimeout stopped Training automatically. No further Patrol write followed. A later Start at 10:14:19 kept generation 19 fenced and stopped again at 10:14:24 without a movement write. That later Start was observed in the existing log, not initiated for this acceptance step. No server-arrival claim.
+
+The approved package uses the exact tested Core and Training binaries. Release audit and 229/229 hashes passed. The previous Daily package remains at its original path, with a saved pointer and shortcuts for rollback. The current test session was left Connected–Ready. Future launches through both desktop shortcuts use the new Daily with the original external User directory and TheOnly profile. Seven protected settings matched their saved hashes.
+
+Rollback: artifacts/ObservedBacktrack20261111/PatrolStopEvidenceRollback. Live evidence: artifacts/ObservedBacktrack20261111/missing-stop-live-acceptance.log.
+
+## Previous Daily RC — BacktrackingRecovery — 2026-11-11
+
+**FunSRO Bot v0.1.0-beta.3 — BacktrackingRecovery Daily RC** uses the independent dist/FunSRO-Bot-v0.1.0-beta.3-BacktrackingRecovery-20261111 folder. Both desktop shortcuts retain Profile TheOnly and the original external User directory.
+
+Both final Offline acceptance cases passed on Arabia Coast with the production movement executor and a loopback-only fixture. After successful recovery, the next production Training tick retained a reachable target and admitted a new basic attack with no pre-existing action or item pending. In the failure case, two rear legs were confirmed, the first side stopped off goal, the opposite side was dispatched once, and its settled miss deferred the blocked optional target. The production selector found a reachable replacement without stopping Training. No live collision, backtracking, or attack after a detour was exercised during this release.
+
+The alternate-side fix uses the latest confirmed stop after the verified rear steps, keeps the side orientation anchored to the original blockage, and excludes the failed endpoint from the new corridor. It does not retry an unresolved leg. Release x86, package dependency and source audit, and 229/229 package SHA-256 checks passed. The existing PatrolCorrection release remains available for rollback with its prior pointer and shortcuts saved.
+
+Rollback: close the bot and client, then restore the saved desktop shortcuts, pointer and documents from artifacts/ObservedBacktrack20261111/DailyRollback. The previous Daily binaries are still at their original path.
+
+## Previous Daily RC — PatrolCorrection — 2026-11-10
+
+**FunSRO Bot v0.1.0-beta.3 — PatrolCorrection Daily RC** uses the canonical `dist/FunSRO-Bot-v0.1.0-beta.3-Daily-ReturnCorrection-20261110` path. The shortcuts load Profile TheOnly and the original external User directory. See the [Daily pointer](CURRENT_DAILY_RC.json).
+
+- A matching B021 can provide a new start for the already accepted Patrol segment after native clearance. The existing isolated live session logged eight rebases. Restart still requires a fresh stopped server position before retiring the interrupted Patrol. Its evidence remains Offline within the 13/13 focused checks.
+- Both packages verified 229/229 files. The seven settings and both shortcuts matched their saved hashes. For rollback, close the bot and client, move the current Daily aside and restore `artifacts/PatrolCorrection20261110/DailyRollback/PreviousDaily` to the canonical path. Restore the saved pointer and docs from that rollback directory.
+
+## Previous Daily RC — ObstacleRecovery B021 — 2026-11-10
+
+**FunSRO Bot v0.1.0-beta.3 — ObstacleRecovery B021 Daily RC** uses `dist/FunSRO-Bot-v0.1.0-beta.3-Daily-ReturnCorrection-20261110` with Profile TheOnly and the original external User directory. The [Daily pointer](CURRENT_DAILY_RC.json) identifies the installed build and rollback.
+
+- The destination ledger records the B021 receipt origin. The Training movement callback and ledger require matching destination and session evidence. The previous isolated run confirmed first Patrol acceptance and continued Training through seven target changes. Offline verification covered 9 receipt checks and 4 integration guards. Physical obstacle bypass and confirmed arrival remain outside the live evidence.
+- The deployed DLLs match the live-tested binaries. Both packages passed 229/229 manifest checks and all seven settings and both shortcuts matched their saved hashes at cutover. To roll back, close the bot and client, move the current installation aside, and restore `artifacts/PatrolReceipt20261110/DailyRollback/PreviousDaily` to the canonical path. Restore the saved pointer and docs from that same rollback directory. The shortcuts already target the canonical path.
+
+## Previous Daily RC — ObstacleRecovery — 2026-11-10
+
+**FunSRO Bot v0.1.0-beta.3 — ObstacleRecovery Daily RC** uses `dist/FunSRO-Bot-v0.1.0-beta.3-Daily-ReturnCorrection-20261110`. The [Daily pointer](CURRENT_DAILY_RC.json) records the active build and rollback. Use the adopted package's `CorrespondingSource.zip` as its source baseline.
+
+- Settled optional obstacle failures can defer a target, patrol point or centre walk so Training can continue. Recovery uses the existing NavMesh, native clearance and server position evidence. B021 is acceptance only. Mandatory Return, unresolved motion and manual Stop retain their safeguards. TheOnly keeps the saved 100 m radius.
+- The integrated package passed 4/4 focused Offline checks and release audit. Prior 14/14 obstacle results remain applicable within their original scope. Physical obstacle bypass and Training resumption on this build are not yet Live Confirmed. No new session was started.
+- Both packages passed 229/229 SHA-256 checks. Seven protected settings and both shortcuts were unchanged. For rollback, close the bot and client, move the current installation aside and restore `artifacts/ContinuousObstacleRecovery/DailyRollback/PreviousDaily` at the canonical path. Restore the saved pointer and docs from the same rollback folder. The shortcuts already target the canonical path with Profile TheOnly.
+
+## Previous Daily RC — ReturnCorrection PatrolGuard — 2026-11-10
 
 **FunSRO Bot v0.1.0-beta.3 — ReturnCorrection PatrolGuard Daily RC** uses the original ReturnCorrection installation path. The [Daily pointer](CURRENT_DAILY_RC.json) records the active build and rollback.
 

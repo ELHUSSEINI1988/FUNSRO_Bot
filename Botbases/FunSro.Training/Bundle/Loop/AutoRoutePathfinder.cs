@@ -228,29 +228,8 @@ internal static class AutoRoutePathfinder
                 failure ??= error;
                 return false;
             }
-            var previous = origin;
-            double length = start.DistanceTo(origin);
-            foreach (var endpoint in route)
-            {
-                var span = previous.DistanceTo(endpoint);
-                if (span < .1) continue;
-                var from = previous;
-                int count = (int)Math.Ceiling(span / 6);
-                for (int i = 1; i <= count; i++)
-                {
-                    float fraction = (float)i / count;
-                    var point = new Position(from.X + (endpoint.X - from.X) * fraction,
-                        from.Y + (endpoint.Y - from.Y) * fraction)
-                    { ZOffset = from.ZOffset + (endpoint.ZOffset - from.ZOffset) * fraction };
-                    if (!TryResolveEndpoint(point, "Detour", out point, out _) || prefix.Count >= 10
-                        || (length += previous.DistanceTo(point)) > maxDistance
-                        || previous.DistanceTo(point) < 1.25 || !Clear(previous, point))
-                        return false;
-                    prefix.Add(point);
-                    previous = point;
-                }
-            }
-            return previous.DistanceTo(goal) <= .75 && prefix.Count >= 2;
+            return AppendObstacleLegs(start, origin, goal, route, prefix, Clear, maxDistance, out _)
+                && prefix.Count >= 2;
         }
 
         var direct = new List<Position>();
@@ -261,16 +240,6 @@ internal static class AutoRoutePathfinder
             return true;
         }
 
-        if (TryBuildObstacleRetreat(start, goal, cancellation, out var retreat))
-        {
-            var around = new List<Position> { retreat };
-            if (Build(retreat, around))
-            {
-                steps = around;
-                plan = "ConfirmedRetreatThenNativeLocalAStar";
-                return true;
-            }
-        }
         plan += ": " + (failure ?? "StepOrDistanceBudget");
         return false;
     }
@@ -286,6 +255,119 @@ internal static class AutoRoutePathfinder
             start.Y - (goal.Y - start.Y) * (float)(4 / distance)) { ZOffset = start.ZOffset };
         return TryResolveEndpoint(candidate, "Retreat", out retreat, out _)
             && CheckObservedEnvelope(start, retreat, .75f, cancellation, out _);
+    }
+
+    internal static List<Position> SelectObservedRetreat(Position start, Position goal, IReadOnlyList<Position> history,
+        Func<Position, Position, bool> clear)
+    {
+        var steps = new List<Position>(3);
+        var previous = start;
+        var forward = new Vector2(goal.X - start.X, goal.Y - start.Y);
+        foreach (var point in history)
+        {
+            var distance = previous.DistanceTo(point);
+            if (distance < 1.25) continue;
+            var delta = new Vector2(point.X - previous.X, point.Y - previous.Y);
+            if (point.Region.Id != start.Region.Id || distance > 6 || start.DistanceTo(point) > 14
+                || Vector2.Dot(delta, forward) >= 0 || !clear(previous, point))
+                break;
+            steps.Add(point);
+            previous = point;
+            if (steps.Count == 3) break;
+        }
+        return steps;
+    }
+
+    internal static bool TryBuildObservedObstacleDetour(Position start, Position goal, IReadOnlyList<Position> history,
+        CancellationToken cancellation, out List<Position> steps, out string plan, string exclude = null,
+        Position? blockageStart = null, Position? failedLeg = null)
+    {
+        steps = null;
+        plan = "NoSafeObservedBacktrack";
+        var distance = start.DistanceTo(goal);
+        if (start.Region.IsDungeon || start.Region.Id != goal.Region.Id || !double.IsFinite(distance)
+            || distance < 5 || distance > 30 || cancellation.IsCancellationRequested)
+            return false;
+
+        // Keep both candidate routes clear of the approach that just failed.
+        var blocked = blockageStart ?? start;
+        var blockedOrigin = new Vector2(blocked.X, blocked.Y);
+        var forward = Vector2.Normalize(new Vector2(goal.X, goal.Y) - blockedOrigin);
+        var lateral = new Vector2(-forward.Y, forward.X);
+        var failedApproach = blockedOrigin + forward * 2.5f;
+        bool Clear(Position a, Position b)
+        {
+            var from = new Vector2(a.X, a.Y);
+            var delta = new Vector2(b.X, b.Y) - from;
+            float lengthSquared = delta.LengthSquared();
+            float t = lengthSquared == 0 ? 0 : Math.Clamp(Vector2.Dot(failedApproach - from, delta) / lengthSquared, 0, 1);
+            if (failedLeg is Position failed)
+            {
+                var failedOffset = new Vector2(failed.X, failed.Y) - from;
+                float along = lengthSquared == 0 ? 0 : Math.Clamp(Vector2.Dot(failedOffset, delta) / lengthSquared, 0, 1);
+                if (Vector2.Distance(failedOffset, delta * along) < 1f) return false;
+            }
+            return Vector2.Distance(failedApproach, from + delta * t) >= 1.75f
+                && CheckObservedEnvelope(a, b, .75f, cancellation, out _);
+        }
+
+        var retreat = failedLeg.HasValue ? new List<Position>() : SelectObservedRetreat(start, goal, history, Clear);
+        if (!failedLeg.HasValue && retreat.Count < 2) return false;
+        var rear = retreat.Count == 0 ? start : retreat[^1];
+        double bestLength = 48;
+        foreach (int side in new[] { -1, 1 })
+        {
+            var sidePlan = side < 0 ? "ObservedBacktrackRight" : "ObservedBacktrackLeft";
+            if (sidePlan == exclude) continue;
+            var offset = blockedOrigin + lateral * (4 * side);
+            var pivot = new Position(offset.X, offset.Y) { ZOffset = start.ZOffset };
+            if (!TryResolveEndpoint(pivot, "ObstacleSide", out pivot, out _)
+                || !TryBuildLocalCore(rear, pivot, out var approach, out _, false, 2f, Clear, cancellation)
+                || !TryBuildLocalCore(pivot, goal, out var finish, out _, false, 2f, Clear, cancellation))
+                continue;
+
+            var route = new List<Position>(retreat);
+            if (!AppendObstacleLegs(start, rear, goal, approach.Concat(finish), route, Clear, bestLength, out var length))
+                continue;
+            bestLength = length;
+            steps = route;
+            plan = sidePlan;
+        }
+        return steps != null;
+    }
+
+    private static bool AppendObstacleLegs(Position start, Position origin, Position goal, IEnumerable<Position> route,
+        List<Position> steps, Func<Position, Position, bool> clear, double budget, out double length)
+    {
+        var previous = start;
+        length = 0;
+        foreach (var point in steps)
+        {
+            length += previous.DistanceTo(point);
+            previous = point;
+        }
+        previous = origin;
+        foreach (var endpoint in route)
+        {
+            var span = previous.DistanceTo(endpoint);
+            if (span < .1) continue;
+            var from = previous;
+            int count = (int)Math.Ceiling(span / 6);
+            for (int i = 1; i <= count; i++)
+            {
+                float fraction = (float)i / count;
+                var point = new Position(from.X + (endpoint.X - from.X) * fraction,
+                    from.Y + (endpoint.Y - from.Y) * fraction)
+                { ZOffset = from.ZOffset + (endpoint.ZOffset - from.ZOffset) * fraction };
+                if (steps.Count >= 10 || !TryResolveEndpoint(point, "ObstacleLeg", out point, out _)
+                    || previous.DistanceTo(point) < 1.25 || (length += previous.DistanceTo(point)) > budget
+                    || !clear(previous, point))
+                    return false;
+                steps.Add(point);
+                previous = point;
+            }
+        }
+        return previous.DistanceTo(goal) <= .75;
     }
 
     private static bool TryBuildLocalCore(Position source, Position destination, out List<Position> route,

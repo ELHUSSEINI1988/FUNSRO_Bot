@@ -432,11 +432,22 @@ public class SecurityProtocol
 
     public IEnumerable<byte[]> TransferOutgoing()
     {
-        lock (_lock)
+        foreach (var frame in TransferOutgoingFrames())
+            yield return frame.Buffer;
+    }
+
+    internal IEnumerable<(byte[] Buffer, long PatrolGeneration)> TransferOutgoingFrames()
+    {
+        while (true)
         {
-            if (HasPacketToSend())
-                while (HasPacketToSend())
-                    yield return GetBufferToSend();
+            (byte[] Buffer, long PatrolGeneration) frame;
+            lock (_lock)
+            {
+                if (!HasPacketToSend()) yield break;
+                var generation = m_outgoing_packets[0].PatrolTraceGeneration;
+                frame = (GetBufferToSend(), generation);
+            }
+            yield return frame;
         }
     }
 

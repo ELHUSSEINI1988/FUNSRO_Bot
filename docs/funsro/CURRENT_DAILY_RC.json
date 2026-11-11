@@ -1,14 +1,14 @@
 {
-  "releaseName": "FunSRO Bot v0.1.0-beta.3 - ReturnCorrection PatrolGuard Daily RC",
+  "releaseName": "FunSRO Bot v0.1.0-beta.3 - ContinuousTrainingRecovery Daily RC",
   "productVersion": "v0.1.0-beta.3",
   "buildVersion": "2.11.1.2",
   "profile": "TheOnly",
   "character": "TheOnly",
   "userDirectory": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_FunSro_Fork\\dist\\FunSRO-Bot-v0.1.0-beta.3-BlockedTileGuard-RC-20261102\\User",
-  "directory": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_FunSro_Fork\\dist\\FunSRO-Bot-v0.1.0-beta.3-Daily-ReturnCorrection-20261110",
-  "previousDaily": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_FunSro_Fork\\artifacts\\NormalMovementValidation\\DailyRollback\\PreviousDaily",
-  "rollback": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_FunSro_Fork\\artifacts\\NormalMovementValidation\\DailyRollback",
-  "scope": "ReturnCorrection retained; patrol collision guard verified Offline; natural Training log reviewed without new live input",
+  "directory": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_FunSro_Fork\\dist\\FunSRO-Bot-v0.1.0-beta.3-ContinuousTrainingRecovery-20261111",
+  "previousDaily": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_FunSro_Fork\\dist\\FunSRO-Bot-v0.1.0-beta.3-Daily-PatrolStopEvidence-20261111",
+  "rollback": "E:\\SRO\\ISRO_R_PROJECT\\06_Tools\\FunSRO_FunSro_Fork\\artifacts\\ObservedBacktrack20261111\\ContinuousTrainingRecoveryRollback",
+  "scope": "Live: owned client hide/restore, login, Auto Start, Patrol and combat continuation, manual Stop. Automatic resynchronization/reconnect and HWND recreation remain Offline validated.",
   "status": "CURRENT DAILY RC",
-  "adoptedAt": "2026-11-10T12:47:13.5775373+03:00"
+  "adoptedAt": "2026-11-11T11:42:04.1904047+03:00"
 }

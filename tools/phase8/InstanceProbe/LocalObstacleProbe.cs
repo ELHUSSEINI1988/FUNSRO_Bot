@@ -15,6 +15,278 @@ namespace InstanceProbe;
 
 internal static class LocalObstacleProbe
 {
+    public static int ObservedBacktrack(string build, bool replay = false, bool failBoth = false)
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var assembly = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var planner = assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder", true);
+        var select = planner.GetMethod("SelectObservedRetreat", flags);
+        var buildRoute = planner.GetMethod("TryBuildObservedObstacleDetour", flags);
+        var resolve = planner.GetMethod("TryResolveEndpoint", flags);
+        var recovery = assembly.GetType("FunSro.Training.Bundle.Movement.LocalObstacleRecovery", true);
+        var suspects = recovery.GetMethod("SuspectsUnmappedObstacle", flags);
+        var session = new object();
+        var start = new Position(-8342, -2585);
+        var goal = new Position(-8330, -2585);
+        var move = new WaypointPositions.MoveAttempt(1, 1000, session, new object(), "Patrol", 0, start, goal,
+            null, 1, true, 0x7021);
+        var source = new WaypointPositions.Sample(2, 1100, start, session) { Origin = "B021Source" };
+        var accepted = new WaypointPositions.Sample(3, 1100, goal, session)
+            { Origin = "B021DestinationAccepted", CommandSource = source };
+        var stop = new WaypointPositions.Sample(4, 1200, new Position(start.X + 1, start.Y), session)
+            { Origin = "B023StopPosition" };
+        bool Suspect(WaypointPositions.Sample ack, WaypointPositions.Sample fix, bool moving = false)
+            => (bool)suspects.Invoke(null, new object[] { move, ack, fix, session, 1250L, moving });
+        var rear = new[] { new Position(-8345, -2585), new Position(-8349, -2585) };
+        List<Position> Retreat(Func<Position, Position, bool> clear)
+            => (List<Position>)select.Invoke(null, new object[] { start, goal, rear, clear });
+        int count = 0;
+        void Check(bool success, string label)
+        {
+            if (!success) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+            count++;
+        }
+        Check(Suspect(accepted, stop), "A settled low-progress Patrol can suspect an unmapped obstacle");
+        Check(!Suspect(null, stop) && !Suspect(accepted, null) && !Suspect(accepted, stop, true),
+            "Unknown movement cannot authorize backtracking");
+        Check(!Suspect(accepted, stop with { Position = new Position(start.X + 6, start.Y) })
+            && !Suspect(accepted, stop with { Session = new object() }), "A correction or another session cannot masquerade as low progress");
+        Check(Retreat((_, _) => true).Count == 2 && Retreat((_, _) => false).Count == 0,
+            "Use two short historical steps only where the rear corridor is clear");
+
+        Position? Resolve(float x, float y)
+        {
+            object[] args = { new Position(x, y), "BacktrackFixture", null, null };
+            return (bool)resolve.Invoke(null, args) ? (Position)args[2] : null;
+        }
+        bool Plan(Position from, Position to, Position[] history, string excluded, CancellationToken token)
+        {
+            object[] args = { from, to, history, token, null, null, excluded, null, null };
+            if (!(bool)buildRoute.Invoke(null, args)) return false;
+            var path = (List<Position>)args[4];
+            if (path.Count < 3 || path.Count > 10 || path[0].DistanceTo(history[0]) > .1
+                || path[1].DistanceTo(history[1]) > .1 || path[^1].DistanceTo(to) > .75
+                || (string)args[5] == excluded) throw new InvalidOperationException("Invalid route or repeated side");
+            foreach (var step in path)
+            {
+                if (from.DistanceTo(step) > 6.05 || from.HasCollisionBetween(step, NavMeshRaycastType.Move))
+                    throw new InvalidOperationException("Backtrack planner exposed a blocked or oversized leg");
+                from = step;
+            }
+            return true;
+        }
+        Kernel.EnableCollisionDetection = true;
+        bool left = false, right = false;
+        foreach (var (x, y) in new[] { (-8342, -2585), (-8358, -2575), (-8325, -2570), (-8310, -2516), (-8362, -2597) })
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            if (left && right) break;
+            if (Resolve(x, y) is not Position a || Resolve(x + 12 * dx, y + 12 * dy) is not Position b
+                || Resolve(x - 3 * dx, y - 3 * dy) is not Position rear1
+                || Resolve(x - 6 * dx, y - 6 * dy) is not Position rear2) continue;
+            var history = new[] { rear1, rear2 };
+            left |= Plan(a, b, history, "ObservedBacktrackRight", CancellationToken.None);
+            right |= Plan(a, b, history, "ObservedBacktrackLeft", CancellationToken.None);
+            if (replay && left && right && Plan(a, b, history, null, CancellationToken.None))
+                return ReplayBacktrack(assembly, a, b, history, failBoth);
+        }
+        if (replay) throw new InvalidOperationException("No Arabia Coast replay fixture");
+        Check(left && right, "Arabia Coast A* independently validates both lateral alternatives");
+        Check(!Plan(start, goal, Array.Empty<Position>(), null, CancellationToken.None),
+            "Insufficient history denies both speculative sides");
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        Check(!Plan(start, goal, rear, null, cancelled.Token), "Stop prevents publication of a backtrack route");
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        var actor = new Player(0);
+        var record = typeof(WaypointPositions).GetMethod("RecordDestination", flags, null,
+            new[] { typeof(Player), typeof(Position), typeof(object), typeof(Position?) }, null);
+        var reached = new Position(start.X + 3, start.Y);
+        record.Invoke(null, new object[] { actor, reached, session, start });
+        WaypointPositions.Record(actor, stop.Position, session, "B023StopPosition");
+        var now = Environment.TickCount64;
+        Check(WaypointPositions.ReadTraversed(actor, session, start.Region.Id, now).Count == 0,
+            "An off-goal stop cannot create historical traversal evidence");
+        WaypointPositions.Record(actor, reached, session, "B023StopPosition");
+        var trail = WaypointPositions.ReadTraversed(actor, session, start.Region.Id, now + 10);
+        Check(trail.Count == 2 && trail[0].DistanceTo(reached) < .01 && trail[1].DistanceTo(start) < .01
+            && WaypointPositions.ReadTraversed(actor, new object(), start.Region.Id, now + 10).Count == 0
+            && WaypointPositions.ReadTraversed(actor, session, start.Region.Id, now + 61000).Count == 0,
+            "Only recent packet-derived traversal endpoints for the current session are exposed");
+        Console.WriteLine($"OBSERVED_BACKTRACK {count}/{count}; no live input");
+        return 0;
+    }
+
+    private static int ReplayBacktrack(Assembly training, Position start, Position goal, Position[] rear, bool failBoth)
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream,
+            System.Net.Sockets.ProtocolType.Tcp);
+        socket.Connect(listener.LocalEndpoint);
+        using var peer = listener.AcceptSocket();
+        var server = new Server();
+        typeof(NetBase).GetField("_socket", BindingFlags.Instance | hidden).SetValue(server, socket);
+        typeof(NetBase).GetField("_protocol", BindingFlags.Instance | hidden).SetValue(server,
+            new FunSro.Core.Network.Protocol.SecurityProtocol());
+        Kernel.OfflineMode = false;
+        var proxy = Kernel.Proxy = new Proxy();
+        typeof(Proxy).GetProperty("Server").SetValue(proxy, server);
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        var actor = new Player(0) { UniqueId = 17 };
+        actor.State.LifeState = LifeState.Alive;
+        using var bag = new Packet(0);
+        bag.WriteByte(48);
+        bag.WriteByte(0);
+        bag.Lock();
+        actor.Inventory = new CharacterInventory(bag);
+        typeof(Game).GetProperty("Party").SetValue(null, new FunSro.Core.Objects.Party.Party());
+        actor.State.RunSpeed = 50;
+        actor.SetSource(start);
+        typeof(Game).GetProperty("Player").SetValue(null, actor);
+        typeof(Game).GetProperty("Ready").SetValue(null, true);
+        using var run = new CancellationTokenSource();
+        Kernel.Bot = new Bot { Running = true, TokenSource = run };
+        var ledger = typeof(WaypointPositions);
+        var record = ledger.GetMethod("RecordDestination", BindingFlags.Static | hidden, null,
+            new[] { typeof(Player), typeof(Position), typeof(object), typeof(Position?) }, null);
+        void Destination(Position at, Position to) => record.Invoke(null, new object[] { actor, to, proxy, at });
+        void Stop(Position at)
+        {
+            WaypointPositions.Record(actor, at, proxy, "B023StopPosition");
+            actor.StopMoving(at);
+        }
+        Destination(rear[1], rear[0]);
+        Stop(rear[0]);
+        Destination(rear[0], start);
+        Stop(start);
+        var trail = WaypointPositions.ReadTraversed(actor, proxy, start.Region.Id, Environment.TickCount64);
+        if (rear.Any(point => !trail.Any(sample => sample.DistanceTo(point) < .1)))
+            throw new InvalidOperationException("Rear trail was not recorded");
+        var moveGeneration = (long)ledger.GetMethod("BeginMove", BindingFlags.Static | hidden).Invoke(null,
+            new object[] { actor, proxy, server, goal, "Patrol", (ushort)0x7021 });
+        Destination(start, goal);
+        Stop(start);
+        var type = training.GetType("FunSro.Training.Bundle.Movement.LocalObstacleRecovery", true);
+        var execute = type.GetMethods(BindingFlags.Instance | hidden).Single(m => m.Name == "TryWalk" && m.GetParameters().Length == 4);
+        var recovery = Activator.CreateInstance(type, nonPublic: true);
+        var callback = typeof(PacketManager).GetMethod("CallCallback", BindingFlags.Static | hidden);
+        var original = WaypointPositions.ReadMove(actor, proxy, server);
+        object[] args = { goal, run.Token, false, original };
+        var botbase = Activator.CreateInstance(training.GetType("FunSro.Training.Bot.Botbase", true));
+        botbase.GetType().GetProperty("Area").SetValue(botbase, new Area("ArabiaFixture", start, 100));
+        training.GetType("FunSro.Training.Container", true).GetProperty("Bot").SetValue(null, botbase);
+        var bundles = training.GetType("FunSro.Training.Bundle.Bundles", true);
+        typeof(SkillManager).GetMethod("Initialize", BindingFlags.Static | hidden).Invoke(null, null);
+        bundles.GetMethod("Reload").Invoke(null, null);
+        var movement = bundles.GetProperty("Movement").GetValue(null);
+        var targets = bundles.GetProperty("Target").GetValue(null);
+        var attack = bundles.GetProperty("Attack").GetValue(null);
+        var entities = (List<FunSro.Core.Objects.Spawn.SpawnedEntity>)typeof(SpawnManager)
+            .GetField("_entities", BindingFlags.Static | hidden).GetValue(null);
+        var recordChar = new FunSro.Core.Client.ReferenceObjects.RefObjChar { ID = 1, CodeName = "MOB_CH_FIXTURE" };
+        Game.ReferenceManager.CharacterData[1] = recordChar;
+        FunSro.Core.Objects.Spawn.SpawnedMonster Mob(uint id, Position at)
+        {
+            var monster = new FunSro.Core.Objects.Spawn.SpawnedMonster(1) { UniqueId = id };
+            monster.SetSource(at);
+            monster.State.LifeState = LifeState.Alive;
+            entities.Add(monster);
+            return monster;
+        }
+        Position Nearby(Position at)
+        {
+            foreach (var (dx, dy) in new[] { (2, 0), (-2, 0), (0, 2), (0, -2) })
+            {
+                var spot = new Position(at.X + dx, at.Y + dy) { ZOffset = at.ZOffset };
+                if (!at.HasCollisionBetween(spot, NavMeshRaycastType.Move)) return spot;
+            }
+            throw new InvalidOperationException("No reachable nearby fixture target");
+        }
+        var target = Mob(31, failBoth ? goal : Nearby(goal));
+        var alternative = failBoth ? Mob(32, Nearby(rear[1])) : target;
+        Game.SelectedEntity = target;
+        var handle = movement.GetType().GetMethod("HandleTargetObstacle", BindingFlags.Instance | hidden);
+        var task = System.Threading.Tasks.Task.Run(() => failBoth
+            ? handle.Invoke(movement, new object[] { target })
+            : execute.Invoke(recovery, args));
+        Position? failedSide = null;
+        var last = start;
+        double distance = 0;
+        int legs = 0;
+        try
+        {
+            while (!task.IsCompleted && legs < 10)
+            {
+                WaypointPositions.MoveAttempt leg = null;
+                if (!SpinWait.SpinUntil(() => task.IsCompleted ||
+                    (leg = WaypointPositions.ReadMove(actor, proxy, server))?.Generation > moveGeneration, 3000))
+                    throw new InvalidOperationException("Next recovery request did not arrive");
+                if (task.IsCompleted) break;
+                if (leg.Kind != "ObstacleDetour" || leg.Goal.DistanceTo(last) > 6.05
+                    || legs < rear.Length && leg.Goal.DistanceTo(rear[legs]) > .1)
+                    throw new InvalidOperationException("Unexpected recovery step");
+                var to = leg.Goal;
+                Destination(last, to);
+                using var reply = new Packet(0xB021);
+                reply.WriteUInt(actor.UniqueId);
+                reply.WriteBool(true);
+                reply.WriteUShort(to.Region.Id);
+                reply.WriteShort(to.XOffset);
+                reply.WriteShort(to.ZOffset);
+                reply.WriteShort(to.YOffset);
+                reply.WriteBool(false);
+                reply.Lock();
+                callback.Invoke(null, new object[] { reply });
+                if (!SpinWait.SpinUntil(() => WaypointPositions.ReadMove(actor, proxy, server)?.MoveCallback == true, 800))
+                    throw new InvalidOperationException("Real movement callback did not match the fixture reply");
+                if (SpinWait.SpinUntil(() => task.IsCompleted ||
+                    WaypointPositions.ReadMove(actor, proxy, server)?.Generation != leg.Generation, 80))
+                    throw new InvalidOperationException("Advanced on acceptance without a fresh stop");
+                if (failBoth && legs >= 2)
+                {
+                    if (failedSide is Position first && (to.Y - start.Y) * (first.Y - start.Y) >= 0)
+                        throw new InvalidOperationException("Alternate side was not opposite");
+                    failedSide ??= to;
+                    Stop(last);
+                    moveGeneration = leg.Generation;
+                    legs++;
+                    continue;
+                }
+                Stop(to);
+                distance += last.DistanceTo(to);
+                Console.WriteLine(FormattableString.Invariant($"SIMULATED_SERVER_LEG {leg.Generation}: {last.X:0.00},{last.Y:0.00} -> {to.X:0.00},{to.Y:0.00}"));
+                last = to;
+                moveGeneration = leg.Generation;
+                legs++;
+            }
+            if (!task.Wait(2000) || task.Result is not true || !Kernel.Bot.Running)
+                throw new InvalidOperationException("Training recovery did not complete");
+            if (failBoth)
+            {
+                var selected = targets.GetType().GetMethod("GetNearestEnemy", BindingFlags.Instance | hidden);
+                if (legs != 4 || Game.SelectedEntity != null ||
+                    !ReferenceEquals(selected.Invoke(targets, new object[] { false }), alternative))
+                    throw new InvalidOperationException($"Expected exactly two failed sides and a reachable replacement; legs={legs}");
+                Console.WriteLine("BACKTRACK_ALTERNATE PASS; opposite side sent once; both misses settled; blocked target deferred; reachable replacement selected by production selector");
+                return 0;
+            }
+            if ((bool)args[2] || legs <= 2 || last.DistanceTo(goal) > .75 || actor.InAction
+                || PacketManager.HasPendingAction(server) || ItemUseEvidence.HasPending(server))
+                throw new InvalidOperationException("Recovery left movement or action state busy");
+            attack.GetType().GetField("_lastTick", BindingFlags.Instance | hidden).SetValue(attack, Kernel.TickCount - 1000);
+            FunSro.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, level) => Console.WriteLine($"TRAINING {level}: {message}")));
+            var bootstrap = Activator.CreateInstance(training.GetType("FunSro.Training.Bootstrap", true));
+            bootstrap.GetType().GetMethod("Tick").Invoke(bootstrap, null);
+            if (!Kernel.Bot.Running || !ReferenceEquals(Game.SelectedEntity, target) || !PacketManager.HasPendingAction(server))
+                throw new InvalidOperationException($"Next Training tick did not admit a new attack: running={Kernel.Bot.Running}, selected={Game.SelectedEntity?.UniqueId}, canAttack={actor.CanAttack}");
+            Console.WriteLine("BACKTRACK_NEXT_TICK PASS; production Training tick retained its target and admitted a new attack after recovery");
+            return 0;
+        }
+        finally { run.Cancel(); }
+    }
     public static int NormalPatrolGuard(string build)
     {
         Kernel.EnableCollisionDetection = true; // Probe's isolated configuration only.

@@ -684,6 +684,10 @@ public class Player : SpawnedBionic
         => MoveTo(destination, sleep, cancellation, ScriptManager.Running ? "Script" : "Direct");
 
     public bool MoveTo(Position destination, bool sleep, System.Threading.CancellationToken cancellation, string movementKind)
+        => MoveTo(destination, sleep, cancellation, movementKind, requireMatchedDestination: false);
+
+    public bool MoveTo(Position destination, bool sleep, System.Threading.CancellationToken cancellation, string movementKind,
+        bool requireMatchedDestination)
     {
         if (cancellation.IsCancellationRequested || !Game.Ready || !ReferenceEquals(this, Game.Player)
             || !float.IsFinite(destination.XOffset) || !float.IsFinite(destination.YOffset) || !float.IsFinite(destination.ZOffset)) return false;
@@ -719,24 +723,73 @@ public class Player : SpawnedBionic
             packet.WriteInt(destination.YOffset);
         }
 
+        var proxy = Kernel.Proxy;
+        var connection = proxy?.Server;
+        long generation = 0;
+        var mismatchLogged = false;
         var awaitCallback = new AwaitCallback(
             response =>
             {
                 var uniqueId = response.ReadUInt();
-                return ReferenceEquals(this, Game.Player) && uniqueId == UniqueId
-                    ? AwaitCallbackResult.Success
-                    : AwaitCallbackResult.ConditionFailed;
+                if (!ReferenceEquals(this, Game.Player) || uniqueId != UniqueId)
+                    return AwaitCallbackResult.ConditionFailed;
+                if (!requireMatchedDestination) return AwaitCallbackResult.Success;
+                if (cancellation.IsCancellationRequested || !ReferenceEquals(proxy, Kernel.Proxy)
+                    || !ReferenceEquals(connection, proxy?.Server))
+                    return AwaitCallbackResult.ConditionFailed;
+
+                var movement = Movement.MotionFromPacket(response);
+                var move = WaypointPositions.ReadMove(this, proxy, connection);
+                if (WaypointPositions.ConfirmsCallback(move, generation, movement,
+                    WaypointPositions.ReadDestination(this, proxy)))
+                {
+                    if (generation == 1)
+                        Log.Notify($"[Movement] B021 matched {movementKind} generation={generation}; destination={movement.Destination.Region.Id}/{movement.Destination}; acceptance only.");
+                    return AwaitCallbackResult.Success;
+                }
+
+                if (!mismatchLogged)
+                {
+                    mismatchLogged = true;
+                    var reported = movement.HasDestination
+                        ? $"{movement.Destination.Region.Id}/{movement.Destination}"
+                        : "none (angle update)";
+                    Log.Notify($"[Movement] B021 did not confirm {movementKind} generation={generation}; destination={reported}; requested={destination.Region.Id}/{destination}; hasSource={movement.HasSource}.");
+                }
+                return AwaitCallbackResult.ConditionFailed;
             },
             0xB021
-        );
+        ) { TrainingMovementOwner = requireMatchedDestination ? connection : null };
 
         if (cancellation.IsCancellationRequested) return false;
-        var proxy = Kernel.Proxy;
-        var generation = WaypointPositions.BeginMove(this, proxy, proxy?.Server, destination, movementKind);
-        PacketManager.SendPacket(packet, PacketDestination.Server, awaitCallback);
-        if (cancellation.CanBeCanceled) awaitCallback.AwaitResponseAsync(5000, cancellation).GetAwaiter().GetResult();
-        else awaitCallback.AwaitResponse();
+        void Prepare()
+        {
+            generation = WaypointPositions.BeginMove(this, proxy, connection, destination, movementKind);
+            if (Packet.PatrolTraceEnabled && movementKind == "Patrol")
+                packet.PatrolTraceGeneration = generation;
+        }
+        if (requireMatchedDestination)
+        {
+            if (!PacketManager.TrySendTrainingMovement(packet, proxy, connection, this, cancellation, awaitCallback, Prepare))
+                return false;
+        }
+        else
+        {
+            Prepare();
+            PacketManager.SendPacket(packet, PacketDestination.Server, awaitCallback);
+        }
+        try
+        {
+            if (cancellation.CanBeCanceled) awaitCallback.AwaitResponseAsync(5000, cancellation).GetAwaiter().GetResult();
+            else awaitCallback.AwaitResponse();
+        }
+        finally
+        {
+            if (requireMatchedDestination) PacketManager.RemoveTrainingMovementCallback(awaitCallback);
+        }
         WaypointPositions.CompleteMove(this, generation, awaitCallback.IsCompleted);
+        if (packet.PatrolTraceGeneration != 0)
+            Log.Notify($"[PatrolReceipt] callback generation={generation}; accepted={awaitCallback.IsCompleted}; timeout={awaitCallback.HasTimedOut}; effects={BadEffect}; tick={Environment.TickCount64}.");
 
         if (awaitCallback.IsCompleted)
         {
@@ -903,7 +956,11 @@ public class Player : SpawnedBionic
         if (slotItem == null)
             return false;
 
-        return slotItem.Use();
+        var bot = Kernel.Bot;
+        var run = bot?.TokenSource;
+        return slotItem.Use(bot?.Running == true ? run?.Token ?? default : default,
+            () => ReferenceEquals(bot, Kernel.Bot) && (bot?.Running != true
+                || ReferenceEquals(run, bot.TokenSource) && bot.TrainingActionsAllowed), out _);
     }
 
     /// <summary>
@@ -937,7 +994,7 @@ public class Player : SpawnedBionic
     /// <returns></returns>
     public bool UseReturnScroll()
     {
-        if (State.ScrollState != ScrollState.Cancel)
+        if (State.ScrollState != ScrollState.Cancel || Kernel.Bot is { Running: true, TrainingActionsAllowed: false })
             return false;
 
         var typeIdFilter = new TypeIdFilter(3, 3, 3, 1);
@@ -947,7 +1004,11 @@ public class Player : SpawnedBionic
         if (slotItem == null)
             return false;
 
-        return slotItem.Use();
+        var bot = Kernel.Bot;
+        var run = bot?.TokenSource;
+        return slotItem.Use(bot?.Running == true ? run?.Token ?? default : default,
+            () => ReferenceEquals(bot, Kernel.Bot) && (bot?.Running != true
+                || ReferenceEquals(run, bot.TokenSource) && bot.TrainingActionsAllowed), out _);
     }
 
     /// <summary>

@@ -21,6 +21,10 @@ namespace FunSro.Core.Network
         /// </value>
         public ushort Opcode { get; }
 
+        internal long PatrolTraceGeneration { get; set; }
+        internal static bool PatrolTraceEnabled { get; } =
+            Environment.GetEnvironmentVariable("FUNSRO_PATROL_TRACE") == "1";
+
         /// <summary>
         /// Gets a value indicating whether this <see cref="Packet"/> is encrypted.
         /// </summary>

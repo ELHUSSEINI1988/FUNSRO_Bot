@@ -336,6 +336,7 @@ public partial class Main : UIWindow
         EventManager.SubscribeEvent("OnLoadCharacter", OnLoadCharacter);
         EventManager.SubscribeEvent("OnStartBot", OnStartBot);
         EventManager.SubscribeEvent("OnStopBot", OnStopBot);
+        EventManager.SubscribeEvent("OnPatrolRecoveryChanged", RefreshBotControls);
         EventManager.SubscribeEvent("OnAgentServerDisconnected", OnAgentServerDisconnected);
         EventManager.SubscribeEvent("OnShowScriptRecorder", new Action<int, bool>(OnShowScriptRecorder));
         EventManager.SubscribeEvent("OnAddSidebarElement", new Action<Control>(OnAddSidebarElement));
@@ -919,7 +920,7 @@ public partial class Main : UIWindow
         if (_trainingButtonIntent != null || Kernel.Bot is not { } bot) return;
         // A click already in flight, or immediately following an automatic
         // Stop, may still refer to the previously presented Stop command.
-        var stop = _trainingButtonShowsStop || Environment.TickCount64 < _trainingButtonStartAfter;
+        var stop = _trainingButtonShowsStop || Bot.PatrolRecoveryPending || Environment.TickCount64 < _trainingButtonStartAfter;
         _trainingButtonIntent = (bot, stop, bot.TokenSource, bot.StopRevision);
     }
 
@@ -1223,7 +1224,7 @@ public partial class Main : UIWindow
             if (IsHandleCreated) BeginInvoke(new Action(RefreshBotControls));
             return;
         }
-        var running = Kernel.Bot?.Running == true;
+        var running = Kernel.Bot?.Running == true || Bot.PatrolRecoveryPending;
         if (_trainingButtonShowsStop && !running)
             _trainingButtonStartAfter = Environment.TickCount64 + SystemInformation.DoubleClickTime;
         _trainingButtonShowsStop = running;

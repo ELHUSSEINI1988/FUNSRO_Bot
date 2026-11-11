@@ -259,9 +259,32 @@ public class Proxy
     /// <param name="packet">The packet.</param>
     private void Server_OnPacketReceived(Server connection, Packet packet)
     {
+        var player = Game.Player;
+        var patrol = Packet.PatrolTraceEnabled && player != null && ReferenceEquals(Server, connection)
+            && packet.Opcode is 0xB021 or 0xB023 or 0x3028 or 0xB04C
+            ? FunSro.Core.Components.WaypointPositions.ReadMove(player, this, connection) : null;
+        bool trace = patrol?.Kind == "Patrol" && Environment.TickCount64 - patrol.Tick <= 30000
+            && (packet.Opcode == 0xB04C || IsForActor(packet, player.UniqueId));
+        if (trace)
+            Log.Notify($"[PatrolReceipt] received {packet.HexCode}; generation={patrol.Generation}; tick={Environment.TickCount64}.");
         HandleReceivedPacket(packet, PacketDestination.Client, connection);
+        if (trace)
+        {
+            var matched = FunSro.Core.Components.WaypointPositions.ConfirmsMove(patrol,
+                FunSro.Core.Components.WaypointPositions.ReadDestination(player, this));
+            Log.Notify($"[PatrolReceipt] dispatched {packet.HexCode}; generation={patrol.Generation}; matchedLedger={matched}; tick={Environment.TickCount64}.");
+        }
 
         EventManager.FireEvent("OnServerPacketReceive", packet);
+    }
+
+    private static bool IsForActor(Packet packet, uint actor)
+    {
+        var bytes = packet.GetBytes();
+        // 3028 carries the position (region, XYZ and angle) before the entity UID.
+        int offset = packet.Opcode == 0x3028 ? 16 : 0;
+        return bytes.Length >= offset + sizeof(uint)
+            && System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset)) == actor;
     }
 
     /// <summary>
