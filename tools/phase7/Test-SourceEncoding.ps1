@@ -60,7 +60,10 @@ $strictUtf8 = New-Object System.Text.UTF8Encoding($false, $true)
 $files = foreach ($pattern in $Include)
 {
     Get-ChildItem -LiteralPath $Root -Recurse -File -Filter $pattern |
-        Where-Object { $_.FullName -notmatch '\\(obj|bin|build-logs)\\' }
+        # Generated output only: build intermediates, release folders, probe artifacts and rendered
+        # documents. A checkout that has run a release contains tens of thousands of copies there and
+        # they are not source.
+        Where-Object { $_.FullName -notmatch '\\(obj|bin|build-logs|dist|artifacts|output)\\' }
 }
 
 $files = $files | Sort-Object FullName -Unique

@@ -1,7 +1,16 @@
-param([string]$GameDirectory = 'E:\SRO\ISRO_R_PROJECT\03_Client', [string]$BuildDirectory)
+param([string]$GameDirectory, [string]$BuildDirectory)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location -LiteralPath $root
+# Resolution order: -GameDirectory, then FUNSRO_CLIENT_DIR, then the development checkout if present.
+if (-not $GameDirectory) { $GameDirectory = $env:FUNSRO_CLIENT_DIR }
+if (-not $GameDirectory) {
+    $known = 'E:\SRO\ISRO_R_PROJECT\03_Client'
+    if (Test-Path -LiteralPath $known) { $GameDirectory = $known }
+}
+if (-not $GameDirectory) { throw 'Pass -GameDirectory <path> or set FUNSRO_CLIENT_DIR to a compatible game client.' }
+if (-not (Test-Path -LiteralPath $GameDirectory)) { throw "Game directory not found: $GameDirectory" }
+$GameDirectory = (Resolve-Path -LiteralPath $GameDirectory).Path
 if (-not $BuildDirectory) { $BuildDirectory = Join-Path $root 'Build' }
 $BuildDirectory = (Resolve-Path -LiteralPath $BuildDirectory).Path
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"

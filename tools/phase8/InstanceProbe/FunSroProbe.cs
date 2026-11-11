@@ -183,21 +183,38 @@ internal static class FunSroProbe
                 "New connection does not inherit previous session item reuse deadline");
             typeof(Game).GetProperty(nameof(Game.Ready)).SetValue(null, false);
             Kernel.Bot = new Bot { Running = true };
+            // A training run starts with a refreshed bundle; Stop() above left the defer list unset.
+            targetType.GetMethod("Refresh").Invoke(target, null);
+            // Invoke() re-resolves the selected id against the spawn model, so both targets must exist.
+            var spawnEntities = (List<SpawnedEntity>)typeof(SpawnManager)
+                .GetField("_entities", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            spawnEntities.Add(obsoleteTarget);
+            spawnEntities.Add(replacementTarget);
+            var blacklistField = targetType.GetField("_blacklist", BindingFlags.Instance | BindingFlags.NonPublic);
+            bool IsBlacklisted(uint uniqueId) =>
+                blacklistField.GetValue(target) is System.Collections.IDictionary blacklist && blacklist.Contains(uniqueId);
+            // A native obstacle rejection arrives as an event and is queued for the next training tick,
+            // never handled on the packet thread.
             Game.SelectedEntity = obsoleteTarget;
-            using var deselectStarted = new System.Threading.ManualResetEventSlim(false);
-            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.Contains("Entity deselected: 501")) deselectStarted.Set(); }));
-            var obstacleHandler = targetType.GetMethod("OnTargetBehindObstacle", BindingFlags.Instance | BindingFlags.NonPublic);
-            var obstacleTask = System.Threading.Tasks.Task.Run(() => obstacleHandler.Invoke(target, null));
-            System.Threading.SpinWait.SpinUntil(() => deselectStarted.IsSet || obstacleTask.IsCompleted, 2000);
+            TNBot.Core.Event.EventManager.FireEvent("OnTrainingTargetRejected", 501u);
+            // A replacement selected before that tick must survive the rejection raised for the old target.
             Game.SelectedEntity = replacementTarget;
-            if(!obstacleTask.Wait(6000)) throw new Exception("Obstacle handler did not return");
             targetType.GetMethod("Invoke").Invoke(target, null);
-            Check(ReferenceEquals(Game.SelectedEntity, replacementTarget), "Delayed obstacle event cannot clear the replacement target or block packet handling");
-            Game.SelectedEntity = obsoleteTarget; obstacleHandler.Invoke(target, null);
+            Check(ReferenceEquals(Game.SelectedEntity, replacementTarget) && IsBlacklisted(501),
+                "Queued obstacle event cannot clear the replacement target and defers the old one");
+            // The same rejection, with the reported target still selected, must deselect and defer it.
+            spawnEntities.Remove(replacementTarget);
+            Game.SelectedEntity = obsoleteTarget;
+            TNBot.Core.Event.EventManager.FireEvent("OnTrainingTargetRejected", 501u);
+            targetType.GetMethod("Invoke").Invoke(target, null);
+            Check(Game.SelectedEntity == null && IsBlacklisted(501),
+                "Obstacle rejection deselects and defers the target it was raised for");
+            spawnEntities.Add(replacementTarget);
             targetType.GetMethod("Stop").Invoke(target, null); targetType.GetMethod("Refresh").Invoke(target, null);
             Game.SelectedEntity = replacementTarget; targetType.GetMethod("Invoke").Invoke(target, null);
-            var blacklist = (Dictionary<uint,int>)targetType.GetField("_blacklist", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
-            Check(ReferenceEquals(Game.SelectedEntity,replacementTarget) && !blacklist.ContainsKey(501), "Stop/Refresh discards queued obstacle from previous run");
+            Check(ReferenceEquals(Game.SelectedEntity,replacementTarget) && !IsBlacklisted(501), "Stop/Refresh discards queued obstacle from previous run");
+            spawnEntities.Remove(obsoleteTarget);
+            spawnEntities.Remove(replacementTarget);
             Game.SelectedEntity = null;
             var attackType = training.GetType("TNBot.Training.Bundle.Attack.AttackBundle", true);
             attackType.GetMethod("Invoke").Invoke(Activator.CreateInstance(attackType, true), null);
@@ -219,6 +236,8 @@ internal static class FunSroProbe
             var actionStateType = typeof(Game).Assembly.GetType("TNBot.Core.Network.Handler.Agent.Action.ActionCommandStateResponse", true);
             void State(byte kind, byte recurring) { var packet = new Packet(0xB074); packet.WriteByte(kind); packet.WriteByte(recurring); packet.Lock(); actionStateType.GetMethod("Invoke").Invoke(Activator.CreateInstance(actionStateType), new object[] { packet }); }
             var bundle = Activator.CreateInstance(attackType, true);
+            // IsCurrent() requires the running bot's own live token, not just Running = true.
+            Kernel.Bot.TokenSource = new System.Threading.CancellationTokenSource();
             void Tick() { attackType.GetField("_lastTick", collisionFlags).SetValue(bundle, Kernel.TickCount - 1000); try { attackType.GetMethod("Invoke").Invoke(bundle, null); } catch (TargetInvocationException ex) { Console.Error.WriteLine(ex.InnerException); throw; } }
             State(1, 1); SkillManager.Skills = null; // selection sentinel: must never be reached while busy
             Tick(); Tick(); Tick();
@@ -229,7 +248,7 @@ internal static class FunSroProbe
             TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => { if(message.StartsWith("Normal Attacking to: 9876")) basicRequests++; }));
             Tick();
             Check(!player.InAction && basicRequests == 1, "Native action completion releases bundle for exactly one next attack decision");
-            State(1, 1); Kernel.Bot = new Bot { Running = true };
+            State(1, 1); Kernel.Bot = new Bot { Running = true, TokenSource = new System.Threading.CancellationTokenSource() };
             attackType.GetField("_lastRequestedTarget", collisionFlags).SetValue(bundle, (uint)123);
             attackType.GetField("_actionPlayer", collisionFlags).SetValue(bundle, player);
             attackType.GetField("_actionOwner", collisionFlags).SetValue(bundle, null);
@@ -244,18 +263,25 @@ internal static class FunSroProbe
             Tick();
             Check(cancelAttempts == 1, "Prior player/session cannot cancel current native action");
             State(2, 0);
+            Kernel.Bot = new Bot { Running = true, TokenSource = new System.Threading.CancellationTokenSource() };
+            // The status line now fires only after a confirmed submission, which an offline probe can
+            // never produce. The debug line is the last point before submission, so it is the hook for
+            // simulating a target change during the attack decision.
             int selectionChange = 0;
-            TNBot.Core.Event.EventManager.SubscribeEvent("OnChangeStatusText", new Action<string>(status => {
-                if (status == "Attacking" && selectionChange != 0)
+            TNBot.Core.Event.EventManager.SubscribeEvent("OnAddLog", new Action<string, LogLevel>((message, _) => {
+                if (selectionChange != 0 && message.StartsWith("Normal Attacking to: 9876"))
                     Game.SelectedEntity = selectionChange == 1 ? null : replacementTarget;
             }));
             selectionChange = 1; Game.SelectedEntity = activeTarget; Tick();
-            Check(basicRequests == 1 && Game.SelectedEntity == null, "Target lost before submission blocks attack without stopping Training");
+            Check(basicRequests == 2 && Game.SelectedEntity == null && Kernel.Bot.Running,
+                "Target lost during the attack decision is not resubmitted and does not stop Training");
             selectionChange = 2; Game.SelectedEntity = activeTarget; Tick();
-            Check(basicRequests == 1 && ReferenceEquals(Game.SelectedEntity, replacementTarget), "Replacement target is preserved and cannot inherit previous attack decision");
+            Tick();
+            Check(basicRequests == 3 && ReferenceEquals(Game.SelectedEntity, replacementTarget),
+                "Replacement target is preserved and cannot inherit previous attack decision");
             selectionChange = 0;
             // Replay network deselection racing the actual busy-action bundle. No socket or cast.
-            State(1, 1); Kernel.Bot = new Bot { Running = true };
+            State(1, 1); Kernel.Bot = new Bot { Running = true, TokenSource = new System.Threading.CancellationTokenSource() };
             attackType.GetField("_lastRequestedTarget", collisionFlags).SetValue(bundle, (uint)0);
             using (var raceStop = new System.Threading.CancellationTokenSource())
             {
@@ -265,10 +291,10 @@ internal static class FunSroProbe
                 try { for (int i = 0; i < 100000; i++) Tick(); }
                 finally { raceStop.Cancel(); races.GetAwaiter().GetResult(); }
             }
-            Check(player.InAction && basicRequests == 1, "Concurrent target removal never throws or clears native action or submits another attack");
+            Check(player.InAction && basicRequests == 3, "Concurrent target removal never throws or clears native action or submits another attack");
             State(2, 0);
             Game.SelectedEntity = null; Tick();
-            Check(basicRequests == 1, "Stopped/cleared target cannot request a further attack");
+            Check(basicRequests == 3, "Stopped/cleared target cannot request a further attack");
 
             Kernel.Bot = new Bot();
             Game.Start();
