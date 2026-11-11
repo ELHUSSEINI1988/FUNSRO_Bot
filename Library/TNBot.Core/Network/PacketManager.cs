@@ -9,150 +9,46 @@ namespace TNBot.Core.Network;
 
 public class PacketManager
 {
-    private sealed class PendingActionState
-    {
-        public bool Pending;
-        public bool Tracked;
-        public object Player, Run;
-        public uint Skill, Target;
-        public long LastProgress, Duration;
-        public bool RecoveryAttempted;
-        public int Recoveries;
-        public WaypointPositions.Sample Approach;
-        public TNBot.Core.Objects.Position? ApproachTarget;
-        public readonly Dictionary<uint, long> RetryAfter = new();
-    }
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, PendingActionState> PendingActions = new();
-    public static bool HasPendingAction(object owner)
-    { lock (_lock) return owner != null && PendingActions.TryGetValue(owner, out var state) && state.Pending; }
-    internal static void MarkActionRequested(object owner)
-    { lock (_lock) { if (owner != null) PendingActions.GetOrCreateValue(owner).Pending = true; } }
+    /// <summary>
+    ///     Guards the callback list and the action-admission state. Both must change as one
+    ///     transaction so a response cannot be observed between admission and callback
+    ///     registration.
+    /// </summary>
+    private static readonly object _lock = new();
 
-    public static bool IsSkillDeferred(uint skill)
-    {
-        lock (_lock)
-        {
-            var owner = Kernel.Proxy?.Server;
-            return owner != null && PendingActions.TryGetValue(owner, out var state)
-                && ReferenceEquals(state.Player, Game.Player) && ReferenceEquals(state.Run, Kernel.Bot?.TokenSource)
-                && state.RetryAfter.TryGetValue(skill, out var tick) && System.Environment.TickCount64 < tick;
-        }
-    }
+    private static readonly ActionAdmission Admission = new(_lock);
+
+    // The admission API stays on PacketManager because plugins, botbases and the phase8 probes
+    // call it here. The state and rules live in ActionAdmission.
+    public static bool HasPendingAction(object owner) => Admission.HasPending(owner);
+
+    internal static void MarkActionRequested(object owner) => Admission.MarkRequested(owner);
+
+    public static bool IsSkillDeferred(uint skill) => Admission.IsSkillDeferred(skill);
+
     // Only native action responses release this admission reservation; never a timer.
-    public static void ObserveActionResponse(object owner, bool ended = false)
-    {
-        lock (_lock)
-        {
-            if (owner == null || !PendingActions.TryGetValue(owner, out var state)) return;
-            state.Pending = false;
-            if (ended) state.Tracked = false;
-        }
-    }
+    public static void ObserveActionResponse(object owner, bool ended = false) => Admission.ObserveActionResponse(owner, ended);
 
-    internal static void ObserveRecurringAction(object owner)
-    {
-        lock (_lock)
-        {
-            // B074 reports action state, without a skill or target identity.
-            if (owner != null && PendingActions.TryGetValue(owner, out var state) && !state.Tracked)
-                state.Pending = false;
-        }
-    }
+    internal static void ObserveRecurringAction(object owner) => Admission.ObserveRecurringAction(owner);
 
-    internal static void ObserveSkillAcceptance(object owner, uint skill, uint target)
-    {
-        lock (_lock)
-        {
-            if (owner == null || !PendingActions.TryGetValue(owner, out var state)) return;
-            if (!state.Tracked)
-            {
-                state.Pending = false;
-                return;
-            }
-            var player = Game.Player;
-            if (player == null || !ReferenceEquals(state.Player, player)
-                || !ReferenceEquals(state.Run, Kernel.Bot?.TokenSource)
-                || (state.Skill != 0 && state.Skill != skill)
-                || (state.Target != target && !(target == 0 && state.Target == player.UniqueId)))
-                return;
-            state.Pending = false;
-            state.LastProgress = System.Environment.TickCount64;
-        }
-    }
-    public static void ObserveSkillProgress(object owner, uint skill, uint target, bool completed)
-    {
-        lock (_lock)
-        {
-            if (owner == null || !PendingActions.TryGetValue(owner, out var state)
-                || !ReferenceEquals(state.Player, Game.Player) || !ReferenceEquals(state.Run, Kernel.Bot?.TokenSource)
-                || !state.Tracked || (state.Skill != 0 && state.Skill != skill)
-                || (state.Target != 0 && state.Target != target)) return;
-            state.LastProgress = System.Environment.TickCount64;
-            if (completed) state.Recoveries = 0;
-        }
-    }
+    internal static void ObserveSkillAcceptance(object owner, uint skill, uint target) =>
+        Admission.ObserveSkillAcceptance(owner, skill, target);
 
-    internal static uint ObserveSkillRejection(object owner, bool ended)
-    {
-        lock (_lock)
-        {
-            uint target = 0;
-            if (owner != null && PendingActions.TryGetValue(owner, out var state) && state.Pending && state.Tracked
-                && ReferenceEquals(state.Player, Game.Player) && ReferenceEquals(state.Run, Kernel.Bot?.TokenSource))
-            {
-                state.RetryAfter[state.Skill] = System.Environment.TickCount64 + 3000;
-                target = state.Target;
-            }
-            ObserveActionResponse(owner, ended);
-            return target;
-        }
-    }
+    public static void ObserveSkillProgress(object owner, uint skill, uint target, bool completed) =>
+        Admission.ObserveSkillProgress(owner, skill, target, completed);
+
+    internal static uint ObserveSkillRejection(object owner, bool ended) => Admission.ObserveSkillRejection(owner, ended);
 
     internal static bool IsStalledTrainingAction(long elapsed, long expectedDuration, int grace, bool pendingOrActive,
         bool moving, bool recoveryAttempted)
-        => pendingOrActive && !moving && !recoveryAttempted && elapsed >= expectedDuration + grace;
+        => ActionAdmission.IsStalledTrainingAction(elapsed, expectedDuration, grace, pendingOrActive, moving, recoveryAttempted);
 
-    public static bool TryBeginTrainingActionRecovery(int grace, out uint skill, out uint target, out bool exhausted)
-    {
-        lock (_lock)
-        {
-            skill = target = 0;
-            exhausted = false;
-            var player = Game.Player;
-            var run = Kernel.Bot?.TokenSource;
-            var proxy = Kernel.Proxy;
-            var server = proxy?.Server;
-            if (player == null || run == null || run.IsCancellationRequested || !Game.Ready
-                || Kernel.Bot.Running != true || server?.IsConnected != true
-                || !PendingActions.TryGetValue(server, out var state)
-                || !state.Tracked
-                || !ReferenceEquals(state.Player, player) || !ReferenceEquals(state.Run, run)) return false;
-            var now = Environment.TickCount64;
-            var sample = WaypointPositions.Read(player, proxy);
-            if (state.ApproachTarget is { } goal && HasConfirmedApproach(state.Approach, sample, goal, now))
-            {
-                state.Approach = sample;
-                state.LastProgress = now;
-            }
-            if (!IsStalledTrainingAction(now - state.LastProgress, state.Duration, grace,
-                state.Pending || player.InAction, player.Movement.Moving, state.RecoveryAttempted)) return false;
-            state.RecoveryAttempted = true;
-            skill = state.Skill;
-            target = state.Target;
-            exhausted = ++state.Recoveries > 2;
-            state.RetryAfter[skill] = System.Environment.TickCount64 + grace;
-            return true;
-        }
-    }
+    public static bool TryBeginTrainingActionRecovery(int grace, out uint skill, out uint target, out bool exhausted) =>
+        Admission.TryBeginRecovery(grace, out skill, out target, out exhausted);
 
     internal static bool HasConfirmedApproach(WaypointPositions.Sample before, WaypointPositions.Sample after,
         TNBot.Core.Objects.Position target, long now)
-        => before != null && after != null && after.Sequence > before.Sequence
-        && ReferenceEquals(before.Session, after.Session) && now - after.Tick is >= 0 and <= 3000
-        && after.Tick - before.Tick is > 0 and <= 15000
-        && before.Position.Region.Id == after.Position.Region.Id && after.Position.Region.Id == target.Region.Id
-        && before.Position.DistanceTo(after.Position) >= 1
-        && before.Position.DistanceTo(target) - after.Position.DistanceTo(target) >= 1;
+        => ActionAdmission.HasConfirmedApproach(before, after, target, now);
 
     public static bool TrySendSkillAction(Packet packet, uint skill, uint target, long duration, params AwaitCallback[] callbacks)
     {
@@ -162,7 +58,7 @@ public class PacketManager
             var owner = Kernel.Proxy; var server = owner?.Server;
             var training = Kernel.Bot;
             if (Kernel.OfflineMode || !Game.Ready || server?.IsConnected != true || Game.Player == null
-                || HasPendingAction(server)) return false;
+                || HasPendingAction(server) || HasOpenTrainingMovement(server)) return false;
             var player = Game.Player;
             var trainingArea = training?.Botbase?.Area;
             var allowStaleFellowPotion = training?.Running == true
@@ -178,28 +74,10 @@ public class PacketManager
             var bytes = packet.GetBytes();
             if (packet.Opcode != 0x7074 || bytes.Length < 2 || bytes[0] != 1 || bytes[1] != (skill == 0 ? 1 : 4))
                 throw new System.ArgumentException("Execute-skill or basic attack packet required", nameof(packet));
-            var state = PendingActions.GetOrCreateValue(server);
             var run = Kernel.Bot?.TokenSource;
-            if (!ReferenceEquals(state.Player, Game.Player) || !ReferenceEquals(state.Run, run))
-            {
-                state.Recoveries = 0;
-                state.RetryAfter.Clear();
-            }
-            if (state.RetryAfter.TryGetValue(skill, out var retryAfter) && System.Environment.TickCount64 < retryAfter)
-                return false;
-            state.RetryAfter.Remove(skill);
+            if (!Admission.TryRecord(server, player, run, skill, target, duration,
+                WaypointPositions.Read(player, owner), approachTarget)) return false;
             _callbacks.AddRange(callbacks);
-            state.Player = Game.Player;
-            state.Run = run;
-            state.Skill = skill;
-            state.Tracked = true;
-            state.Target = target;
-            state.Approach = WaypointPositions.Read(player, owner);
-            state.ApproachTarget = approachTarget;
-            state.Duration = duration;
-            state.LastProgress = System.Environment.TickCount64;
-            state.RecoveryAttempted = false;
-            MarkActionRequested(server);
             server.Send(packet);
             return true;
         }
@@ -220,6 +98,7 @@ public class PacketManager
             return true;
         }
     }
+
     public static bool SendObservedItemUse(Packet packet, Proxy owner, Server connection, AwaitCallback callback,
         TNBot.Core.Objects.Player player, System.Threading.CancellationToken cancellation = default)
         => SendObservedItemUse(packet, owner, connection, callback, player, cancellation, null);
@@ -234,7 +113,7 @@ public class PacketManager
                 || !ReferenceEquals(Game.Player, player) || owner == null || connection == null || !ReferenceEquals(Kernel.Proxy, owner)
                 || !ReferenceEquals(owner.Server, connection) || !connection.IsConnected) return false;
             // Admission and reservation share the same gate as ordinary bot item uses.
-            if (TNBot.Core.Components.ItemUseEvidence.HasPending(connection)) return false;
+            if (TNBot.Core.Components.ItemUseEvidence.HasPending(connection) || HasOpenTrainingMovement(connection)) return false;
             if (reserve != null && !reserve()) return false;
             if (!packet.Locked) packet.Lock();
             _callbacks.Add(callback);
@@ -243,6 +122,44 @@ public class PacketManager
             return true;
         }
     }
+
+    // Call only under the existing callback/admission lock.
+    private static bool HasOpenTrainingMovement(Server connection)
+        => connection != null && _callbacks.Any(callback =>
+            ReferenceEquals(callback.TrainingMovementOwner, connection) && !callback.IsClosed);
+
+    internal static bool TrySendTrainingMovement(Packet packet, Proxy owner, Server connection,
+        TNBot.Core.Objects.Player player, System.Threading.CancellationToken cancellation,
+        AwaitCallback callback, Action prepare)
+    {
+        lock (_lock)
+        {
+            if (Kernel.OfflineMode || cancellation.IsCancellationRequested || !Game.Ready
+                || player == null || !ReferenceEquals(Game.Player, player) || !ReferenceEquals(Kernel.Proxy, owner)
+                || connection?.IsConnected != true || connection.IsClosing || !ReferenceEquals(owner?.Server, connection)
+                || !ReferenceEquals(callback.TrainingMovementOwner, connection) || HasOpenTrainingMovement(connection)
+                || player.Movement.Moving || player.InAction || player.Teleportation != null
+                || HasPendingAction(connection) || ItemUseEvidence.HasPending(connection))
+                return false;
+
+            if (!packet.Locked) packet.Lock();
+            prepare();
+            _callbacks.Add(callback);
+            try { connection.Send(packet); }
+            catch (Exception ex)
+            {
+                // The caller must keep the movement outcome fenced if submission threw.
+                Log.Fatal(ex);
+            }
+            return true;
+        }
+    }
+
+    internal static void RemoveTrainingMovementCallback(AwaitCallback callback)
+    {
+        lock (_lock) _callbacks.Remove(callback);
+    }
+
     // Login continuations must never redirect a delayed request into a replacement connection.
     public static bool SendIfCurrent(Packet packet, Proxy owner, Server connection)
     {
@@ -251,10 +168,6 @@ public class PacketManager
         connection.Send(packet); // Same native protocol/security queue as SendPacket.
         return true;
     }
-    /// <summary>
-    ///     <inheritdoc />
-    /// </summary>
-    private static readonly object _lock = new();
 
     /// <summary>
     ///     Gets the handlers.
@@ -267,6 +180,9 @@ public class PacketManager
     /// <summary>
     ///     Gets the hooks.
     /// </summary>
+    /// <value>
+    ///     The hooks.
+    /// </value>
     internal static List<IPacketHook> Hooks;
 
     /// <summary>

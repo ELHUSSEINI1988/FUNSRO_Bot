@@ -34,17 +34,23 @@ internal class AttackBundle : IBundle
         if (PacketManager.HasPendingAction(owner) && !player.InAction)
             return;
 
+        // Obstacle and out-of-camp handling both cancel the owned action and clear the selection.
+        void DeselectCurrentTarget()
+        {
+            if (Game.Player.InAction)
+                SkillManager.CancelAction();
+
+            if (IsCurrent()) target.TryDeselect();
+            if (IsCurrent()) Game.SelectedEntity = null;
+        }
+
         if (target.IsBehindObstacle)
         {
             if (!player.InAction && Bundles.Movement.HandleTargetObstacle(target))
                 return;
             Log.Debug("Deselecting entity because it moved behind an obstacle!");
 
-            if (Game.Player.InAction)
-                SkillManager.CancelAction();
-
-            if (IsCurrent()) target.TryDeselect();
-            if (IsCurrent()) Game.SelectedEntity = null;
+            DeselectCurrentTarget();
 
             return;
         }
@@ -54,11 +60,7 @@ internal class AttackBundle : IBundle
         {
             Log.Debug("Deselecting entity because it moved far away from training area!");
 
-            if (Game.Player.InAction)
-                SkillManager.CancelAction();
-
-            if (IsCurrent()) target.TryDeselect();
-            if (IsCurrent()) Game.SelectedEntity = null;
+            DeselectCurrentTarget();
 
             double distance = Game.Player.Position.DistanceTo(Container.Bot.Area.Position);
             bool clearToCenter = Movement.MovementBundle.CanWalkDirectly(Game.Player.Position, Container.Bot.Area.Position);
@@ -95,20 +97,7 @@ internal class AttackBundle : IBundle
         // Reissuing every tick can replace the pending cast before it lands.
         if (Game.Player.InAction && !SkillManager.IsLastCastedBasic)
         {
-            // Selection can change after death/avoidance before the old recurring
-            // action ends. Cancel that owned old action once; never clear its flag locally.
-            if (_lastRequestedTarget != 0 && _lastRequestedTarget != target.UniqueId
-                && ReferenceEquals(_actionPlayer, Game.Player) && ReferenceEquals(_actionOwner, Kernel.Proxy?.Server))
-            {
-                var oldTarget = _lastRequestedTarget;
-                _lastRequestedTarget = 0; // consume before submission: unknown outcome must not retry
-                Log.Notify($"[Attack] Target changed during action: {oldTarget}->{target.UniqueId}; requesting native cancellation once.");
-                if (!SkillManager.CancelAction())
-                {
-                    Log.Warn("[Attack] Native cancellation not confirmed; Training stopped without resubmitting skill.");
-                    Kernel.Bot?.Stop();
-                }
-            }
+            CancelOwnedActionForTargetChange(target.UniqueId);
             return;
         }
 
@@ -169,6 +158,30 @@ internal class AttackBundle : IBundle
     public void Stop()
     {
         Refresh();
+    }
+
+    /// <summary>
+    ///     Cancels the action that is still running on the previous target, at most once.
+    /// </summary>
+    /// <remarks>
+    ///     Selection can change after death or avoidance while the old recurring action ends. The
+    ///     request is consumed before submission because the outcome is unknown: it is never
+    ///     retried, and its flag is never cleared locally.
+    /// </remarks>
+    private void CancelOwnedActionForTargetChange(uint targetId)
+    {
+        if (_lastRequestedTarget == 0 || _lastRequestedTarget == targetId
+            || !ReferenceEquals(_actionPlayer, Game.Player) || !ReferenceEquals(_actionOwner, Kernel.Proxy?.Server))
+            return;
+
+        var oldTarget = _lastRequestedTarget;
+        _lastRequestedTarget = 0; // consume before submission: unknown outcome must not retry
+        Log.Notify($"[Attack] Target changed during action: {oldTarget}->{targetId}; requesting native cancellation once.");
+        if (SkillManager.CancelAction())
+            return;
+
+        Log.Warn("[Attack] Native cancellation not confirmed; Training stopped without resubmitting skill.");
+        Kernel.Bot?.Stop();
     }
 
     /// <summary>
