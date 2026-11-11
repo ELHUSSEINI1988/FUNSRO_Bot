@@ -55,9 +55,13 @@ follow.
 dist/FunSRO-2.11.1-Release-<timestamp>/
   FunSRO Bot.exe          (copy of FunSro.exe)
   FunSro.exe               (compatibility alias)
-  release.json            productVersion, engineCompatibilityVersion, buildVersion, coreApi, configSchema
+  release.json            productVersion, engineCompatibilityVersion, buildVersion, coreApi,
+                          configSchema, sourceCommit, sourceBranch, sourceDirty, packagedAtUtc
   manifest.json           path/size/sha256 of every shipped file
   CorrespondingSource.zip AGPL source snapshot taken before compiling
+  SECURITY.md             security policy of the shipped build
+  CHANGELOG.md            what changed in this build
+  docs/USER_GUIDE_AR.md   Arabic user guide
   Data/                   plugins, botbases, languages, scripts
   User/                   empty
 ```
@@ -65,6 +69,28 @@ dist/FunSRO-2.11.1-Release-<timestamp>/
 `release.json` is the machine-readable counterpart of `version.json` for a packaged build; when in
 doubt about what a folder contains, read `release.json` from that folder, not `version.json` from
 the source tree.
+
+### Provenance
+
+Every package records the exact source it was built from:
+
+| Field | Meaning |
+| --- | --- |
+| `sourceCommit` | Full `HEAD` commit hash at packaging time |
+| `sourceBranch` | Branch checked out at packaging time |
+| `sourceDirty` | `true` when the working tree had uncommitted changes |
+| `packagedAtUtc` | Packaging time, ISO-8601 UTC |
+
+The same commit is printed in `README-FunSRO.txt`.
+
+`New-Release.ps1 -FromCommit <rev>` builds the package from the tracked tree of that commit instead
+of the working copy, so the shipped binaries, the source snapshot and `sourceCommit` always agree:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\funsro\New-Release.ps1 -FromCommit 36e5f87 -Name FunSRO-Bot-2.11.1-Release-20261111
+```
+
+The commit is exported with `git archive`, therefore untracked files are not part of such a package.
 
 ## Historical note
 

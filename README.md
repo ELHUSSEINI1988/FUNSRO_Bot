@@ -123,9 +123,16 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clean -DoNotStart -Configu
 # Framework-dependent product folder + source snapshot + manifest + release.json
 powershell -ExecutionPolicy Bypass -File .\tools\funsro\New-Release.ps1
 
+# Reproducible package from the tracked tree of an exact commit
+powershell -ExecutionPolicy Bypass -File .\tools\funsro\New-Release.ps1 -FromCommit 36e5f87
+
 # Upstream self-contained single-file packaging (needs .NET 8 SDK, produces dist\)
 powershell -ExecutionPolicy Bypass -File .\tools\Build-SingleExe.ps1
 ```
+
+Every package records `sourceCommit`, `sourceBranch`, `sourceDirty` and `packagedAtUtc` in
+`release.json` and prints the commit in `README-FunSRO.txt`; verify a package with
+`tools\funsro\Test-Release.ps1`.
 
 Details, parameters and troubleshooting: [docs/BUILD.md](docs/BUILD.md).
 Packaging and multi-instance behaviour: [docs/DEPLOY.md](docs/DEPLOY.md) and

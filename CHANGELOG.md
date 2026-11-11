@@ -34,6 +34,17 @@ upstream attribution notice.
   `<file>.legacy-backup`; a read-only file is left in place and migrated in memory.
 - **Regression tests** — `tests/FunSro.Tests/ConfigMigrationTests.cs` covers the key rename, value
   rename, the explicit-new-key-wins rule, the backup file and the legacy environment fallback.
+- **Configuration directory permissions** — on first start the user directory stops inheriting the
+  permissions of its parent and is restricted to the current account, `SYSTEM` and the local
+  administrators. The change is applied on the target machine (never baked into the package), is
+  idempotent, preserves hand-made rules and is skipped for network shares and non-NTFS paths.
+  `tests/FunSro.Tests/UserDirectorySecurityTests.cs` covers it.
+- **Release provenance** — `release.json` now records `sourceCommit`, `sourceBranch`,
+  `sourceDirty` and `packagedAtUtc`, `README-FunSRO.txt` prints the commit, and
+  `New-Release.ps1 -FromCommit <rev>` packages the tracked tree of an exact commit for reproducible
+  releases.
+- **Documentation in the package** — `SECURITY.md`, `CHANGELOG.md` and `docs/USER_GUIDE_AR.md` now
+  ship with the release next to `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 ### Fixed
 

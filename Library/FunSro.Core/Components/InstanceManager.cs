@@ -145,6 +145,7 @@ public static class InstanceManager
 
         Directory.CreateDirectory(UserPath);
         Directory.CreateDirectory(MaintenanceRoot);
+        UserDirectorySecurity.Harden(UserPath);
         _sessionStream = new FileStream(Path.Combine(MaintenanceRoot, ".sessions.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
         try { AcquireLock(); }
         catch { _sessionStream.Dispose(); _sessionStream = null; throw; }

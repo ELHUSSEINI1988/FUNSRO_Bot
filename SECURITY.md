@@ -42,6 +42,14 @@ Everything lives under the application directory the user chose:
 | `User/Logs/…` | Chat, combat, navigation and diagnostic logs | **Plain text** |
 | `active.json`, `transactions/…` | Local update state and per-file hashes | Plain text, no secrets |
 
+The directory itself is restricted on first start: the inherited permissions are removed and full
+control is granted to the account that runs the bot, `SYSTEM` and the local administrators, so the
+other local accounts of the machine cannot read the profiles, the account store or the logs. The
+rule is applied on the machine that runs the bot — never inside a release package, where a foreign
+account identifier would lock the real user out — is idempotent, keeps rules the owner added by
+hand, and is skipped for network shares and file systems without ACL support. When it cannot be
+applied the directory keeps its inherited permissions and the reason is written to the log.
+
 ### Account store (`autologin.data`)
 
 Since the account-store migration, new files are written as:

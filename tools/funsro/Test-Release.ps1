@@ -12,6 +12,15 @@ Check ($unsafe.Count -eq 0) 'No account stores instances logs or backups in rele
 Check (@(Get-ChildItem -LiteralPath (Join-Path $release 'User') -Force).Count -eq 0) 'Public User folder is empty'
 Check (@(Get-ChildItem (Join-Path $release 'Data\Plugins') -Filter '*.dll').Count -eq 17) '17 plugin-folder DLLs preserved (includes dependencies)'
 Check (@(Get-ChildItem (Join-Path $release 'Data\Bots') -Filter '*.dll').Count -eq 7) '7 bot-folder DLLs preserved (includes dependencies)'
+foreach($name in @('SECURITY.md','CHANGELOG.md','docs\USER_GUIDE_AR.md','README-FunSRO.txt')){
+    Check (Test-Path -LiteralPath (Join-Path $release $name)) "Documentation shipped: $name"
+}
+$metadata=Get-Content -LiteralPath (Join-Path $release 'release.json') -Raw | ConvertFrom-Json
+Check ($metadata.sourceCommit -match '^[0-9a-f]{40}$') 'release.json records the full source commit'
+Check (-not [string]::IsNullOrWhiteSpace($metadata.sourceBranch)) 'release.json records the source branch'
+Check ($metadata.packagedAtUtc -match '^\d{4}-\d{2}-\d{2}T') 'release.json records the packaging time'
+Check ($metadata.sourceDirty -is [bool]) 'release.json records whether the source tree was modified'
+Check ((Get-Content -LiteralPath (Join-Path $release 'README-FunSRO.txt') -Raw) -match [regex]::Escape($metadata.sourceCommit)) 'README names the source commit'
 Add-Type -AssemblyName System.Drawing
 $icon=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $release 'FunSro.exe'))
 try{
