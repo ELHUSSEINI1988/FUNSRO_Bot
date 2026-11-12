@@ -64,7 +64,7 @@ if ($Clean) {
         $source = Join-Path ".\Build" $relative
         if (Test-Path -LiteralPath $source) {
             $target = Join-Path ".\temp" $relative
-            New-Item -ItemType Directory -Path (Split-Path -LiteralPath $target -Parent) -Force > $null
+            New-Item -ItemType Directory -Path (Split-Path -Path $target -Parent) -Force > $null
             Copy-Item -LiteralPath $source -Destination $target -Recurse -Force
         }
     }
@@ -169,7 +169,7 @@ if ($Clean) {
         $source = Join-Path ".\temp" $relative
         if (Test-Path -LiteralPath $source) {
             $target = Join-Path ".\Build" $relative
-            New-Item -ItemType Directory -Path (Split-Path -LiteralPath $target -Parent) -Force > $null
+            New-Item -ItemType Directory -Path (Split-Path -Path $target -Parent) -Force > $null
             Copy-Item -LiteralPath $source -Destination $target -Recurse -Force
         }
     }
