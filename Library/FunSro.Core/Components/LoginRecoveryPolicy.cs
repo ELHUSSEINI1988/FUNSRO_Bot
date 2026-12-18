@@ -108,25 +108,30 @@ public sealed class LoginRecoveryPolicy
         }
     }
 
-    public void CheckTimeout(long now, bool ready)
-    {
-        lock (_gate)
+public void CheckTimeout(long now, bool ready)
         {
-            if (ready && RecoveringPatrol && Stage == LoginStage.Retrying) return;
-            if (ready && Stage != LoginStage.Idle && Stage != LoginStage.Stopped) { Stage = LoginStage.Ready; Deadline = NextRetry = 0; Failure = null; RecoveringPatrol = false; return; }
-            if (Active && Deadline > 0 && now >= Deadline) Fail(Generation, LoginFailure.InitializationTimeout, now);
+            lock (_gate)
+            {
+                if (ready && RecoveringPatrol && Stage == LoginStage.Retrying) return;
+                // Do not auto-reset to Ready if we are in a forced recovery (ClientCrash) Retrying state.
+                // This allows the recovery to proceed to TryClaimRecovery even when Game.Ready is true.
+                if (ready && Stage != LoginStage.Idle && Stage != LoginStage.Stopped && Stage != LoginStage.Retrying) { Stage = LoginStage.Ready; Deadline = NextRetry = 0; Failure = null; RecoveringPatrol = false; return; }
+                if (ready && Stage == LoginStage.Retrying && Failure != LoginFailure.ClientCrash) { Stage = LoginStage.Ready; Deadline = NextRetry = 0; Failure = null; RecoveringPatrol = false; return; }
+                if (Active && Deadline > 0 && now >= Deadline) Fail(Generation, LoginFailure.InitializationTimeout, now);
+            }
         }
-    }
 
-    public bool TryClaimRecovery(long now, bool ready, out long generation)
-    {
-        lock (_gate)
+public bool TryClaimRecovery(long now, bool ready, out long generation)
         {
-            CheckTimeout(now, ready); generation = Generation;
-            if (ready || Stage != LoginStage.Retrying || now < NextRetry) return false;
-            Stage = LoginStage.Recovering; return true;
+            lock (_gate)
+            {
+                CheckTimeout(now, ready); generation = Generation;
+                // Allow claiming recovery for forced relog (ClientCrash) even when ready=true
+                bool allowReady = Stage == LoginStage.Retrying && Failure == LoginFailure.ClientCrash;
+                if (!allowReady && (ready || Stage != LoginStage.Retrying || now < NextRetry)) return false;
+                Stage = LoginStage.Recovering; return true;
+            }
         }
-    }
 
     public bool RestartAfterRecovery(long generation, long now)
     {
@@ -142,7 +147,7 @@ public sealed class LoginRecoveryPolicy
     // A claimed temporary failure may be reset; Ready, Stop and stale attempts may not.
     public bool CanResetFailedClient(long generation, bool ready)
     {
-        lock (_gate) return !ready && Generation == generation && Stage == LoginStage.Recovering
+        lock (_gate) return (!ready || Failure == LoginFailure.ClientCrash) && Generation == generation && Stage == LoginStage.Recovering
             && Failure is LoginFailure.ConnectionTimeout or LoginFailure.GatewayUnavailable
                 or LoginFailure.NetworkFailure or LoginFailure.ClientStartupFailure
                 or LoginFailure.ClientCrash or LoginFailure.InitializationTimeout or LoginFailure.Maintenance;

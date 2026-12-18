@@ -25,6 +25,14 @@ public static class WaypointPositions
         && latestDestination?.Sequence == accepted.Sequence && ReferenceEquals(latestDestination.Session, session)
         && CanRecover(stopped, session, now, current, !moving, latestDestination)
         && stopped.Sequence > accepted.Sequence;
+
+    internal static bool IsScriptArrivalCorrection(Sample sample, Sample accepted, Position target,
+        object session, long now, bool stationary)
+        => stationary && sample?.Origin == "3028Source" && accepted?.Origin == "B021DestinationAccepted"
+        && ReferenceEquals(sample.Session, session) && ReferenceEquals(accepted.Session, session)
+        && sample.Sequence > accepted.Sequence && sample.Tick >= accepted.Tick && sample.Tick <= now
+        && now - sample.Tick <= 3000 && sample.Position.Region.Id == target.Region.Id
+        && float.IsFinite(sample.Position.ZOffset) && sample.Position.DistanceTo(target) <= .75;
     public sealed record MoveAttempt(long Generation, long Tick, object Session, object Connection, string Kind,
         uint TargetId, Position EngineStart, Position Goal, Sample Start, long Baseline, bool? MoveCallback, ushort Opcode);
 
@@ -33,6 +41,7 @@ public static class WaypointPositions
         public Sample Last, Destination;
         public readonly List<Sample> Traversed = new(12);
         public MoveAttempt Move;
+        public long RetiredScriptMove;
         public long Sequence, Generation, LastSnapshot;
         public Position? Target;
         public object TraceSession;
@@ -69,6 +78,80 @@ public static class WaypointPositions
                 && ReferenceEquals(move.Connection, connection) ? move : null;
     }
 
+    public static bool HasUnsettledScriptMove(Player player, object session, object connection)
+    {
+        if (player == null || !States.TryGetValue(player, out var state)) return false;
+        lock (state)
+            return UnsettledScriptMove(state, session, connection) != null;
+    }
+
+    internal static bool CanDispatchAfterScriptCrossing(Player player, object session, object connection, long now)
+    {
+        if (!States.TryGetValue(player, out var state)) return true;
+        lock (state)
+        {
+            var move = state.Move;
+            if (!IsScriptCrossing(move, session, connection))
+                return true;
+
+            var accepted = state.Destination;
+            var sample = state.Last;
+            if (move.MoveCallback != true || !ConfirmsMove(move, accepted) || sample == null || sample.Tick < accepted.Tick
+                || !WaypointProgress.RegionSettlementObserved(sample, accepted, accepted, move.Goal,
+                    session, now, true, player.Movement.Moving, requireServerArrival: true))
+                return false;
+
+            // Dispatch must use the reconciled native origin. An idle interpolation
+            // at the old goal cannot stand in for a newly reported correction.
+            var origin = player.Position;
+            return origin.Region.Id == sample.Position.Region.Id
+                && origin.WorldId == sample.Position.WorldId && origin.LayerId == sample.Position.LayerId
+                && origin.DistanceTo(sample.Position) <= .01
+                && Math.Abs(origin.ZOffset - sample.Position.ZOffset) <= .1;
+        }
+    }
+
+    internal static bool IsScriptCrossing(MoveAttempt move, object session, object connection)
+        => move is { Opcode: 0x7021, Kind: "Script" or "TownConnector" }
+            && ReferenceEquals(move.Session, session) && ReferenceEquals(move.Connection, connection)
+            && move.EngineStart.Region.Id != move.Goal.Region.Id;
+
+    private static MoveAttempt UnsettledScriptMove(State state, object session, object connection)
+        => state.Move is { MoveCallback: false, Kind: "Script" or "TownConnector" } move
+            && ReferenceEquals(move.Session, session) && ReferenceEquals(move.Connection, connection)
+            && move.Generation != state.RetiredScriptMove ? move : null;
+
+    internal static void ObserveLateScriptAcceptance(Player player, object session, object connection, long generation)
+    {
+        if (!States.TryGetValue(player, out var state)) return;
+        lock (state)
+            if (UnsettledScriptMove(state, session, connection) is { } move && move.Generation == generation
+                && ConfirmsMove(move, state.Destination))
+                state.RetiredScriptMove = generation;
+    }
+
+    public static bool TryReconcileUnsettledScriptMove(Player player, object session, object connection,
+        long now, out Sample stopped)
+    {
+        stopped = null;
+        if (player == null || !States.TryGetValue(player, out var state)) return false;
+        lock (state)
+        {
+            var move = UnsettledScriptMove(state, session, connection);
+            if (!CanReconcileScriptMove(move, state.Last, state.Destination, now, player.Movement.Moving))
+                return false;
+            state.RetiredScriptMove = move.Generation;
+            stopped = state.Last;
+            return true;
+        }
+    }
+
+    public static bool CanReconcileScriptMove(MoveAttempt move, Sample stop, Sample destination, long now, bool moving)
+        => move is { MoveCallback: false, Kind: "Script" or "TownConnector" }
+            && stop != null && stop.Sequence > move.Baseline && stop.Tick >= move.Tick
+            && CanRecover(stop, move.Session, now, true, !moving, destination)
+            && (ConfirmsMove(move, destination) || MatchesDestination(move, stop.Position));
+
     public static bool ConfirmsMove(MoveAttempt move, Sample destination)
         => move?.Opcode == 0x7021 && destination?.Origin == "B021DestinationAccepted" && ReferenceEquals(destination.Session, move.Session)
         && destination.Sequence > move.Baseline && MatchesDestination(move, destination.Position);
@@ -98,7 +181,7 @@ public static class WaypointPositions
                 ? start.Position.DistanceTo(fix.Position) : null;
             static string Describe(Sample sample) => sample == null ? "none" : FormattableString.Invariant(
                 $"{sample.Origin}#{sample.Sequence}:{sample.Position.Region.Id}/{sample.Position.X:0.0},{sample.Position.Y:0.0},{sample.Position.ZOffset:0.0}");
-            Log.Notify(FormattableString.Invariant($"[Movement] reason={reason}; decision={decision}; session={RuntimeHelpers.GetHashCode(session)}; generation={move?.Generation}; kind={move?.Kind}; targetId={move?.TargetId ?? Game.SelectedEntity?.UniqueId}; request={move?.Opcode:X4}; goal={move?.Goal}; callback={move?.MoveCallback}; matchedB021={accepted}; start={Describe(start)}; engineStart={move?.EngineStart}; lastServer={Describe(fix)}; displacementFromFreshFix={displacement:0.0}; moving={player.Movement.Moving}."));
+            Log.Notify(FormattableString.Invariant($"[Movement] reason={reason}; decision={decision}; session={RuntimeHelpers.GetHashCode(session)}; connection={RuntimeHelpers.GetHashCode(connection)}; actor={player.UniqueId}; generation={move?.Generation}; kind={move?.Kind}; targetId={move?.TargetId ?? Game.SelectedEntity?.UniqueId}; request={move?.Opcode:X4}; goal={move?.Goal}; callback={move?.MoveCallback}; matchedB021={accepted}; start={Describe(start)}; engineStart={move?.EngineStart}; lastServer={Describe(fix)}; sampleAgeMs={now - fix?.Tick}; displacementFromFreshFix={displacement:0.0}; moving={player.Movement.Moving}."));
         }
     }
     public static void Record(Player player, Position position, object session, string source = "ServerPosition")
@@ -123,12 +206,27 @@ public static class WaypointPositions
 
     private static void CheckTraversalBoundary(State state, Position position, object session, bool spawn)
     {
-        if (spawn || state.Last is { } last
-            && (!ReferenceEquals(last.Session, session) || last.Position.Region.Id != position.Region.Id))
+        if (!spawn && state.Last is { } last
+            && ReferenceEquals(last.Session, session) && last.Position.Region.Id == position.Region.Id)
+            return;
+
+        state.Traversed.Clear();
+        if (spawn)
         {
-            state.Traversed.Clear();
             state.Destination = null;
+            return;
         }
+
+        // Crossing into the region a live move is already heading for does not
+        // invalidate the destination the server accepted for that move. Losing it
+        // here forced every region transition into an unconfirmable move.
+        if (state.Move is { } move && ReferenceEquals(move.Session, session)
+            && move.Goal.Region.Id == position.Region.Id
+            && state.Destination is { } destination && ReferenceEquals(destination.Session, session)
+            && destination.Position.Region.Id == position.Region.Id)
+            return;
+
+        state.Destination = null;
     }
 
     internal static void ClearTraversal(Player player)
@@ -245,27 +343,38 @@ public sealed class WaypointProgress
     // Experimental native dead reckoning, not independent observation of physical movement.
     // A caller must bound the entire trial; this method never authorizes replanning.
     public string ObserveCompatibility(long now, Position estimate, WaypointPositions.Sample source,
-        object session, bool moving, bool current, bool redirected, bool accepted)
+        WaypointPositions.Sample destination, object session, bool moving, bool current, bool redirected, bool accepted)
     {
         if (!current) return "Interrupted";
         if (!accepted) return "MoveNotAcknowledged";
         if (redirected) return "MovementRedirected";
         if (estimate.Region.Id != _start.Region.Id && estimate.Region.Id != _target.Region.Id) return "UnexpectedPosition";
-        if (source != null && source.Sequence > _baseline && source.Sequence > _lastSequence)
+        // Check both the observed last position and the destination's command source (B021Source)
+        // for arrival. After a region transition the observed sample may be stale (spawn position)
+        // while the B021Source carries the fresh server-confirmed movement origin.
+        // The B021Source is checked even when its sequence equals _lastSequence, because
+        // WaypointPositions.Read returns state.Last which IS the B021Source after RecordDestination.
+        WaypointPositions.Sample[] candidates = { source, destination?.CommandSource };
+        foreach (var candidate in candidates)
         {
-            if (!ReferenceEquals(source.Session, session) || source.Tick > now || now - source.Tick > 3000)
-                return "UnusablePositionCorrection";
-            var p = source.Position;
+            if (candidate == null || candidate.Sequence < _baseline) continue;
+            bool isB021Source = candidate.Origin == "B021Source";
+            if (!isB021Source && candidate.Sequence <= _lastSequence) continue;
+            if (!ReferenceEquals(candidate.Session, session) || candidate.Tick > now || now - candidate.Tick > 3000) continue;
+            var p = candidate.Position;
             if ((p.Region.Id != _start.Region.Id && p.Region.Id != _target.Region.Id) || !float.IsFinite(p.X) || !float.IsFinite(p.Y)
-                || !float.IsFinite(p.ZOffset)) return "UnexpectedPosition";
+                || !float.IsFinite(p.ZOffset)) continue;
             // Correction must lie within the current short segment's corridor.
             double dx = _target.X - _start.X, dy = _target.Y - _start.Y;
             double length2 = dx * dx + dy * dy;
             double t = length2 == 0 ? 0 : Math.Clamp(((p.X - _start.X) * dx + (p.Y - _start.Y) * dy) / length2, 0, 1);
             double ex = p.X - (_start.X + t * dx), ey = p.Y - (_start.Y + t * dy);
-            if (ex * ex + ey * ey > 9) return "ServerPositionCorrection";
-            _lastSequence = source.Sequence;
-            if (!moving && p.DistanceTo(_target) <= 3) return "Arrived";
+            if (ex * ex + ey * ey > 9) continue;
+            if (!isB021Source) _lastSequence = candidate.Sequence;
+            // On a region-changing leg, a coincident coordinate in the origin region is not
+            // arrival: the crossing must be corroborated by a sample in the target region.
+            if (!moving && p.DistanceTo(_target) <= 3
+                && (_start.Region.Id == _target.Region.Id || p.Region.Id == _target.Region.Id)) return "Arrived";
         }
         if (moving && estimate.DistanceTo(_start) > .25 && estimate.DistanceTo(_target) > .25)
             _estimatedProgressObserved = true;
@@ -290,6 +399,34 @@ public sealed class WaypointProgress
         return source.Position.Region.Id == target.Region.Id && source.Position.DistanceTo(target) <= 3
             ? "ArrivalObserved" : "ServerPositionCorrection";
     }
+
+    // A region-changing leg is never complete on engine dead reckoning or B021 acceptance alone.
+    // Live maintenance-8 incident: step 24 reported EstimatedStepComplete into a new region while
+    // the last server fix was still the B021Source at the origin region; step 25 was then sent
+    // from the engine estimate and timed out against another actor's B021. Only a fresh
+    // packet-derived stop/correction in the target region proves the crossing actually settled.
+    public static bool RegionSettlementObserved(
+        WaypointPositions.Sample observed,
+        WaypointPositions.Sample accepted,
+        WaypointPositions.Sample destination,
+        Position target,
+        object session,
+        long now,
+        bool current,
+        bool moving,
+        bool requireServerArrival)
+    {
+        if (observed != null
+            && WaypointPositions.IsStoppedAfterMove(observed, accepted, destination, session,
+                now, current, moving)
+            && observed.Position.Region.Id == target.Region.Id
+            && observed.Position.DistanceTo(target) <= 3)
+            return true;
+        return requireServerArrival
+            && WaypointPositions.IsScriptArrivalCorrection(observed, accepted, target,
+                session, now, !moving);
+    }
+
     public WaypointProgress(Position start, Position target, long baseline, long now, long timeout = 60000)
     {
         _start = start; _target = target; _baseline = baseline; _lastSequence = baseline;

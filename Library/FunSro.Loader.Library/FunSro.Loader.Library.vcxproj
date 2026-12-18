@@ -35,7 +35,9 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(SolutionDir)Build\</OutDir>
+    <OutDir Condition="'$(FunSroIsolatedBuild)' == 'true'">$(FunSroBuildRoot)\</OutDir>
+    <OutDir Condition="'$(FunSroIsolatedBuild)' != 'true'">$(SolutionDir)Build\</OutDir>
+    <IntDir Condition="'$(FunSroIsolatedBuild)' == 'true'">$(FunSroBuildRoot)\obj\FunSro.Loader.Library\$(Configuration)\$(Platform)\</IntDir>
     <TargetName>Client.Library</TargetName>
     <LibraryPath>.\Detours;$(LibraryPath)</LibraryPath>
   </PropertyGroup>

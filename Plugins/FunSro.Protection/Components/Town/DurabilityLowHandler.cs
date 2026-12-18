@@ -80,7 +80,7 @@ public class DurabilityLowHandler : AbstractTownHandler
                 return;
             }
 
-            if (Game.Player.UseReturnScroll())
+            if (Kernel.Bot?.RequestTownReturn("DurabilityLow") == true)
                 Log.WarnLang("ReturnToTownDurLow", item.Record.GetRealName());
 
             break;

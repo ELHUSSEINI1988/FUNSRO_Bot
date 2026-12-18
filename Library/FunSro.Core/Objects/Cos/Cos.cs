@@ -132,8 +132,15 @@ public class Cos : SpawnedEntity
         if (item == null)
             return false;
 
+        if (this is Fellow fellow)
+        {
+            var player = Game.Player;
+            var connection = Kernel.Proxy?.Server;
+            return item.TryUseFor(UniqueId, () => ReferenceEquals(Game.Player, player)
+                && ReferenceEquals(player?.Fellow, fellow) && ReferenceEquals(Kernel.Proxy?.Server, connection)
+                && FunSro.Core.Components.ItemUseEvidence.MaySubmitFellowCure(connection));
+        }
         item.UseFor(UniqueId);
-
         return true;
     }
 

@@ -1,3 +1,4 @@
+using FunSro.Core.Components;
 using FunSro.Core.Event;
 
 namespace FunSro.Core.Network.Handler.Agent.Action;
@@ -10,21 +11,31 @@ internal class ActionCommandStateResponse : IPacketHandler
     /// <param name="packet">The packet.</param>
     public void Invoke(Packet packet)
     {
+        var owner = Kernel.Proxy?.Server;
+        var player = Game.Player;
+        if (player == null || (packet.ReceivedFrom != null && !ReferenceEquals(owner, packet.ReceivedFrom)))
+            return;
         var state = packet.ReadByte();
         var recurring = packet.ReadByte();
-        Log.Debug($"[ActionState] B074 state=0x{state:X2}; recurring=0x{recurring:X2}; selectedTarget={Game.SelectedEntity?.UniqueId}");
+        if (SkillManager.DetailedCombatLog)
+            Log.Notify($"[Combat] B074 state=0x{state:X2} recurring=0x{recurring:X2} InAction={Game.Player?.InAction} selectedTarget={Game.SelectedEntity?.UniqueId}");
         if (recurring == 0)
         {
-            Game.Player.InAction = false;
-            Log.Debug("Player has exited in action!");
-            PacketManager.ObserveActionResponse(Kernel.Proxy?.Server, ended: true);
+            player.InAction = false;
+            Log.Notify($"[Combat] B074 player EXITED action");
+            if (state == 0x02 && PacketManager.ObserveTrainingCancellationExit(owner, player))
+                Log.Notify("[Combat] Training cancellation confirmed by B074 EXITED.");
+            PacketManager.ObserveActionResponse(owner, ended: true);
+            ItemUseEvidence.ObservePlayerActionState(owner, player, active: false);
+            ItemUseEvidence.ReconcilePetRequests(owner, player);
             EventManager.FireEvent("OnPlayerExitAction");
         }
         else
         {
-            Game.Player.InAction = true;
-            Log.Debug("Player has entered in action!");
-            PacketManager.ObserveRecurringAction(Kernel.Proxy?.Server);
+            player.InAction = true;
+            Log.Notify($"[Combat] B074 player ENTERED action");
+            PacketManager.ObserveRecurringAction(owner);
+            ItemUseEvidence.ObservePlayerActionState(owner, player, active: true);
             EventManager.FireEvent("OnPlayerInAction");
         }
         /*

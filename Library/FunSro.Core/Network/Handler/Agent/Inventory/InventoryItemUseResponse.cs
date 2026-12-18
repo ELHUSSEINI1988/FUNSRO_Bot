@@ -26,14 +26,15 @@ internal class InventoryItemUseResponse : IPacketHandler
     /// <param name="packet">The packet.</param>
     public void Invoke(Packet packet)
     {
-        if (packet.ReadByte() != 0x01)
+        if (packet.Remaining < 4 || packet.ReadByte() != 0x01)
             return;
 
         var sourceSlot = packet.ReadByte();
         var newAmount = packet.ReadUShort();
 
-        Game.Player.Inventory.UpdateItemAmount(sourceSlot, newAmount);
+        if (!PacketManager.ApplyItemResponseInventory(packet, sourceSlot, newAmount)) return;
 
+        // Subscribers may block or submit another item. Never hold admission/ledger locks here.
         EventManager.FireEvent("OnUseItem", sourceSlot);
     }
 }

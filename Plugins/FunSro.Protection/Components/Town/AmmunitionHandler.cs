@@ -55,7 +55,7 @@ public class AmmunitionHandler : AbstractTownHandler
             return;
 #endif
 
-        Log.WarnLang("ReturnToTownNoAmmo");
-        Game.Player.UseReturnScroll();
+        if (Kernel.Bot?.RequestTownReturn("NoAmmunition") == true)
+            Log.WarnLang("ReturnToTownNoAmmo");
     }
 }

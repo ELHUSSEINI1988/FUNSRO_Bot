@@ -59,11 +59,18 @@ internal static class NativeRegionGraph
         lock(Sync)
         {
             if(ReferenceEquals(_archive,Game.DataPk2)&&_graph!=null)return;
+            var archive=Game.DataPk2;
+            if(archive==null)
+            {
+                // No game data loaded yet: report an empty graph instead of throwing inside recovery.
+                Regions=0;Links=0;InvalidFiles=0;UnmatchedEdges=0;_graph=new();_components=new();_archive=null;return;
+            }
             var edges=new Dictionary<(ushort,ushort),List<Edge>>();var regions=new HashSet<ushort>();int invalid=0,unmatched=0;
+            var regionManager=NavMeshManager.RegionManager;
             for(int i=0;i<32768;i++)
             {
                 ushort id=(ushort)i;
-                if(!NavMeshManager.RegionManager.IsEnabled((RID)id)||!Game.DataPk2.TryGetFile($@"navmesh\nv_{id:X4}.nvm",out var file))continue;
+                if(regionManager==null||!regionManager.IsEnabled((RID)id)||!archive.TryGetFile($@"navmesh\nv_{id:X4}.nvm",out var file))continue;
                 try
                 {
                     using var stream=file.OpenRead().GetStream();var parsed=Read(id,stream);regions.Add(id);
@@ -95,7 +102,7 @@ internal static class NativeRegionGraph
                     foreach(var edge in next)if(!components.ContainsKey(edge.To)){components[edge.To]=region;queue.Enqueue(edge.To);}}
             }
             _components=components;
-            Regions=regions.Count;Links=graph.Values.Sum(x=>x.Count);InvalidFiles=invalid;UnmatchedEdges=unmatched;_archive=Game.DataPk2;_graph=graph;
+            Regions=regions.Count;Links=graph.Values.Sum(x=>x.Count);InvalidFiles=invalid;UnmatchedEdges=unmatched;_archive=archive;_graph=graph;
         }
     }
     internal static ushort? Component(ushort region)

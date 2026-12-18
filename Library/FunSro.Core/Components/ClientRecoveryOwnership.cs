@@ -136,6 +136,9 @@ public partial class ClientManager
         return await OwnedClientShutdown.Close(process, expected, _clientOwner,
             () => current() && ReferenceEquals(process, _process),
             () => Game.Ready || Kernel.Proxy?.IsConnectedToAgentserver == true || Kernel.Proxy?.IsConnectedToGatewayserver == true,
-            () => confirmedDisconnect() || (forceAllowed && !process.Responding), cancellation);
+            () => CanForceClose(forceAllowed, confirmedDisconnect, () => process.Responding), cancellation);
     }
+
+    internal static bool CanForceClose(bool forceAllowed, Func<bool> confirmedDisconnect, Func<bool> responding)
+        => forceAllowed && (confirmedDisconnect() || !responding());
 }

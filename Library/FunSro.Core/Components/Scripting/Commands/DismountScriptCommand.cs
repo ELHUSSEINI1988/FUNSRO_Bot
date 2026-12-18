@@ -48,11 +48,15 @@ internal class DismountScriptCommand : IScriptCommand
         {
             IsBusy = true;
 
+            // A script that dismounts intends to continue on foot; the automatic mount
+            // summon must not convert the remaining route back into a mounted one.
+            MoveScriptCommand.SummonSuppressed = true;
+
             Log.Notify("[Script] Dismounting vehicle...");
             if (!Game.Player.HasActiveVehicle)
                 return true;
 
-            Game.Player.Vehicle.Dismount();
+            Game.Player.Vehicle?.Dismount();
             Thread.Sleep(500);
 
             return true;

@@ -200,6 +200,7 @@ internal class CharacterDataEndResponse : IPacketHandler
 
         //Set instance..
         Game.Player = character;
+        PacketManager.BeginCharacterSession(Kernel.Proxy?.Server, character);
         FunSro.Core.Components.WaypointPositions.Record(character, character.Position, Kernel.Proxy, "CharacterSpawnSource");
         Game.ChunkedPacket = null;
 

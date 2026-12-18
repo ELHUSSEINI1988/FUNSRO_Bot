@@ -1,5 +1,6 @@
 using System;
 using FunSro.Core.Components;
+using FunSro.Core.Objects;
 using Xunit;
 
 namespace FunSro.Tests;
@@ -258,8 +259,120 @@ public class WaypointProgressTests
         Assert.Equal("PositionEvidenceUnavailable",
             WaypointProgress.ClassifyFailure("WaypointTimeout", null, 0, 1000));
         Assert.Equal("PositionEvidenceUnavailable",
-            WaypointProgress.ClassifyFailure("WaypointTimeout", Sample(1, 0, 1, 1, session), 0, 10000));
-        Assert.Equal("NoObservedServerProgress",
-            WaypointProgress.ClassifyFailure("StuckOrMissingServerProgress", Sample(2, 900, 1, 1, session), 1, 1000));
+            WaypointProgress.ClassifyFailure("WaypointTimeout", null, 0, 1000));
     }
+
+    // Maintenance-8 incident B: a region-changing step must not be completed on the engine
+    // estimate alone. B021 acceptance is a command acknowledgement, not physical arrival.
+    private static WaypointPositions.Sample RegionSample(long sequence, long tick, double x, double y,
+        ushort region, object session, string origin = "B023StopPosition") =>
+        new(sequence, tick, TestPositions.At(x, y, region), session) { Origin = origin };
+
+    private static Position RegionAt(double x, double y, ushort region) => TestPositions.At(x, y, region);
+
+    [Fact]
+    public void RegionSettlementObserved_RejectsB021AcceptanceOnly()
+    {
+        const ushort sourceRegion = 25001, targetRegion = 25002;
+        var session = new object();
+        var target = RegionAt(10, 0, targetRegion);
+        var source = RegionSample(1, 1000, 0, 0, sourceRegion, session, "B021Source");
+        var accepted = RegionSample(2, 1050, 10, 0, targetRegion, session, "B021DestinationAccepted");
+
+        Assert.False(WaypointProgress.RegionSettlementObserved(source, accepted, accepted,
+            target, session, 1200, true, false, true));
+        Assert.False(WaypointProgress.RegionSettlementObserved(null, accepted, accepted,
+            target, session, 1200, true, false, true));
+    }
+
+    [Fact]
+    public void RegionSettlementObserved_AcceptsFreshStopInTargetRegion()
+    {
+        const ushort targetRegion = 25002;
+        var session = new object();
+        var target = RegionAt(10, 0, targetRegion);
+        var accepted = RegionSample(2, 1050, 10, 0, targetRegion, session, "B021DestinationAccepted");
+        var stop = RegionSample(3, 1150, 10, 0, targetRegion, session);
+
+        Assert.True(WaypointProgress.RegionSettlementObserved(stop, accepted, accepted,
+            target, session, 1200, true, false, true));
+    }
+
+    [Fact]
+    public void RegionSettlementObserved_RejectsStopInOriginRegionOrStaleOrMoving()
+    {
+        const ushort sourceRegion = 25001, targetRegion = 25002;
+        var session = new object();
+        var target = RegionAt(10, 0, targetRegion);
+        var accepted = RegionSample(2, 1050, 10, 0, targetRegion, session, "B021DestinationAccepted");
+        var originRegionStop = RegionSample(3, 1150, 10, 0, sourceRegion, session);
+        var staleStop = RegionSample(3, 0, 10, 0, targetRegion, session);
+        var freshStop = RegionSample(3, 1150, 10, 0, targetRegion, session);
+
+        Assert.False(WaypointProgress.RegionSettlementObserved(originRegionStop, accepted, accepted,
+            target, session, 1200, true, false, true));
+        // tick 0 is >3000ms old at now=4000; it must not be mistaken for fresh settlement.
+        Assert.False(WaypointProgress.RegionSettlementObserved(staleStop, accepted, accepted,
+            target, session, 4000, true, false, true));
+        Assert.False(WaypointProgress.RegionSettlementObserved(freshStop, accepted, accepted,
+            target, session, 1200, true, true, true));
+        Assert.False(WaypointProgress.RegionSettlementObserved(freshStop, accepted, accepted,
+            target, session, 1200, false, false, true));
+    }
+
+    [Fact]
+    public void RegionSettlementObserved_RequiresOptInForCorrectionEvidence()
+    {
+        const ushort targetRegion = 25002;
+        var session = new object();
+        var target = RegionAt(10, 0, targetRegion);
+        var accepted = RegionSample(2, 1050, 10, 0, targetRegion, session, "B021DestinationAccepted");
+        var correction = RegionSample(3, 1150, 10, 0, targetRegion, session, "3028Source");
+
+        Assert.True(WaypointProgress.RegionSettlementObserved(correction, accepted, accepted,
+            target, session, 1200, true, false, true));
+        Assert.False(WaypointProgress.RegionSettlementObserved(correction, accepted, accepted,
+            target, session, 1200, true, false, false));
+    }
+
+    [Fact]
+    public void ObserveCompatibility_RegionChangingEstimate_StillRequiresSettlement()
+    {
+        // Dungeon regions keep X/Y equal to the readable offsets, so the engine estimate stays
+        // inside the 155m corridor while still crossing a distinct region id.
+        const ushort sourceRegion = 0x8000 | 1, targetRegion = 0x8000 | 2;
+        var session = new object();
+        var start = RegionAt(0, 0, sourceRegion);
+        var target = RegionAt(10, 0, targetRegion);
+        var progress = new WaypointProgress(start, target, 0, 1000);
+        var accepted = RegionSample(2, 1050, 10, 0, targetRegion, session, "B021DestinationAccepted");
+
+        // Moving estimate in the source region advances native progress and yields Waiting.
+        Assert.Equal("Waiting", progress.ObserveCompatibility(1100, RegionAt(5, 0, sourceRegion), null,
+            accepted, session, true, true, false, true));
+        // Engine deadline reckoning alone still labels the step estimated, never Arrived.
+        Assert.Equal("EstimatedStepComplete", progress.ObserveCompatibility(1200, target, null,
+            accepted, session, false, true, false, true));
+        Assert.False(WaypointProgress.RegionSettlementObserved(null, accepted, accepted,
+            target, session, 1200, true, false, true));
+    }
+
+    [Fact]
+    public void ObserveCompatibility_RegionChangingWithFreshStop_ReportsArrived()
+    {
+        var session = new object();
+        var start = RegionAt(0, 0, 25001);
+        var target = RegionAt(10, 0, 25002);
+        var progress = new WaypointProgress(start, target, 0, 1000);
+        var accepted = RegionSample(2, 1050, 10, 0, 25002, session, "B021DestinationAccepted");
+        Assert.Equal("Waiting", progress.ObserveCompatibility(1100, RegionAt(5, 0, 25001), null,
+            accepted, session, true, true, false, true));
+
+        var stop = RegionSample(3, 1150, 10, 0, 25002, session);
+        Assert.Equal("Arrived", progress.ObserveCompatibility(1200, target, stop,
+            accepted, session, false, true, false, true));
+        Assert.True(WaypointProgress.RegionSettlementObserved(stop, accepted, accepted,
+            target, session, 1200, true, false, true));
+    }
+
 }

@@ -1197,12 +1197,10 @@ public static class VipRepairMall
         if (ticket == null || !CanBuy(premiumEntry.Product))
             return false;
 
-        SetPremiumUnconfirmed(true);
-        _premiumUsePending = true;
-        _premiumUseSentAt = now;
-        _status = FunSro.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.cfb8237889", "Using x2HH ticket; waiting for premium buff.");
-
+        var owner = Kernel.Proxy;
+        var player = Game.Player;
         var packet = new Packet(UseItemOpcode);
+        ItemUseEvidence.SelectSource(packet, ticket);
         packet.WriteByte(ticket.Slot);
 
         if (Game.ClientType > GameClientType.Vietnam)
@@ -1210,8 +1208,13 @@ public static class VipRepairMall
         else
             packet.WriteUShort(ticket.Record.Tid);
 
-        PacketManager.SendPacket(packet, PacketDestination.Server);
+        if (!PacketManager.SendObservedItemUse(packet, owner, owner?.Server, null, player))
+            return false;
 
+        SetPremiumUnconfirmed(true);
+        _premiumUsePending = true;
+        _premiumUseSentAt = now;
+        _status = FunSro.Core.Components.LanguageManager.Text("Legacy.VipRepairMall.cfb8237889", "Using x2HH ticket; waiting for premium buff.");
         return true;
     }
 

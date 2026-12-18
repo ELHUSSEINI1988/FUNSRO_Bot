@@ -101,6 +101,9 @@ public class Server : NetBase
     ///     Waits for data.
     /// </summary>
     /// <param name="result">The result.</param>
+    private FunSro.Core.Components.WaypointPositions.MoveAttempt _receiveTraceMove;
+    private int _receiveTraceCount;
+
     private void OnBeginReceiveCallback(IAsyncResult ar)
     {
         if (IsClosing || !EnablePacketDispatcher || !ReferenceEquals(Kernel.Proxy?.Server,this))
@@ -111,6 +114,18 @@ public class Server : NetBase
         try
         {
             receivedSize = _socket.EndReceive(ar, out var error);
+            var proxy = Kernel.Proxy;
+            var move = FunSro.Core.Components.WaypointPositions.ReadMove(Game.Player, proxy, this);
+            if (move?.Kind is "Script" or "TownConnector" && Environment.TickCount64 - move.Tick <= 8000)
+            {
+                if (_receiveTraceMove?.Generation != move.Generation || !ReferenceEquals(_receiveTraceMove?.Session, move.Session))
+                {
+                    _receiveTraceMove = move;
+                    _receiveTraceCount = 0;
+                }
+                if (_receiveTraceCount++ < 8 || receivedSize == 0 || error != SocketError.Success)
+                    Log.Notify($"[MovementRead] connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this)}; generation={move.Generation}; tcpBytes={receivedSize}; socket={error}; elapsedMs={Environment.TickCount64 - move.Tick}.");
+            }
             if (receivedSize == 0 || error != SocketError.Success)
             {
                 OnDisconnected();

@@ -83,19 +83,12 @@ public struct Position
         // World map coordinates has been provided
         if (!Region.IsDungeon)
         {
-            var xOffset = MathF.Abs(x) % 192.0f * 10.0f;
-            if (x < 0)
-                xOffset = 1920.0f - xOffset;
-
-            var yOffset = MathF.Abs(y) % 192.0f * 10.0f;
-            if (y < 0)
-                yOffset = 1920.0f - yOffset;
-
-            Region.X = (byte)MathF.Round((x - xOffset / 10.0f) / 192.0f + 135.0f);
-            Region.Y = (byte)MathF.Round((y - yOffset / 10.0f) / 192.0f + 92.0f);
-
-            XOffset = xOffset;
-            YOffset = yOffset;
+            var sectorX = MathF.Floor(x / 192f);
+            var sectorY = MathF.Floor(y / 192f);
+            Region.X = (byte)(sectorX + 135f);
+            Region.Y = (byte)(sectorY + 92f);
+            XOffset = (x - sectorX * 192f) * 10f;
+            YOffset = (y - sectorY * 192f) * 10f;
             return;
         }
 
@@ -135,6 +128,11 @@ public struct Position
         Region.X = xSector;
         Region.Y = ySector;
     }
+
+    public bool SameWorld(Position other)
+        => WorldId == other.WorldId && LayerId == other.LayerId
+            && Region.IsDungeon == other.Region.IsDungeon
+            && (!Region.IsDungeon || Region.Id == other.Region.Id);
 
     /// <summary>
     ///     Calculates the distance to the destination

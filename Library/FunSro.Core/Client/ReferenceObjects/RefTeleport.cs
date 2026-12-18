@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using FunSro.Core.Objects;
 
@@ -57,16 +57,32 @@ public class RefTeleport : IReference<uint>
 
     public Position GetApproachPosition()
     {
-        var arrival = GetPosition();
-        var physical = Character?.TeleportObjectPosition;
+        return CalculateApproachPosition(GetPosition(), Character?.TeleportObjectPosition);
+    }
+
+    internal static Position CalculateApproachPosition(Position arrival, Position? physical)
+    {
         if (!physical.HasValue) return arrival;
-        var distance = physical.Value.DistanceTo(arrival);
-        if (distance <= 25) return arrival;
-        // Stay outside the static object's centre. The existing NavMesh must
-        // validate this approach and the live spawned UID must still resolve.
-        var fraction = 25f / (float)distance;
-        return new Position(physical.Value.X + (arrival.X - physical.Value.X) * fraction,
-            physical.Value.Y + (arrival.Y - physical.Value.Y) * fraction) { ZOffset = arrival.ZOffset };
+
+        var npcPosition = physical.Value;
+        if (npcPosition.Region.Id != arrival.Region.Id || npcPosition.WorldId != arrival.WorldId
+            || npcPosition.LayerId != arrival.LayerId)
+            return arrival;
+
+        const float npcSelectionApproachDistance = 4f;
+        var distance = npcPosition.DistanceTo(arrival);
+        if (!double.IsFinite(distance) || distance <= npcSelectionApproachDistance) return arrival;
+
+        // Keep the validated NavMesh endpoint just outside the NPC collision centre,
+        // but close enough for the server to accept native selection after arrival.
+        var fraction = npcSelectionApproachDistance / (float)distance;
+        return new Position(npcPosition.X + (arrival.X - npcPosition.X) * fraction,
+            npcPosition.Y + (arrival.Y - npcPosition.Y) * fraction)
+        {
+            ZOffset = arrival.ZOffset,
+            WorldId = arrival.WorldId,
+            LayerId = arrival.LayerId,
+        };
     }
 
     #region Fields

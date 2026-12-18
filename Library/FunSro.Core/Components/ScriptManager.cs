@@ -1,11 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using FunSro.Core.Components.Scripting;
 using FunSro.Core.Event;
 using FunSro.Core.Objects;
+using FunSro.Core.Network;
 
 namespace FunSro.Core.Components;
 
@@ -66,6 +68,7 @@ public class ScriptManager
     public static bool Paused { get; private set; }
     private static int _executionLease;
     private static long _generation;
+    internal static long ExecutionGeneration => Volatile.Read(ref _generation);
     private static CancellationTokenSource _cancellation = new();
     public static CancellationToken Cancellation => _cancellation.Token;
     public static bool LastRunSucceeded { get; private set; }
@@ -75,6 +78,8 @@ public class ScriptManager
     public static CorrectedWalk LastCorrectedWalk { get; internal set; }
     public static bool RequireConfirmedWaypoints { get; private set; }
     public static bool ExperimentalMovementCompatibility { get; private set; }
+    public static bool ValidatedRoute { get; private set; }
+    internal static bool WorldWalkOnFoot { get; private set; }
     private static long _compatibilityDeadline;
     public static bool CompatibilityExpired => ExperimentalMovementCompatibility && Environment.TickCount64 >= _compatibilityDeadline;
 
@@ -164,9 +169,144 @@ public class ScriptManager
 
     internal static Func<Position, CancellationToken, bool?> RecoverObstacle { get; private set; }
     internal static bool RequireServerArrival { get; private set; }
+    internal static bool TownConnectorStep { get; private set; }
+
+    private sealed record TownProgress(string Script, string Hash, Player Player, Server Connection,
+        ushort Region, long StartSampleSequence, Position Position, string[] Commands, int ConnectorLength, int NextCommand, bool ServiceUnconfirmed,
+        bool Completed);
+
+    private static TownProgress _townProgress;
+
+    public static bool HasTownCheckpoint(string path)
+    {
+        var progress = Volatile.Read(ref _townProgress);
+        var player = Game.Player;
+        if (progress == null || player == null
+            || !string.Equals(progress.Script, path, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(progress.Player.Name, player.Name, StringComparison.Ordinal))
+            return false;
+
+        if (!progress.Completed) return true;
+        var sample = WaypointPositions.Read(player, Kernel.Proxy);
+        return ReferenceEquals(progress.Player, player) && ReferenceEquals(progress.Connection, Kernel.Proxy?.Server)
+            && !(sample is { Origin: "CharacterSpawnSource" } && sample.Sequence > progress.StartSampleSequence);
+    }
+
+    public static void RunTownScript(int connectorLength)
+    {
+        var path = File;
+        if (path == null)
+        {
+            RunScript(false, false, false, false, townConnectorLength: connectorLength, townScript: true);
+            return;
+        }
+
+        var player = Game.Player;
+        var connection = Kernel.Proxy?.Server;
+        LastRunSucceeded = false;
+        if (player == null || connection?.IsConnected != true || connection.IsClosing || Commands == null
+            || Kernel.Bot?.Running != true)
+            return;
+
+        string hash;
+        using (var script = System.IO.File.OpenRead(path))
+            hash = Convert.ToHexString(SHA256.HashData(script));
+
+        var progress = Volatile.Read(ref _townProgress);
+        if (HasTownCheckpoint(path) && progress != null)
+        {
+            if (!ReferenceEquals(progress.Player, player) || !ReferenceEquals(progress.Connection, connection)
+                || progress.Hash != hash || progress.Region != player.Position.Region.Id || progress.ServiceUnconfirmed
+                || player.Movement.Moving || player.InAction || player.Teleportation != null
+                || PacketManager.HasPendingAction(connection) || ItemUseEvidence.HasPending(connection))
+            {
+                LastRunSucceeded = false;
+                Log.Warn("[Return] Town checkpoint needs reconciliation; previous services will not be replayed.");
+                return;
+            }
+
+            if (progress.Completed)
+            {
+                LastRunSucceeded = true;
+                return;
+            }
+
+            var sample = WaypointPositions.Read(player, Kernel.Proxy);
+            var destination = WaypointPositions.ReadDestination(player, Kernel.Proxy);
+            var attempt = WaypointPositions.ReadMove(player, Kernel.Proxy, connection);
+            if (sample == null || !ReferenceEquals(sample.Session, Kernel.Proxy)
+                || sample.Position.Region.Id != progress.Region || sample.Position.DistanceTo(player.Position) > .25
+                || sample.Position.DistanceTo(progress.Position) > .25
+                || sample.Position.WorldId != progress.Position.WorldId || sample.Position.LayerId != progress.Position.LayerId
+                || Math.Abs(sample.Position.ZOffset - progress.Position.ZOffset) > 1
+                || (attempt != null && sample.Sequence <= attempt.Baseline)
+                || !(sample.Origin == "CharacterSpawnSource" && destination == null
+                    || WaypointPositions.CanRecover(sample, Kernel.Proxy, Environment.TickCount64, true, true, destination)))
+            {
+                LastRunSucceeded = false;
+                Log.Warn("[Return] Town checkpoint needs a trusted stationary position.");
+                return;
+            }
+
+            Log.Notify($"[Return] Resuming town script at command {progress.NextCommand + 1}.");
+        }
+        else
+        {
+            progress = new(path, hash, player, connection, player.Position.Region.Id,
+                WaypointPositions.Read(player, Kernel.Proxy)?.Sequence ?? 0,
+                player.Position, Commands.ToArray(), connectorLength, 0, false, false);
+        }
+
+        RunScript(false, false, false, false, townConnectorLength: progress.ConnectorLength,
+            townScript: true, townProgress: progress);
+    }
+
+    public static void RunValidatedWorldWalk() => RunValidatedWorldWalk(false);
+
+    public static void RunValidatedWorldWalk(bool onFoot)
+    {
+        LastRunSucceeded = false;
+        if (Commands == null || Game.Player == null) return;
+        if (!WalkRoutePlan.TryValidate(Commands, Game.Player.Position, out _, out var error))
+        {
+            Log.Warn("[Walk] World walking preflight failed: " + error);
+            return;
+        }
+
+        RunScriptCore(false, false, false, false, townScript: true, worldWalkOnFoot: onFoot);
+    }
+
+    /// <summary>
+    ///     Per-command evidence mode for a script run. Kept as a pure function so the exact
+    ///     production rule can be regression-tested without a live game.
+    ///
+    ///     A locally generated TownConnector prefix is an ordinary walking leg of a validated
+    ///     town route, not an NPC transaction. It must NOT demand packet-derived arrival
+    ///     samples that ordinary walking does not produce: doing so stranded the 08:01
+    ///     Alexandria departure on a same-region connector leg as PositionEvidenceUnavailable.
+    ///     Connector legs remain protected by NavMesh preflight, matched B021 destination
+    ///     acceptance, the bounded progress window and Manual Stop ownership (ValidatedRoute
+    ///     is still true for the whole town run). Only service commands need an explicit
+    ///     server receipt, because their completion cannot be inferred from movement state.
+    /// </summary>
+    internal static void ResolveCommandEvidenceMode(bool runRequiresConfirmedWaypoints,
+        bool runRequiresServerArrival, bool townScript, bool isServiceCommand,
+        out bool requireConfirmedWaypoints, out bool requireServerArrival)
+    {
+        requireConfirmedWaypoints = runRequiresConfirmedWaypoints || (townScript && isServiceCommand);
+        requireServerArrival = runRequiresServerArrival || (townScript && isServiceCommand);
+    }
 
     private static void RunScript(bool useNearbyWaypoint, bool ignoreBotRunning, bool requireConfirmedWaypoints,
-        bool compatibility, Func<Position, CancellationToken, bool?> recoverObstacle = null, bool requireServerArrival = false)
+        bool compatibility, Func<Position, CancellationToken, bool?> recoverObstacle = null, bool requireServerArrival = false,
+        int townConnectorLength = 0, bool townScript = false, TownProgress townProgress = null)
+        => RunScriptCore(useNearbyWaypoint, ignoreBotRunning, requireConfirmedWaypoints, compatibility,
+            recoverObstacle, requireServerArrival, townConnectorLength, townScript, townProgress);
+
+    private static void RunScriptCore(bool useNearbyWaypoint, bool ignoreBotRunning, bool requireConfirmedWaypoints,
+        bool compatibility, Func<Position, CancellationToken, bool?> recoverObstacle = null, bool requireServerArrival = false,
+        int townConnectorLength = 0, bool townScript = false, TownProgress townProgress = null,
+        bool worldWalkOnFoot = false)
     {
         if (Commands == null || Commands.Length == 0)
         {
@@ -184,7 +324,7 @@ public class ScriptManager
         try
         {
             _cancellation.Dispose(); _cancellation = new CancellationTokenSource();
-            var commands = Commands?.ToArray() ?? Array.Empty<string>();
+            var commands = townProgress?.Commands ?? Commands?.ToArray() ?? Array.Empty<string>();
             if (compatibility)
             {
                 if (!Game.Ready || Game.Player == null || Kernel.Bot.Running || Game.Player.HasActiveVehicle
@@ -195,11 +335,16 @@ public class ScriptManager
             ExperimentalMovementCompatibility = compatibility;
             if (requireConfirmedWaypoints && !WalkRoutePlan.TryValidate(commands, Game.Player.Position, out _, out var routeError))
             { error = true; Log.Warn("[Walk] Preflight failed: " + routeError + "; no movement sent."); return; }
+            ValidatedRoute = requireConfirmedWaypoints || townScript;
+            WorldWalkOnFoot = worldWalkOnFoot;
+            // Every run starts with clean move-command state (teleport dismount flag / foot-only mode).
+            FunSro.Core.Components.Scripting.Commands.MoveScriptCommand.ResetScriptState();
             Running = true; Paused = false;
             RequireConfirmedWaypoints = requireConfirmedWaypoints;
             RecoverObstacle = requireConfirmedWaypoints ? recoverObstacle : null;
             RequireServerArrival = requireServerArrival;
-            CurrentLineIndex = useNearbyWaypoint && Game.Player != null ? FindNearestMoveCommandLine() : 0;
+            CurrentLineIndex = townProgress?.NextCommand
+                ?? (useNearbyWaypoint && Game.Player != null ? FindNearestMoveCommandLine() : 0);
             for (; CurrentLineIndex < commands.Length; CurrentLineIndex++)
             {
                 if (generation != Volatile.Read(ref _generation) || !Running || Paused || !Game.Ready
@@ -208,12 +353,26 @@ public class ScriptManager
                 if (string.IsNullOrEmpty(line) || line.StartsWith("//") || line.StartsWith("#")) continue;
                 var arguments = line.Split(new[] { ArgumentSeparator, '\t' }, StringSplitOptions.RemoveEmptyEntries);
                 var handler = CommandHandlers?.FirstOrDefault(h => h.Name == arguments[0]);
-                if (handler == null || handler.IsBusy) { error = true; LogScriptMessage("Missing or busy command handler.", CurrentLineIndex, LogLevel.Warning); break; }
+                if (handler == null || handler.IsBusy) { error = true; LogScriptMessage("Missing or busy command handler.", DisplayLineNumber(CurrentLineIndex), LogLevel.Warning); break; }
+                TownConnectorStep = CurrentLineIndex < townConnectorLength;
+                var isServiceCommand = handler.Name is "buy" or "store" or "repair" or "teleport" or "sell" or "npc";
+                ResolveCommandEvidenceMode(requireConfirmedWaypoints, requireServerArrival, townScript,
+                    isServiceCommand, out var commandConfirmed, out var commandServerArrival);
+                RequireConfirmedWaypoints = commandConfirmed;
+                RequireServerArrival = commandServerArrival;
                 EventManager.FireEvent("OnScriptStartExecuteCommand", handler, CurrentLineIndex);
+                if (townProgress != null)
+                    Volatile.Write(ref _townProgress, townProgress with
+                        { NextCommand = CurrentLineIndex, ServiceUnconfirmed = isServiceCommand, Position = Game.Player.Position });
                 var success = handler.Execute(arguments.Skip(1).ToArray());
+                if (townProgress != null && success && generation == Volatile.Read(ref _generation))
+                    Volatile.Write(ref _townProgress, townProgress with
+                        { NextCommand = CurrentLineIndex + 1, Position = Game.Player.Position });
                 EventManager.FireEvent("OnScriptFinishExecuteCommand", handler, success, CurrentLineIndex);
-                if (!success) { error = true; LogScriptMessage("Command failed; route halted.", CurrentLineIndex, LogLevel.Warning); break; }
+                if (!success) { error = true; LogScriptMessage("Command failed; route halted.", DisplayLineNumber(CurrentLineIndex), LogLevel.Warning); break; }
             }
+            if (townProgress != null && !error && generation == Volatile.Read(ref _generation))
+                Volatile.Write(ref _townProgress, townProgress with { NextCommand = commands.Length, Completed = true });
         }
         catch (Exception ex) { error = true; Log.Warn("[Script] Execution failed: " + ex.GetType().Name); }
         finally
@@ -223,8 +382,11 @@ public class ScriptManager
             if (compatibility) Log.Warn("[Walk] Compatibility trial ended; estimated steps are NOT confirmed route arrival; Training not resumed.");
             ExperimentalMovementCompatibility = false;
             RequireConfirmedWaypoints = false;
+            ValidatedRoute = false;
+            WorldWalkOnFoot = false;
             RecoverObstacle = null;
             RequireServerArrival = false;
+            TownConnectorStep = false;
             Interlocked.Exchange(ref _executionLease, 0);
         }
     }
@@ -320,6 +482,8 @@ public class ScriptManager
     /// <param name="line">The line.</param>
     /// <param name="level">The level.</param>
     /// <param name="command">The command.</param>
+    internal static int DisplayLineNumber(int zeroBasedLine) => zeroBasedLine + 1;
+
     private static void LogScriptMessage(
         string message,
         int line,

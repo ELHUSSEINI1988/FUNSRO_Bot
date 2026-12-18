@@ -19,4 +19,6 @@ public enum ObjectReqLevelType
     MasteryWarlock = 516, //워락204
     MasteryBard = 517, //바드205
     MasteryCleric = 518, //클레릭206
+
+    FellowLevel = 1026,
 }

@@ -6,16 +6,17 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <OutputPath>.\..\..\Build</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Description>A open source bot for Silkroad Online</Description>
-    <Copyright>Copyright � 2026, RSBot Team</Copyright>
+    <Description>Independent Silkroad-R bot and automation application</Description>
+    <Copyright>Copyright © 2026, FunSRO Bot Contributors</Copyright>
     <PackageProjectUrl>https://github.com/SDClowen/RSBot</PackageProjectUrl>
     <RepositoryUrl>https://github.com/SDClowen/RSBot</RepositoryUrl>
     <OutputType>WinExe</OutputType>
     <AssemblyName>FunSro</AssemblyName>
     <RootNamespace>FunSro</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <InformationalVersion>2.10.0</InformationalVersion>
-    <AssemblyVersion>2.10.0</AssemblyVersion>
+    <InformationalVersion>2.11.1</InformationalVersion>
+    <AssemblyVersion>2.11.1.0</AssemblyVersion>
+    <AssemblyProduct>FunSRO Bot</AssemblyProduct>
     <PlatformTarget>x86</PlatformTarget>
     <UseWPF>False</UseWPF>
     <Platforms>AnyCPU;x86</Platforms>
@@ -27,6 +28,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Library\FunSro.Core\FunSro.Core.csproj">
+      <Private>True</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Plugins\FunSro.General\FunSro.General.csproj">
       <Private>True</Private>
     </ProjectReference>
     <ProjectReference Include="..\..\SDUI\SDUI.csproj" />
@@ -41,6 +45,19 @@
     <ItemGroup>
       <DependencyFiles Include="..\..\Dependencies\**\*.*" />
     </ItemGroup>
-    <Copy SourceFiles="@(DependencyFiles)" DestinationFolder="..\..\Build\Data\%(RecursiveDir)" />
+    <Copy SourceFiles="@(DependencyFiles)" DestinationFolder="$(FunSroBuildRoot)\Data\%(RecursiveDir)" />
+
+    <ItemGroup Condition="'$(FunSroIsolatedBuild)' == 'true'">
+      <IsolatedTrackedLanguageFiles Include="..\..\Build\Data\Languages\**\*.*" />
+      <IsolatedTrackedScriptFiles Include="..\..\Build\Data\Scripts\**\*.*" />
+    </ItemGroup>
+    <Copy Condition="'$(FunSroIsolatedBuild)' == 'true'"
+          SourceFiles="@(IsolatedTrackedLanguageFiles)"
+          DestinationFolder="$(FunSroBuildRoot)\Data\Languages\%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
+    <Copy Condition="'$(FunSroIsolatedBuild)' == 'true'"
+          SourceFiles="@(IsolatedTrackedScriptFiles)"
+          DestinationFolder="$(FunSroBuildRoot)\Data\Scripts\%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
   </Target>
 </Project>

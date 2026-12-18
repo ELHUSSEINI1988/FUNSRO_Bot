@@ -82,13 +82,39 @@ internal static class ContinuousObstacleProbe
         typeof(Proxy).GetProperty("Server").SetValue(proxy, server);
         using var run = new CancellationTokenSource();
         var bot = Kernel.Bot = new Bot { Running = true, TokenSource = run };
+          var activeGeneration = policy.Begin(options, 0);
+          policy.Advance(activeGeneration, LoginStage.Ready, 1);
+          long policyTick = 2;
         int requests = 0;
-        bool Recover(Server _) { requests++; return true; }
+          bool Recover(Server _)
+          {
+              requests++;
+              return policy.TryBeginPatrolRecovery(activeGeneration, policyTick);
+          }
         Bot.PatrolRecoveryRequested += Recover;
         try
         {
             Check(bot.TryRecoverPatrol(run, server) && !bot.TryRecoverPatrol(run, server) && requests == 1,
-                "The bot consumes only one autonomous recovery opportunity");
+                  "The same connection cannot recover twice");
+              var replacement = new Server();
+              Check(policy.TryClaimRecovery(20000, false, out claim) && policy.RestartAfterRecovery(claim, 20000),
+                  "First owned recovery transitions to a new login generation");
+              activeGeneration = policy.Generation;
+              Check(policy.Advance(activeGeneration, LoginStage.Ready, 30000), "Replacement login reaches Ready");
+              policyTick = 95000;
+              typeof(Proxy).GetProperty("Server").SetValue(proxy, replacement);
+              using var replacementRun = new CancellationTokenSource();
+              bot.TokenSource = replacementRun;
+              Check(!bot.TryRecoverPatrol(run, replacement) && !bot.TryRecoverPatrol(replacementRun, replacement),
+                  "Replacement must use the current run and observe the recovery cooldown");
+              typeof(Bot).GetField("_lastPatrolRecoveryTick", BindingFlags.Instance | BindingFlags.NonPublic)
+                  .SetValue(bot, Environment.TickCount64 - 61_000);
+              Check(bot.TryRecoverPatrol(replacementRun, replacement) && requests == 2,
+                  "A current replacement connection can use the second recovery");
+              var third = new Server();
+              typeof(Proxy).GetProperty("Server").SetValue(proxy, third);
+              Check(!bot.TryRecoverPatrol(replacementRun, third) && requests == 2,
+                  "Further connections cannot renew the autonomous budget");
             FunSro.Core.Event.EventManager.SubscribeEvent("OnManualTrainingStop", () =>
             {
                 policy.Stop();
@@ -96,10 +122,10 @@ internal static class ContinuousObstacleProbe
             });
             Bot.SetPatrolRecoveryPending(true);
             bot.Running = false; // The previous Training run has already stopped after disconnect.
-            bot.ApplyTrainingButton(true, run, bot.StopRevision);
+              bot.ApplyTrainingButton(true, replacementRun, bot.StopRevision);
             Check(policy.Stage == LoginStage.Stopped && !Bot.PatrolRecoveryPending
                 && !policy.TryClaimRecovery(50000, false, out _)
-                && !bot.TryRecoverPatrol(run, server) && requests == 1,
+                  && !bot.TryRecoverPatrol(replacementRun, third) && requests == 2,
                 "The original Stop command cancels recovery even after Training stopped");
         }
         finally { Bot.PatrolRecoveryRequested -= Recover; }
@@ -214,6 +240,8 @@ internal static class ContinuousObstacleProbe
         var bundle = assembly.GetType("FunSro.Training.Bundle.Movement.MovementBundle", true);
         var observe = bundle.GetMethod("ObserveOptional", hidden);
         var rebase = bundle.GetMethod("RebaseAcknowledgedStart", hidden);
+        var nativeClearance = bundle.GetMethod("HasPatrolRebaseClearance", hidden)
+            .CreateDelegate<Func<Position, Position, bool>>();
         var release = bundle.GetMethod("CanReleaseInterruptedPatrol", hidden);
         var session = new object();
         var origin = new Position(-8368.1f, -2596.1f);
@@ -227,15 +255,29 @@ internal static class ContinuousObstacleProbe
         var later = source with { Sequence = 8, Tick = 1200, Origin = "3028Source",
             Position = new Position(-8370, -2588) };
         var stopped = source with { Sequence = 9, Tick = 1300, Origin = "B023StopPosition" };
+        var settle = bundle.GetMethod("CanSettleNativePatrol", hidden);
+        bool Settles(WaypointPositions.Sample sample, long now, bool blocked = false)
+            => (bool)settle.Invoke(null, new object[] { move, ack, sample, goal, corrected, now, 100f, false, blocked });
+        if (!Settles(source, 12000) || Settles(source, 1500) || Settles(source, 12000, true)
+            || Settles(source with { Session = new object() }, 12000)
+            || !Settles(later with { Position = goal }, 1500))
+            throw new InvalidOperationException("Native Patrol settlement ignored time, connection, pending action or position evidence");
+        Console.WriteLine("PASS matched Patrol can settle locally without B023; early, pending and retired-session evidence refused");
         string Observe(WaypointPositions.MoveAttempt candidate, WaypointPositions.Sample sample)
             => (string)observe.Invoke(null, new object[] { candidate, ack, sample, 1500L, false, false });
         Position? Rebase(WaypointPositions.Sample receipt, Func<Position, Position, bool> clear)
             => (Position?)rebase.Invoke(null, new object[] { move, receipt, 1500L, clear });
         bool Release(WaypointPositions.Sample sample, WaypointPositions.Sample destination = null,
             bool moving = false, long now = 1500)
-            => (bool)release.Invoke(null, new object[] { move, sample, destination ?? ack, ack.Sequence, now, moving });
+            => (bool)release.Invoke(null, new object[] { move, sample, destination ?? ack, ack.Sequence, now, moving, null });
 
         var rebased = Rebase(ack, (from, to) => from.DistanceTo(corrected) < .01 && to.DistanceTo(goal) < .01);
+        var originalCollision = Kernel.EnableCollisionDetection;
+        Kernel.EnableCollisionDetection = false;
+        var disabledCollisionStillRequiresEvidence = Rebase(ack, nativeClearance) is Position
+            && Rebase(ack with { CommandSource = source with { Sequence = 5 } }, nativeClearance) == null
+            && Rebase(ack with { CommandSource = source with { Session = new object() } }, nativeClearance) == null;
+        Kernel.EnableCollisionDetection = originalCollision;
         Kernel.OfflineMode = true;
         Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
         var player = new Player(0) { UniqueId = 17 };
@@ -288,10 +330,15 @@ internal static class ContinuousObstacleProbe
             new object[] { player, proxy, null, goal, "Patrol", (ushort)0x7021 });
         Set("_optionalMove", WaypointPositions.ReadMove(player, proxy, null));
         Set("_acceptedSequence", 0L);
-        Set("_correctionSince", Environment.TickCount64 - 6000);
-        var expiredStopsSafely = (bool)hold.Invoke(observer, null) && !Kernel.Bot.Running
-            && retryRun.IsCancellationRequested && bundle.GetField("_optionalMove", fields).GetValue(observer) != null;
-        var cancelledStillFenced = (bool)hold.Invoke(observer, null);
+        Set("_correctionSince", Environment.TickCount64 - 61000);
+        var expiredParksSafely = (bool)hold.Invoke(observer, null) && Kernel.Bot.Running
+            && bundle.GetField("_parkedPatrol", fields).GetValue(observer) != null
+            && !retryRun.IsCancellationRequested && bundle.GetField("_optionalMove", fields).GetValue(observer) != null;
+        var parkedStillFenced = (bool)hold.Invoke(observer, null);
+        WaypointPositions.RecordDestination(player, goal, proxy);
+        WaypointPositions.Record(player, goal, proxy, "B023StopPosition");
+        var parkedResumesOnEvidence = !(bool)hold.Invoke(observer, null) && Kernel.Bot.Running
+            && bundle.GetField("_optionalMove", fields).GetValue(observer) == null;
         var replacement = new Player(0) { UniqueId = player.UniqueId };
         replacement.SetSource(corrected);
         typeof(Game).GetProperty("Player").SetValue(null, replacement);
@@ -318,8 +365,44 @@ internal static class ContinuousObstacleProbe
         WaypointPositions.RecordDestination(replacement, goal, newProxy);
         WaypointPositions.Record(replacement, corrected, newProxy, "B023StopPosition");
         var detourRetired = !(bool)hold.Invoke(observer, null);
+        var boundaryProxy = Kernel.Proxy = new Proxy();
+        Player BoundaryPlayer(Position at)
+        {
+            var value = new Player(0) { UniqueId = 21 };
+            typeof(Game).GetProperty("Player").SetValue(null, value);
+            WaypointPositions.Record(value, at, boundaryProxy, "3028Source");
+            return value;
+        }
+        void BeginAt(Player player, Position target)
+            => typeof(WaypointPositions).GetMethod("BeginMove", hidden).Invoke(null,
+                new object[] { player, boundaryProxy, null, target, "Patrol", (ushort)0x7021 });
+        var regionA = new Position(new Region(20815), 100, 100, 0);
+        var regionB = new Position(new Region(20559), -40, 60, 0);
+        var regionC = new Position(new Region(20382), 10, -10, 0);
+        var keepPlayer = BoundaryPlayer(regionA);
+        BeginAt(keepPlayer, regionB);
+        WaypointPositions.RecordDestination(keepPlayer, regionB, boundaryProxy);
+        WaypointPositions.Record(keepPlayer, regionB, boundaryProxy, "3028Source");
+        var keptAcrossGoalBoundary = WaypointPositions.ReadDestination(keepPlayer, boundaryProxy)?.Position.Region.Id
+            == regionB.Region.Id;
+        var foreignPlayer = BoundaryPlayer(regionA);
+        BeginAt(foreignPlayer, regionB);
+        WaypointPositions.RecordDestination(foreignPlayer, regionB, boundaryProxy);
+        WaypointPositions.Record(foreignPlayer, regionC, boundaryProxy, "3028Source");
+        var clearedOnForeignBoundary = WaypointPositions.ReadDestination(foreignPlayer, boundaryProxy) == null;
+        var stalePlayer = BoundaryPlayer(regionA);
+        BeginAt(stalePlayer, regionB);
+        WaypointPositions.RecordDestination(stalePlayer, regionC, boundaryProxy);
+        WaypointPositions.Record(stalePlayer, regionB, boundaryProxy, "3028Source");
+        var clearedOnStaleDestination = WaypointPositions.ReadDestination(stalePlayer, boundaryProxy) == null;
+        var spawnPlayer = BoundaryPlayer(regionA);
+        BeginAt(spawnPlayer, regionB);
+        WaypointPositions.RecordDestination(spawnPlayer, regionB, boundaryProxy);
+        WaypointPositions.Record(spawnPlayer, regionB, boundaryProxy, "CharacterSpawnSource");
+        var spawnClearsBoundary = WaypointPositions.ReadDestination(spawnPlayer, boundaryProxy) == null;
         var cases = new[]
         {
+            (disabledCollisionStillRequiresEvidence, "Collision disabled still requires paired current-session evidence"),
             (Observe(move, source) == "CorrectionPending", "Incident reproduces the old estimated-start corridor failure"),
             (rebased is Position position && position.DistanceTo(corrected) < .01
                 && Observe(move with { EngineStart = position }, source) == "ProgressUnconfirmed",
@@ -344,9 +427,14 @@ internal static class ContinuousObstacleProbe
             (unconfirmedHeld && stopAloneHeld && restartStillHeld && lateAckAloneHeld && unconfirmedRetired,
                 "Without B021 the optional move stays fenced across Start until late matching acceptance and a newer server stop"),
             (cleanStart, "Clean Start uses spawn and discards prior receipts without an outstanding move"),
-            (expiredStopsSafely && cancelledStillFenced, "Permanently absent B021 stops the current run and keeps unsafe movement fenced"),
+            (expiredParksSafely && parkedStillFenced && parkedResumesOnEvidence,
+                "Timed-out Patrol keeps the run and fence, then resumes on matching acceptance and stop"),
             (reconnectStarts, "Replacement session starts from spawn and cannot read an old player's late receipt"),
-            (detourHeld && detourStopAloneHeld && detourRetired, "An interrupted detour is fenced across Start until matching acceptance and a newer stop")
+            (detourHeld && detourStopAloneHeld && detourRetired, "An interrupted detour is fenced across Start until matching acceptance and a newer stop"),
+            (keptAcrossGoalBoundary, "Crossing into the region a live Patrol already targets keeps the accepted destination"),
+            (clearedOnForeignBoundary, "Crossing into an untargeted region still clears the destination"),
+            (clearedOnStaleDestination, "A destination recorded in another region cannot survive the crossing"),
+            (spawnClearsBoundary, "Spawn discards a destination even when it matched the move goal")
         };
         foreach (var (passed, label) in cases)
         {
@@ -606,6 +694,107 @@ internal static class ContinuousObstacleProbe
             Console.WriteLine("PASS " + label);
         }
         Console.WriteLine($"PATROL_RECEIPT {cases.Length}/{cases.Length}; no live input");
+        return 0;
+    }
+
+    public static int TownEntry(string build)
+    {
+        var training = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var loop = training.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true);
+        const BindingFlags hidden = BindingFlags.Static | BindingFlags.NonPublic;
+        var plan = loop.GetMethod("TryPrepareTownEntry", hidden);
+        var native = training.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder", true);
+        var resolve = native.GetMethod("TryResolveEndpoint", hidden);
+        var recorded = File.ReadAllLines(Path.Combine(build, "Data/Scripts/Towns/23088.rbs"));
+        var source = new Position(-16639.991425f, -332.66381f) { ZOffset = 863.3252f };
+        // The November 13 log omitted its source coordinates. Use the documented November 3
+        // Alexandria source and a synthetic distant prefix before the original service sequence.
+        var script = new[] { "move 722 1580 863 48 90" }.Concat(recorded).ToArray();
+        WalkRoutePlan.TryReadMove(script[0], out var first);
+        object[] origin = { source, "fixture", null, null };
+        if (!(bool)resolve.Invoke(null, origin))
+            throw new InvalidOperationException((string)origin[3]);
+        bool Prepare(Position current, Position? evidence, out string[] commands, out int count)
+        {
+            object[] args = { script, current, evidence, null, 0 };
+            var result = (bool)plan.Invoke(null, args);
+            commands = (string[])args[3];
+            count = (int)args[4];
+            return result;
+        }
+        void Check(bool success, string label)
+        {
+            if (!success) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+        }
+        Check(source.DistanceTo(first) > 100, "Original command reproduces the distance guard on native town data");
+        Check(Prepare(source, source, out var adjusted, out var count) && count > 0
+            && adjusted.Where(line => !WalkRoutePlan.TryReadMove(line, out _))
+                .SequenceEqual(script.Where(line => !WalkRoutePlan.TryReadMove(line, out _))),
+            "Verified entry preserves every town service in order");
+        Check(!Prepare(source, null, out _, out _), "Untrusted origin cannot admit an entry");
+        var badHeight = source;
+        badHeight.ZOffset += 2000;
+        Check(!Prepare(badHeight, badHeight, out _, out _), "Wrong elevation cannot admit an entry");
+        Check(Prepare(first, null, out var original, out count) && ReferenceEquals(original, script) && count == 0,
+            "Ordinary start retains the original script");
+        Check(WalkRoutePlan.TryReadMove(recorded[1], out var second) &&
+            Prepare(second, second, out var resumed, out count) && count == 0 &&
+            resumed.SequenceEqual(recorded.Skip(1)), "Trusted second waypoint skips only the earlier approach");
+        Check(!Prepare(second, null, out var withoutEvidence, out _) && ReferenceEquals(withoutEvidence, script),
+            "Estimated second waypoint cannot skip any approach step");
+        var warehouse = new Position(49, 90, 305, 859, 786.4f);
+        var choose = loop.GetMethod("TownScriptRegion", hidden);
+        Check((ushort)choose.Invoke(null, new object[] { warehouse.Region, true }) == 23088
+            && (ushort)choose.Invoke(null, new object[] { warehouse.Region, false }) == 23089,
+            "Alexandria warehouse resolves to its city script only for a town sector");
+        object[] fromWarehouse = { recorded, warehouse, warehouse, null, 0 };
+        Check((bool)plan.Invoke(null, fromWarehouse)
+            && ((string[])fromWarehouse[3]).Where(line => !WalkRoutePlan.TryReadMove(line, out _))
+                .SequenceEqual(recorded.Where(line => !WalkRoutePlan.TryReadMove(line, out _))),
+            "Live warehouse coordinates admit the full service sequence");
+        Console.WriteLine($"TOWN_ENTRY 9/9; region={source.Region.Id}");
+        return 0;
+    }
+
+    public static int BuffRegistration(string build)
+    {
+        var training = Assembly.LoadFrom(Path.Combine(build, "Data/Bots/FunSro.Training.dll"));
+        var type = training.GetType("FunSro.Training.Bundle.Buff.BuffBundle", true);
+        const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        var bundle = Activator.CreateInstance(type, nonPublic: true);
+        var pending = (System.Collections.IDictionary)type.GetField("_pendingRegistration", hidden).GetValue(bundle);
+        var settle = type.GetMethod("SettlePendingRegistrations", hidden);
+        var deferred = type.GetMethod("IsDeferredUnconfirmed", hidden);
+        Game.ReferenceManager = new FunSro.Core.Client.ReferenceManager();
+        var player = new Player(0);
+        typeof(Game).GetProperty("Player").SetValue(null, player);
+        var skill = new FunSro.Core.Objects.Skill.SkillInfo(123, 0);
+        void Check(bool success, string label)
+        {
+            if (!success) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS " + label);
+        }
+        Check(typeof(FunSro.Core.Objects.Skill.SkillInfo).GetMethod("Cast").ReturnType == typeof(void)
+            && typeof(SkillManager).GetMethod("CastBuff").ReturnType == typeof(void)
+            && typeof(SkillManager).GetMethod("TryCastBuff").ReturnType == typeof(bool), "Original cast ABI preserved");
+        Check(!SkillManager.TryCastBuff(new FunSro.Core.Objects.Skill.SkillInfo(0, 0)), "Refused submission returns false");
+        pending[skill.Id] = (Environment.TickCount64, skill);
+        settle.Invoke(bundle, null);
+        Check(pending.Contains(skill.Id), "Registration grace retains the pending retry guard");
+        player.State.ActiveBuffs.Add(skill);
+        settle.Invoke(bundle, null);
+        Check(!pending.Contains(skill.Id) && !(bool)deferred.Invoke(bundle, new object[] { skill }),
+            "Late registration within grace clears retry state");
+        player.State.ActiveBuffs.Clear();
+        pending[skill.Id] = (Environment.TickCount64 - 2000, skill);
+        settle.Invoke(bundle, null);
+        Check(!pending.Contains(skill.Id) && (bool)deferred.Invoke(bundle, new object[] { skill }),
+            "Missing registration enters backoff");
+        pending[skill.Id] = (Environment.TickCount64, skill);
+        type.GetMethod("Stop").Invoke(bundle, null);
+        Check(pending.Count == 0, "Stop clears the registration wait");
+        Console.WriteLine("BUFF_REGISTRATION 6/6");
         return 0;
     }
 

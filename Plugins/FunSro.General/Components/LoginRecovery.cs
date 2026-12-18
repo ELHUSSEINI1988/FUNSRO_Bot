@@ -8,7 +8,7 @@ using FunSro.Core.Network;
 
 namespace FunSro.General.Components;
 
-internal static class LoginRecovery
+public static class LoginRecovery
 {
     internal static readonly LoginRecoveryPolicy Policy = new();
     private static CancellationTokenSource _cancellation = new();
@@ -41,32 +41,34 @@ internal static class LoginRecovery
         _start = start;
         if (_timer != null) return;
         Bot.PatrolRecoveryRequested += RequestPatrolRecovery;
-        EventManager.SubscribeEvent("OnManualTrainingStop", () => { if (Policy.RecoveringPatrol) Stop(); });
+        EventManager.SubscribeEvent("OnManualTrainingStop", () =>
+        {
+            AutoResumeAllowed = false;
+            if (Policy.RecoveringPatrol) Stop();
+        });
         EventManager.SubscribeEvent("OnProfileChanged", Stop);
         EventManager.SubscribeEvent("OnGatewayServerConntected", () => Advance(LoginStage.ConnectingGateway));
         EventManager.SubscribeEvent("OnAgentServerConnected", () => Advance(LoginStage.ConnectingAgent));
         EventManager.SubscribeEvent("OnLoadCharacter", () => Advance(LoginStage.WaitingForReady));
-        EventManager.SubscribeEvent("OnStartBot", () => { if (Game.Ready) AutoResumeAllowed = GlobalConfig.Get("FunSro.General.StartBot", false); });
+        EventManager.SubscribeEvent("OnStartBot", () =>
+        {
+            if (Game.Ready) AutoResumeAllowed = Kernel.Bot?.DesiredTraining == true;
+        });
         EventManager.SubscribeEvent("OnStopBot", () => { if (!PreparingClient) AutoResumeAllowed = false; });
         _timer = new System.Threading.Timer(_ => Tick(), null, 1000, 1000);
     }
 
     private static bool RequestPatrolRecovery(Server server)
     {
-        var proxy = Kernel.Proxy;
-        var options = ReadOptions();
-        if (!Game.Ready || Game.Clientless || proxy?.IsConnectedToAgentserver != true
-            || !ReferenceEquals(proxy.Server, server) || !server.IsConnected || server.IsClosing
-            || !ClientManager.IsRunning || ClientManager.OwnedIdentity == null || ClientManager.StartInProgress
-            || !AutoResumeAllowed || !options.Enabled || !options.RestartClient
-            || !GlobalConfig.Get<bool>("FunSro.General.EnableAutomatedLogin")
-            || GlobalConfig.Get<bool>("FunSro.General.UseReturnScroll")
-            || !Current(Generation) || !Policy.TryBeginPatrolRecovery(Generation, Environment.TickCount64))
+        // A missing Patrol stop receipt is movement uncertainty. Leave the Agent
+        // transport alone and let Training apply its existing resynchronization fence.
+        if (server?.IsConnected == true && !server.IsClosing)
+        {
+            Log.Notify("[Recovery] Patrol denied; reason=AgentStillConnected.");
             return false;
-        Log.Notify("[Recovery] Unsettled Patrol. Closing the current transport for bounded owned-client recovery.");
-        Publish();
-        server.Disconnect();
-        return true;
+        }
+
+        return false;
     }
 
     internal static long Begin()
@@ -103,7 +105,7 @@ internal static class LoginRecovery
         Publish();
     }
 
-    internal static void Fail(LoginFailure failure)
+    public static void Fail(LoginFailure failure)
     {
         if (Current(Generation) && Policy.Fail(Generation, failure, Environment.TickCount64))
         { AutoLogin.CancelPending(); Publish(); }

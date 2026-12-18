@@ -419,3 +419,14 @@ FunSro-bootstrap-error.log
 # FunSRO_Bot_Brand_Kit/ is a byte-identical export of branding/approved/ (verified by
 # SHA256 on 2026-11-10). branding/ is the canonical source that is tracked.
 /FunSRO_Bot_Brand_Kit/
+# --- FunSRO local work artifacts (not source) --------------------------------
+/.work/
+/outputs/
+/town-receipts/
+/.manus/
+/.qoder/
+/tools/phase8/output/
+CorrespondingSource_*.zip
+/patrol-lifecycle/
+/checkpoint_entry.md
+/test*.ps1

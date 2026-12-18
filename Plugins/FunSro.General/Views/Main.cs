@@ -78,7 +78,7 @@ internal partial class Main : DoubleBufferedControl
         EventManager.SubscribeEvent("OnClientConnected", OnClientConnected);
         EventManager.SubscribeEvent("OnEnterGame", OnEnterGame);
         EventManager.SubscribeEvent("OnStartClient", OnStartClient);
-        EventManager.SubscribeEvent("OnExitClient", OnExitClient);
+        EventManager.SubscribeEvent("OnExitClient", new Action<System.Diagnostics.Process>(OnOwnedClientExited));
         EventManager.SubscribeEvent("OnCharacterListReceived", OnCharacterListReceived);
         EventManager.SubscribeEvent("OnInitialized", OnInitialized);
         EventManager.SubscribeEvent("OnProfileChanged", OnProfileChanged);
@@ -303,6 +303,14 @@ internal partial class Main : DoubleBufferedControl
     /// <summary>
     ///     Called when [exit client].
     /// </summary>
+    private void OnOwnedClientExited(System.Diagnostics.Process process)
+    {
+        if (!ClientManager.IsCurrentClientProcess(process) || LoginRecovery.Policy.Stage == LoginStage.Recovering)
+            return;
+
+        OnExitClient();
+    }
+
     private void OnExitClient()
     {
         if (!LoginRecovery.PreparingClient && (!Game.Ready || !GlobalConfig.Get<bool>("FunSro.General.StayConnected"))) LoginRecovery.Fail(LoginFailure.ClientCrash);
@@ -379,7 +387,7 @@ internal partial class Main : DoubleBufferedControl
             Game.Player.UseReturnScroll();
         }
 
-        if (startBot && LoginRecovery.AutoResumeAllowed)
+        if (LoginRecovery.AutoResumeAllowed && (startBot || bot?.DesiredTraining == true))
             bot?.StartIfUnchanged(server, stopRevision);
     }
 
@@ -408,7 +416,7 @@ internal partial class Main : DoubleBufferedControl
     {
         var resume = LoginRecovery.AutoResumeAllowed;
         Kernel.Bot.Stop();
-        LoginRecovery.AutoResumeAllowed = resume;
+        LoginRecovery.AutoResumeAllowed = resume && Kernel.Bot.DesiredTraining;
         if (!LoginRecovery.PreparingClient) LoginRecovery.Fail(LoginFailure.NetworkFailure);
         btnGoClientless.Enabled = false;
         btnStartClient.Enabled = true;
@@ -668,7 +676,10 @@ internal partial class Main : DoubleBufferedControl
             var content = LanguageManager.GetLang("KillClientWarnMsgBoxContent", extraStr);
 
             if (MessageBox.Show(content, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+            {
+                LoginRecovery.Stop();
                 ClientManager.Kill();
+            }
 
             return;
         }
@@ -824,7 +835,10 @@ internal partial class Main : DoubleBufferedControl
     private void checkHideClient_CheckedChanged(object sender, EventArgs e)
     {
         if (_loadingVisibility) return;
+        var previous = GlobalConfig.Get<bool>("FunSro.General.HideOnStartClient");
         GlobalConfig.Set("FunSro.General.HideOnStartClient", checkHideClient.Checked);
+        if (previous != checkHideClient.Checked)
+            Log.Notify($"[ClientVisibility] Auto Hide checkbox changed; profile={ProfileManager.SelectedProfile}; previous={previous}; savedPreference={checkHideClient.Checked}.");
         RequestClientVisibility(!checkHideClient.Checked);
     }
 

@@ -203,6 +203,25 @@ internal static class LoginRecoveryProbe
         Check(!ClientRecoveryOwnership.Matches(identity, identity with { Owner = Guid.NewGuid() }, owner, false), "Another bot session owner cannot be closed");
         Check(!ClientRecoveryOwnership.Matches(identity, identity, owner, true), "Connected Ready client cannot be closed");
         Check(!ClientManager.CloseOwnedForRecovery(identity, true, CancellationToken.None, () => true).GetAwaiter().GetResult(), "Offline host refuses even a requested force close");
+        var force = typeof(ClientManager).GetMethod("CanForceClose", BindingFlags.Static | BindingFlags.NonPublic);
+        bool CanForce(bool allowed, bool disconnected, bool responding) => (bool)force.Invoke(null,
+            new object[] { allowed, (Func<bool>)(() => disconnected), (Func<bool>)(() => responding) });
+        Check(!CanForce(false, true, false) && !CanForce(false, true, true), "Confirmed disconnect cannot override force-close opt-out");
+        Check(CanForce(true, true, true) && CanForce(true, false, false) && !CanForce(true, false, true),
+            "Force close still requires confirmed disconnect or an unresponsive client");
+        var trackedProcess = typeof(ClientManager).GetField("_process", BindingFlags.Static | BindingFlags.NonPublic);
+        var savedProcess = trackedProcess.GetValue(null);
+        using var retiredClient = new Process();
+        using var replacementClient = new Process();
+        try
+        {
+            trackedProcess.SetValue(null, retiredClient);
+            Check(ClientManager.IsCurrentClientProcess(retiredClient), "Exit notification belongs to the tracked process");
+            trackedProcess.SetValue(null, replacementClient);
+            Check(!ClientManager.IsCurrentClientProcess(retiredClient)
+                && ClientManager.IsCurrentClientProcess(replacementClient), "Queued exit cannot be attributed to replacement client");
+        }
+        finally { trackedProcess.SetValue(null, savedProcess); }
         Check(!PacketManager.SendIfCurrent(new Packet(0x610A), new Proxy(), null), "Offline or stale connection cannot receive a delayed login request");
         var callback = new AwaitCallback(_ => AwaitCallbackResult.Success, 0xB021); using var cts = new CancellationTokenSource(); cts.Cancel();
         callback.AwaitResponseAsync(1000, cts.Token).GetAwaiter().GetResult();

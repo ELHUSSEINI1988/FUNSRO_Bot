@@ -31,6 +31,14 @@ namespace InstanceProbe
             {
                 switch (command)
                 {
+                    case "training-cancellation":
+                        return MaintenanceWireProbe.TrainingCancellation();
+                    case "buff-wire":
+                        return MaintenanceWireProbe.Buff();
+                    case "storage-skip":
+                        return MaintenanceWireProbe.StorageSkip();
+                    case "town-resume-checkpoint":
+                        try { return MaintenanceWireProbe.TownResume(); } catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
                     case "client-visibility":
                         return ClientVisibilityProbe.Run();
                     case "compatibility-field-boundary":
@@ -45,6 +53,10 @@ namespace InstanceProbe
                         return TrainingItemStallProbe.Run(options[0]);
                     case "training-single-button-fellow":
                         return TrainingItemStallProbe.Run(options[0], singleButtonFellow: true);
+                    case "pet-revival-pending":
+                        return TrainingItemStallProbe.Run(null, petRevivalPending: true);
+                    case "player-cure-pending":
+                        return TrainingItemStallProbe.Run(null, playerCurePending: true);
                     case "startup-selection":
                         return SplashPreviewProbe.StartupSelection(options);
                     case "pet-autonomous":
@@ -67,6 +79,8 @@ namespace InstanceProbe
                         return RouteCoverageProbe.PrepareLive(options);
                     case "route-coverage":
                         return RouteCoverageProbe.Run(options);
+                    case "route-to":
+                        try { return RouteCoverageProbe.RouteTo(options); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
                     case "profile-area":
                         return RouteStabilityProbe.ProfileView(options);
                     case "route-recovery":
@@ -83,6 +97,8 @@ namespace InstanceProbe
                         return WalkProbe.NativeSequence();
                     case "movement-protocol":
                         try { return WalkProbe.Protocol(); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+                    case "manual-movement":
+                        try { return ManualMovementSafetyProbe.Run(options); } catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
                     case "adaptive-recovery":
                         try { return WalkProbe.Recovery(); } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
                     case "trusted-route":

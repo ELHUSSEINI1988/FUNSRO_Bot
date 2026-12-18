@@ -16,6 +16,11 @@
   -->
 
   <PropertyGroup>
+    <FunSroBuildRoot Condition="'$(FunSroBuildRoot)' == ''">$(MSBuildThisFileDirectory)Build</FunSroBuildRoot>
+    <FunSroIsolatedBuild Condition="'$(FunSroIsolatedBuild)' == ''">false</FunSroIsolatedBuild>
+    <BaseIntermediateOutputPath Condition="'$(FunSroIsolatedBuild)' == 'true'">$(FunSroBuildRoot)\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath Condition="'$(FunSroIsolatedBuild)' == 'true'">$(FunSroBuildRoot)\obj\$(MSBuildProjectName)\</MSBuildProjectExtensionsPath>
+    <DefaultItemExcludesInProjectFolder Condition="'$(FunSroIsolatedBuild)' == 'true'">$(DefaultItemExcludesInProjectFolder);obj/**</DefaultItemExcludesInProjectFolder>
     <Product>FunSRO Bot</Product>
     <AssemblyTitle Condition="'$(MSBuildProjectName)' == 'FunSro'">FunSRO Bot</AssemblyTitle>
     <Edition Condition="'$(Edition)' == ''">Full</Edition>

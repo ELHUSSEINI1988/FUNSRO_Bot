@@ -62,8 +62,7 @@ public class NoHealthPotionsHandler : AbstractTownHandler
             return;
 #endif
 
-        Game.Player.UseReturnScroll();
-
-        Log.WarnLang("ReturnToTownNoHealth");
+        if (Kernel.Bot?.RequestTownReturn("NoHealthPotions") == true)
+            Log.WarnLang("ReturnToTownNoHealth");
     }
 }

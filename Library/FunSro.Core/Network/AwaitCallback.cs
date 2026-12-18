@@ -97,6 +97,8 @@ public class AwaitCallback
     public ushort ResponseOpcode { get; }
 
     internal Server TrainingMovementOwner { get; init; }
+    internal Server ResponseOwner { get; set; }
+    internal Components.ItemUseEvidence.Attempt ItemAttempt { get; set; }
 
     /// <summary>
     ///     Gets the value indicating whether the <see cref="AwaitCallback" /> is completed.
@@ -123,7 +125,7 @@ public class AwaitCallback
     /// <param name="packet">The received <see cref="Packet" />.</param>
     internal void Invoke(Packet packet)
     {
-        if (IsClosed) return;
+        if (IsClosed || ItemAttempt != null && !Components.ItemUseEvidence.MatchesResponse(packet, ItemAttempt)) return;
         if (_predicate == null)
         {
             _succeeded = true;
@@ -169,6 +171,12 @@ public class AwaitCallback
     /// <param name="milliseconds">The timeout in milliseconds, default value is <see cref="TIMEOUT_DEFAULT" />.</param>
     /// <returns></returns>
     public void AwaitResponse(int milliseconds = TIMEOUT_DEFAULT)
+        => AwaitResponse(milliseconds, CancellationToken.None);
+
+    internal void AwaitResponse(CancellationToken cancellation)
+        => AwaitResponse(TIMEOUT_DEFAULT, cancellation);
+
+    internal void AwaitResponse(int milliseconds, CancellationToken cancellation)
     {
         if (Interlocked.CompareExchange(ref _waited, 1, 0) != 0)
             return;
@@ -182,7 +190,7 @@ public class AwaitCallback
         {
             // UI thread: pump messages to keep interface responsive
             var deadline = Environment.TickCount64 + milliseconds;
-            while (!task.IsCompleted && Environment.TickCount64 < deadline)
+            while (!task.IsCompleted && !cancellation.IsCancellationRequested && Environment.TickCount64 < deadline)
             {
                 System.Windows.Forms.Application.DoEvents();
                 if (!task.IsCompleted)
@@ -192,13 +200,15 @@ public class AwaitCallback
         else
         {
             // Background thread: efficient blocking wait
-            task.Wait(milliseconds);
+            try { task.Wait(milliseconds, cancellation); }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         }
 
         if (!task.IsCompleted)
         {
-            _timeout = true;
-            Log.Debug($"Callback timeout, ResponseOpcode: 0x{ResponseOpcode:X}");
+            _cancelled = cancellation.IsCancellationRequested;
+            _timeout = !_cancelled;
+            if (_timeout) Log.Debug($"Callback timeout, ResponseOpcode: 0x{ResponseOpcode:X}");
         }
     }
 

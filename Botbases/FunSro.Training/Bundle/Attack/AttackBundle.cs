@@ -2,6 +2,7 @@ using FunSro.Core;
 using FunSro.Core.Components;
 using FunSro.Core.Network;
 using FunSro.Core.Objects;
+using FunSro.Core.Objects.Spawn;
 
 namespace FunSro.Training.Bundle.Attack;
 
@@ -29,19 +30,56 @@ internal class AttackBundle : IBundle
             && ReferenceEquals(Game.Player, player) && ReferenceEquals(Kernel.Proxy?.Server, owner)
             && Kernel.Bot?.Running == true && run?.IsCancellationRequested == false
             && ReferenceEquals(Kernel.Bot.TokenSource, run);
-        if (target == null || player == null || !player.CanAttack || !IsCurrent())
+        if (target == null || player == null || !player.CanAttack || !IsCurrent()
+            || PacketManager.AwaitingTrainingCancellation())
             return;
         if (PacketManager.HasPendingAction(owner) && !player.InAction)
             return;
+
+        // Check for Impotent status - cannot attack while this status is active
+        if ((player.BadEffect & FunSro.Core.Objects.BadEffect.Impotent) != 0)
+        {
+            if (!player.InAction && !PacketManager.HasPendingAction(owner))
+            {
+                Log.Status("Waiting for Impotent status to clear before attacking");
+            }
+            return;
+        }
 
         // Obstacle and out-of-camp handling both cancel the owned action and clear the selection.
         void DeselectCurrentTarget()
         {
             if (Game.Player.InAction)
-                SkillManager.CancelAction();
+                PacketManager.RequestTrainingCancellation(owner, player, run.Token);
 
             if (IsCurrent()) target.TryDeselect();
             if (IsCurrent()) Game.SelectedEntity = null;
+        }
+
+        // Proactive obstacle detection before game-reported obstruction
+        if (!target.IsBehindObstacle && player != null && !player.InAction)
+        {
+            var proactive = Bundles.Movement.ObstacleRecovery.ProactiveCheckBlocked(player.Position, target.Position);
+            if (proactive == true)
+            {
+                Log.Notify("[Attack] Proactive collision detected for target " + target.UniqueId + "; entering recovery.");
+                if (Bundles.Movement.HandleTargetObstacle(target))
+                    return;
+            }
+        }
+
+        // Orbit detection during combat chase
+        if (!target.IsBehindObstacle && player != null && !player.InAction)
+        {
+            if (Bundles.Movement.ObstacleRecovery.DetectOrbit(player.Position, target.Position, System.Environment.TickCount64, out var orbitReason))
+            {
+                Log.Notify("[Attack] " + orbitReason + " for target " + target.UniqueId + "; attempting recovery.");
+                Bundles.Movement.ObstacleRecovery.ResetOrbitTracking();
+                // Attempt recovery via HandleTargetObstacle (includes TryWalk with backtracking)
+                if (Bundles.Movement.HandleTargetObstacle(target))
+                    return;
+                return;
+            }
         }
 
         if (target.IsBehindObstacle)
@@ -125,9 +163,11 @@ internal class AttackBundle : IBundle
             return;
         }
 
-        if (Game.Player.InAction && SkillManager.IsLastCastedBasic
-            && (!SkillManager.CancelAction() || player.InAction))
+        if (player.InAction && SkillManager.IsLastCastedBasic)
+        {
+            PacketManager.RequestTrainingCancellation(owner, player, run.Token);
             return;
+        }
 
         var uniqueId = target.UniqueId;
         if (!IsCurrent())
@@ -138,6 +178,8 @@ internal class AttackBundle : IBundle
             TrainingTrialGuard.SkillRequested(skill, uniqueId);
             if (SkillManager.CastSkill(skill, uniqueId))
             {
+                if (SkillManager.DetailedCombatLog)
+                    Log.Notify($"[Combat] CastSkill success skill={skill.Id} target={uniqueId}");
                 Log.Status("Attacking");
                 _lastRequestedTarget = uniqueId;
                 _actionPlayer = player;
@@ -174,14 +216,43 @@ internal class AttackBundle : IBundle
             || !ReferenceEquals(_actionPlayer, Game.Player) || !ReferenceEquals(_actionOwner, Kernel.Proxy?.Server))
             return;
 
-        var oldTarget = _lastRequestedTarget;
-        _lastRequestedTarget = 0; // consume before submission: unknown outcome must not retry
-        Log.Notify($"[Attack] Target changed during action: {oldTarget}->{targetId}; requesting native cancellation once.");
-        if (SkillManager.CancelAction())
-            return;
+        // Guard: use CancellationAdmission to decide whether native cancellation is appropriate.
+        var oldTarget = SpawnManager.GetEntity<SpawnedMonster>(_lastRequestedTarget);
+        var decision = CancellationAdmission.Decide(new CancellationAdmission.Inputs
+        {
+            OldTargetAlive = oldTarget != null && oldTarget.State.LifeState == LifeState.Alive,
+            OldTargetSpawned = oldTarget != null,
+            ActionPending = _lastRequestedTarget != 0,
+            AlreadyCancelled = false,
+            CancellationPending = false,
+            OwnershipValid = _actionPlayer != null && ReferenceEquals(_actionPlayer, Game.Player)
+                && _actionOwner != null && ReferenceEquals(_actionOwner, Kernel.Proxy?.Server),
+            SessionMatches = ReferenceEquals(_actionPlayer, Game.Player) && ReferenceEquals(_actionOwner, Kernel.Proxy?.Server),
+            ManualStop = false,
+        });
 
-        Log.Warn("[Attack] Native cancellation not confirmed; Training stopped without resubmitting skill.");
-        Kernel.Bot?.Stop();
+        if (decision == CancellationDecision.SkipDeadTarget
+            || decision == CancellationDecision.AlreadyCancelled
+            || decision == CancellationDecision.PendingCancellation
+            || decision == CancellationDecision.InvalidOwnership
+            || decision == CancellationDecision.SessionChanged)
+        {
+            if (decision == CancellationDecision.SkipDeadTarget)
+                _lastRequestedTarget = 0;
+            Log.Notify($"[Combat] TargetSwitch old={_lastRequestedTarget} new={targetId}; cancellation decision={decision}, skipping native cancellation.");
+            return;
+        }
+
+        if (decision == CancellationDecision.ManualStop)
+        {
+            _lastRequestedTarget = 0;
+            return;
+        }
+
+        _lastRequestedTarget = 0; // consume before submission: unknown outcome must not retry
+        Log.Notify($"[Combat] TargetSwitch old={oldTarget?.UniqueId} new={targetId} requesting native cancellation");
+        if (Kernel.Bot?.TokenSource is { } run)
+            PacketManager.RequestTrainingCancellation(Kernel.Proxy?.Server, Game.Player, run.Token);
     }
 
     /// <summary>

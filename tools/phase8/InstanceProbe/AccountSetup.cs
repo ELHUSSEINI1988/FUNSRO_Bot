@@ -51,15 +51,18 @@ internal static class AccountSetup
 
     public static int Run(string[] args)
     {
-        if (args.Length != 1) throw new ArgumentException("configure-account <independent-build-directory>");
+        if (args.Length < 1 || args.Length > 3)
+            throw new ArgumentException("configure-account <independent-build-directory> [instance] [character]");
         var build = Path.GetFullPath(args[0]);
         if (!string.Equals(build, Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Build")), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Only this fork's Build directory may receive account configuration.");
-        InstanceManager.Resolve(new[] { "--home", build, "--instance", "ExpBase" });
+        var instance = args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]) ? args[1] : "ExpBase";
+        var character = args.Length > 2 && !string.IsNullOrWhiteSpace(args[2]) ? args[2] : "ExpBase";
+        InstanceManager.Resolve(new[] { "--home", build, "--instance", instance });
         InstanceManager.Prepare();
         try
         {
-            ProfileManager.SetSelectedProfile("ExpBase");
+            ProfileManager.SetSelectedProfile(instance);
             GlobalConfig.Load();
             var assembly = Assembly.LoadFrom(Path.Combine(build, "Data", "Plugins", "FunSro.General.dll"));
             var type = assembly.GetType("FunSro.General.Models.Account", true);
@@ -67,8 +70,8 @@ internal static class AccountSetup
             object account;
             try { account = JsonSerializer.Deserialize(Console.In.ReadToEnd(), type); }
             catch { throw new InvalidOperationException("Invalid account input (content withheld)."); }
-            if (account == null || (string)type.GetProperty("SelectedCharacter").GetValue(account) != "ExpBase")
-                throw new InvalidOperationException("Account must target ExpBase explicitly.");
+            if (account == null || (string)type.GetProperty("SelectedCharacter").GetValue(account) != character)
+                throw new InvalidOperationException("Account must target the requested character explicitly.");
             var username = (string)type.GetProperty("Username").GetValue(account);
             if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty((string)type.GetProperty("Password").GetValue(account)))
                 throw new InvalidOperationException("Missing supplied credential.");
@@ -77,7 +80,7 @@ internal static class AccountSetup
             var accounts = assembly.GetType("FunSro.General.Components.Accounts", true);
             accounts.GetProperty("SavedAccounts").SetValue(null, list);
             accounts.GetMethod("Save").Invoke(null, null);
-            var path = Path.Combine(Kernel.UserPath, "ExpBase", "autologin.data");
+            var path = Path.Combine(Kernel.UserPath, instance, "autologin.data");
             if (!File.Exists(path) || new FileInfo(path).Length == 0)
                 throw new IOException("Account store was not created.");
             GlobalConfig.Set("FunSro.General.AutoLoginAccountUsername", username);
@@ -87,7 +90,7 @@ internal static class AccountSetup
             GlobalConfig.Set("FunSro.General.CharacterAutoSelectFirst", false);
             GlobalConfig.Set("FunSro.General.CharacterAutoSelectHigher", false);
             GlobalConfig.Save();
-            Console.WriteLine("ExpBase isolated account configured; credential values withheld; auto combat disabled.");
+            Console.WriteLine(instance + " isolated account configured; credential values withheld; auto combat disabled.");
             return 0;
         }
         finally { InstanceManager.Release(); }

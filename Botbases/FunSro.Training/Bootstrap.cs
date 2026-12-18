@@ -3,6 +3,7 @@ using System.Windows.Forms;
 using FunSro.Core;
 using FunSro.Core.Components;
 using FunSro.Core.Objects;
+using FunSro.Core.Network;
 using FunSro.Core.Plugins;
 using FunSro.Training.Bot;
 using FunSro.Training.Bundle;
@@ -46,6 +47,10 @@ public class Bootstrap : IBotbase
     internal static bool NeedsWalkback(double distance, int radius, bool inTown)
         => inTown || distance > Math.Max(1, radius);
 
+    internal static bool HoldForPendingPetAction(object owner)
+        => ItemUseEvidence.HasUnresolvedPetRequest(owner)
+            && ItemUseEvidence.BlocksTrainingSkill(owner, allowStaleFellowPotion: true);
+
     /// <inheritdoc />
     public void Tick()
     {
@@ -55,6 +60,9 @@ public class Bootstrap : IBotbase
         if (!TrainingTrialGuard.Check())
             return;
 
+        PacketManager.ReconcilePendingPetActions(Kernel.Proxy?.Server, Game.Player, Kernel.Bot.TokenSource.Token);
+        if (HoldForPendingPetAction(Kernel.Proxy?.Server)) return;
+
         if (Game.Player.Exchanging)
             return;
 
@@ -63,7 +71,18 @@ public class Bootstrap : IBotbase
 
         if (Game.Player.State.LifeState == LifeState.Dead)
             return;
-        if (Bundles.Movement.HoldUnsettledMovement())
+
+        var area = Container.Bot.Area;
+        var distanceToArea = area.Position.DistanceToPlayer();
+        var inTown = FunSro.Core.Client.RegionInfoManager.IsTownRegion(Game.Player.Movement.Source.Region);
+        // A parked Patrol keeps movement fenced, but it must never starve combat.
+        // Fighting in place inside the camp is safe and lets native evidence settle it.
+        var parkedCombatInPlace = Bundles.Movement.ParkedPatrol
+            && !Game.Player.Movement.Moving
+            && area.ContainsTrainingPosition(Game.Player.Position)
+            && !inTown
+            && !ScriptManager.Running && Game.Player.Teleportation == null;
+        if (Bundles.Movement.HoldUnsettledMovement() && !parkedCombatInPlace)
             return;
 
         var movement = Game.Player.Movement;
@@ -74,23 +93,28 @@ public class Bootstrap : IBotbase
             return;
         }
 
-        Kernel.Bot.SetTrainingActionsAllowed(!Bundles.Movement.HasUnsettledMovement);
+        Kernel.Bot.SetTrainingActionsAllowed(!Bundles.Movement.HasUnsettledMovement && !Bundles.Loop.WaitingForReturnPreflight);
         if (!Kernel.Bot.Running) return;
-        var area = Container.Bot.Area;
-        var distanceToArea = area.Position.DistanceToPlayer();
-        var inTown = FunSro.Core.Client.RegionInfoManager.IsTownRegion(movement.Source.Region);
         var stationaryInsideCamp = !movement.Moving
-            && movement.Source.Region.Id == area.Position.Region.Id
-            && distanceToArea <= area.Radius
+            && area.ContainsTrainingPosition(Game.Player.Position)
             && !inTown
             && !ScriptManager.Running && Game.Player.Teleportation == null;
         Bundles.Loop.ResumeCombatFromItemWait(stationaryInsideCamp);
+
+        var run = Kernel.Bot.TokenSource;
+        var owner = Kernel.Proxy?.Server;
+        var townReturnReason = Kernel.Bot.GetTownReturnReason(owner, run, Kernel.Bot.StopRevision);
+        if (!string.IsNullOrEmpty(townReturnReason))
+        {
+            Bundles.Loop.Start("TownReturn:" + townReturnReason);
+            return;
+        }
 
         // Proximity alone cannot release an outstanding Return.
         if (Bundles.Loop.SuppressTraining)
         {
             Bundles.Loop.Start();
-            if (Bundles.Loop.SuppressTraining) return;
+            return;
         }
 
         if (NeedsWalkback(distanceToArea, area.Radius, inTown))
@@ -99,8 +123,9 @@ public class Bootstrap : IBotbase
 
             // Do not keep buffing/attacking while the loop is preparing or waiting for a
             // reverse teleport: the server rejects item use while another action runs.
-            if (Bundles.Loop.SuppressTraining)
-                return;
+            // Always return after starting travel, regardless of whether SuppressTraining
+            // was set, to prevent training buffs outside the training area.
+            return;
         }
         else
         {
@@ -117,9 +142,9 @@ public class Bootstrap : IBotbase
         )
             return;
 
-        var run = Kernel.Bot.TokenSource;
-        var owner = Kernel.Proxy?.Server;
-        var itemBlocksCombat = ItemUseEvidence.BlocksTrainingSkill(owner, stationaryInsideCamp);
+        // Skill dispatch still checks the training area, movement and Return independently.
+        // A stale targeted heal alone must never trip the global item-stall stop.
+        var itemBlocksCombat = ItemUseEvidence.BlocksTrainingSkill(owner, allowStaleFellowPotion: true);
         if (!ReferenceEquals(_blockedCombatItemRun, run) || !itemBlocksCombat)
         {
             _blockedCombatItemRun = run;
@@ -156,7 +181,7 @@ public class Bootstrap : IBotbase
     /// <inheritdoc />
     public void Start()
     {
-        if (Kernel.Bot.Botbase.Area.Position.X == 0)
+        if (!Kernel.Bot.Botbase.Area.IsValidDestination())
         {
             Log.WarnLang("ConfigureTrainingAreaBeforeStartBot");
             Kernel.Bot.Stop();

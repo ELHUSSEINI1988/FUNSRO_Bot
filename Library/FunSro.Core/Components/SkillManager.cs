@@ -76,6 +76,11 @@ public static class SkillManager
     public static bool UseSkillsInOrder => PlayerConfig.Get("FunSro.Skills.checkUseSkillsInOrder", false);
 
     /// <summary>
+    ///     Gets whether detailed combat logging is enabled.
+    /// </summary>
+    public static bool DetailedCombatLog => PlayerConfig.Get("FunSro.Training.checkBoxDetailedCombatLog", false);
+
+    /// <summary>
     ///     Is the last action basic skill (Auto attack) <c>true</c>; otherwise <c>false</c>
     /// </summary>
     public static bool IsLastCastedBasic => _baseSkills.Contains(LastCastedSkillId);
@@ -303,9 +308,10 @@ public static class SkillManager
 
         packet.WriteUInt(targetId);
 
-        Log.Debug(
-            $"Skill Attacking to: {targetId} State: {entity.State.LifeState} Health: {entity.Health} HasHealth: {entity.HasHealth} Dst: {Math.Round(entity.DistanceToPlayer, 1)}"
-        );
+        if (DetailedCombatLog)
+            Log.Notify(
+                $"[Combat] 0x7074 request skill={skill.Id} target={targetId} State={entity.State.LifeState} HP={entity.Health} HasHP={entity.HasHealth} Dst={Math.Round(entity.DistanceToPlayer, 1)}"
+            );
 
         if (!PacketManager.TrySendSkillAction(packet, skill.Id, targetId,
             ExpectedActionDuration(skill, entity.DistanceToPlayer))) return false;
@@ -433,69 +439,110 @@ public static class SkillManager
     }
 
     public static void CastBuff(SkillInfo skill, uint target = 0, bool awaitBuffResponse = true)
+        => TryCastBuff(skill, target, awaitBuffResponse);
+
+    /// <summary>Reports a submitted request that was not rejected or interrupted. Registration is observed separately.</summary>
+    public static bool TryCastBuff(SkillInfo skill, uint target = 0, bool awaitBuffResponse = true,
+        System.Threading.CancellationToken cancellation = default)
+        => TryCastBuff(skill, null, target, awaitBuffResponse, cancellation);
+
+    public static bool TryCastBuff(SkillInfo skill, System.Action submitted, uint target = 0, bool awaitBuffResponse = true,
+        System.Threading.CancellationToken cancellation = default)
     {
         if (skill.Id == 0)
-            return;
+            return false;
 
         /*
         if (!Game.Player.Skills.HasSkill(skill.Id))
             return;
         */
-        if (!CheckSkillRequired(skill.Record))
-            return;
-
-        var packet = new Packet(0x7074);
-        packet.WriteByte(1); //Execute
-        packet.WriteByte(4); //Use Skill
-        packet.WriteUInt(skill.Id);
-
-        if (skill.Record.TargetGroup_Self || skill.Record.TargetGroup_Party)
+        var player = Game.Player;
+        var proxy = Kernel.Proxy;
+        var connection = proxy?.Server;
+        if (player == null || connection?.IsConnected != true || cancellation.IsCancellationRequested
+            || skill.Record is not { } record || !CheckSkillRequired(record)) return false;
+        using var wait = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        void CancelWait()
         {
-            packet.WriteByte(ActionTarget.Entity);
-            packet.WriteUInt(target == 0 ? Game.Player.UniqueId : target);
+            try { wait.Cancel(); }
+            catch (ObjectDisposedException) { } // Disconnect may already have captured the subscriber.
         }
-        else
+        connection.Disconnected += CancelWait;
+        try
         {
-            packet.WriteByte(ActionTarget.None);
+            var packet = new Packet(0x7074);
+            packet.WriteByte(1); //Execute
+            packet.WriteByte(4); //Use Skill
+            packet.WriteUInt(skill.Id);
+
+            if (record.TargetGroup_Self || record.TargetGroup_Party)
+            {
+                packet.WriteByte(ActionTarget.Entity);
+                packet.WriteUInt(target == 0 ? player.UniqueId : target);
+            }
+            else
+            {
+                packet.WriteByte(ActionTarget.None);
+            }
+
+            var asyncCallback = new AwaitCallback(
+                response =>
+                {
+                    var targetId = response.ReadUInt();
+                    var castedSkillId = response.ReadUInt();
+
+                    if (targetId == (target == 0 ? player.UniqueId : target) && castedSkillId == skill.Id
+                        && response.ReadUInt() != 0)
+                        return AwaitCallbackResult.Success;
+
+                    return AwaitCallbackResult.ConditionFailed;
+                },
+                0xB0BD
+            ) { ResponseOwner = connection };
+
+            var callback = new AwaitCallback(
+                response =>
+                {
+                    return response.ReadByte() == 0x02 && response.ReadByte() == 0x00
+                        ? AwaitCallbackResult.Success
+                        : AwaitCallbackResult.ConditionFailed;
+                },
+                0xB074
+            ) { ResponseOwner = connection };
+            var rejection = new AwaitCallback(response =>
+            {
+                if (response.ReadByte() == 1 || !PacketManager.IsSkillDeferred(skill.Id))
+                    return AwaitCallbackResult.ConditionFailed;
+                CancelWait();
+                return AwaitCallbackResult.Fail;
+            }, 0xB070) { ResponseOwner = connection };
+
+            var callbacks = awaitBuffResponse ? new[] { asyncCallback, callback, rejection } : Array.Empty<AwaitCallback>();
+            if (wait.IsCancellationRequested || !ReferenceEquals(Game.Player, player)
+                || !PacketManager.TrySendSkillActionForConnection(packet, skill.Id, target, ExpectedActionDuration(skill),
+                    connection, callbacks))
+                return false;
+            try
+            {
+                submitted?.Invoke();
+                Log.Notify($"Casting skill (self-buff) [{record.GetRealName()}]");
+
+                if (awaitBuffResponse)
+                    asyncCallback.AwaitResponse(
+                        record.Action_CastingTime
+                            + record.Action_ActionDuration
+                            + record.Action_PreparingTime
+                            + 1500, wait.Token
+                    );
+
+                if (record.Basic_Activity != 1 && awaitBuffResponse)
+                    callback.AwaitResponse(wait.Token);
+
+                return !wait.IsCancellationRequested && ReferenceEquals(Kernel.Proxy?.Server, connection);
+            }
+            finally { PacketManager.RemoveCallbacks(callbacks); }
         }
-
-        var asyncCallback = new AwaitCallback(
-            response =>
-            {
-                var targetId = response.ReadUInt();
-                var castedSkillId = response.ReadUInt();
-
-                if (targetId == (target == 0 ? Game.Player.UniqueId : target) && castedSkillId == skill.Id)
-                    return AwaitCallbackResult.Success;
-
-                return AwaitCallbackResult.ConditionFailed;
-            },
-            0xB0BD
-        );
-
-        var callback = new AwaitCallback(
-            response =>
-            {
-                return response.ReadByte() == 0x02 && response.ReadByte() == 0x00
-                    ? AwaitCallbackResult.Success
-                    : AwaitCallbackResult.ConditionFailed;
-            },
-            0xB074
-        );
-
-        if (!PacketManager.TrySendSkillAction(packet, skill.Id, target, ExpectedActionDuration(skill), asyncCallback, callback)) return;
-        Log.Notify($"Casting skill (self-buff) [{skill.Record.GetRealName()}]");
-
-        if (awaitBuffResponse)
-            asyncCallback.AwaitResponse(
-                skill.Record.Action_CastingTime
-                    + skill.Record.Action_ActionDuration
-                    + skill.Record.Action_PreparingTime
-                    + 1500
-            );
-
-        if (skill.Record.Basic_Activity != 1 && awaitBuffResponse)
-            callback.AwaitResponse();
+        finally { connection.Disconnected -= CancelWait; }
     }
 
     /// <summary>
@@ -578,9 +625,10 @@ public static class SkillManager
 
         packet.WriteUInt(entity.UniqueId);
 
-        Log.Debug(
-            $"Normal Attacking to: {entity.UniqueId} State: {entity.State.LifeState} Health: {entity.Health} HasHealth: {entity.HasHealth} Dst: {Math.Round(entity.DistanceToPlayer, 1)}"
-        );
+        if (DetailedCombatLog)
+            Log.Notify(
+                $"[Combat] 0x7074 request autoattack target={entity.UniqueId} State={entity.State.LifeState} HP={entity.Health} HasHP={entity.HasHealth} Dst={Math.Round(entity.DistanceToPlayer, 1)}"
+            );
 
         if (trackTrainingAction)
             return PacketManager.TrySendSkillAction(packet, 0, entity.UniqueId, 0);
@@ -638,6 +686,7 @@ public static class SkillManager
 
     public static bool CancelAction(Server server, Player player, CancellationToken cancellation)
     {
+        if (PacketManager.AwaitingTrainingCancellation()) return false;
         var packet = new Packet(0x7074);
         packet.WriteByte(0x02); //Cancel
 

@@ -214,6 +214,14 @@ public class RefObjItem : RefObjCommon
     /// </summary>
     public bool IsFellowHpPotion => IsPotion && TypeID4 == 4 && Param2 != 0;
 
+    internal bool IsFellowHpPotionForLevel(int level)
+        => level > 0 && IsFellowHpPotion
+            && (ReqLevelType1 == ObjectReqLevelType.None && ReqLevelType2 == ObjectReqLevelType.None
+                || ReqLevelType1 == ObjectReqLevelType.FellowLevel && ReqLevelType2 == ObjectReqLevelType.FellowLevel
+                && level >= ReqLevel1 && level <= ReqLevel2);
+
+    public bool IsCosCurePotion => TypeID1 == 3 && TypeID2 == 3 && TypeID3 == 2 && TypeID4 == 7;
+
     /// <summary>
     ///     A value indicating if the item is of type cos revival
     /// </summary>

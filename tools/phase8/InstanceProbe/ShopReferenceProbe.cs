@@ -16,6 +16,22 @@ internal static class ShopReferenceProbe
   GlobalConfig.Set("FunSro.SilkroadDirectory",Path.GetFullPath(args[0]));Game.ClientType=GameClientType.Rigid;Game.ReferenceManager=new ReferenceManager();
   if(!Game.InitializeArchiveFiles())throw new Exception("Owned archive unavailable");
   using var worker=new BackgroundWorker{WorkerReportsProgress=true};Game.ReferenceManager.Load(9,worker);
+  if(args.Length>4 && args[4]=="return-reference")
+  {
+   foreach(var entry in Game.ReferenceManager.ItemData.OrderBy(pair=>pair.Key))
+   {
+    var record=entry.Value;
+    if(record.TypeID1!=3 || record.TypeID2!=3 || record.TypeID3!=3) continue;
+    var name=record.GetRealName();
+    if(record.TypeID4!=1 && !name.Contains("Return Scroll",StringComparison.OrdinalIgnoreCase)) continue;
+    Console.WriteLine($"{entry.Key};{record.CodeName};{name};3/3/3/{record.TypeID4};level={record.ReqLevel1}");
+   }
+   foreach(var vendor in Game.ReferenceManager.ShopGroups.Values)
+    if(Game.ReferenceManager.GetRefShopGoods(vendor).Any(good =>
+        Game.ReferenceManager.GetRefPackageItem(good.RefPackageItemCodeName)?.RefItemCodeName == "ITEM_ETC_SCROLL_RETURN_01"))
+     Console.WriteLine("ORDINARY_VENDOR " + vendor.RefNpcCodeName);
+   return 0;
+  }
   var item=Game.ReferenceManager.ItemData[15];Console.WriteLine($"ITEM id=15;name={item.GetRealName()};code={item.CodeName};max={item.MaxStack};type={item.TypeID1}/{item.TypeID2}/{item.TypeID3}/{item.TypeID4}");
   var group=Game.ReferenceManager.GetRefShopGroup("NPC_CH_POTION");var goods=Game.ReferenceManager.GetRefShopGoods(group);
   foreach(var good in goods.Where(g=>Game.ReferenceManager.GetRefPackageItem(g.RefPackageItemCodeName)?.RefItemCodeName==item.CodeName))

@@ -181,16 +181,15 @@ public class NetBase(bool isClient = false)
             int framesWritten = 0;
             foreach (var (buffer, generation) in buffers)
             {
-                var socket = _socket;
-                if (socket == null || IsClosing || !EnablePacketDispatcher || !socket.Connected)
-                    return;
-
                 if (generation != 0)
                 {
                     patrolGeneration = generation;
                     frameSize = buffer.Length;
                     written = 0;
                 }
+                var socket = _socket;
+                if (socket == null || IsClosing || !EnablePacketDispatcher || !socket.Connected)
+                    return;
                 for (int offset = 0; offset < buffer.Length;)
                 {
                     try
@@ -211,15 +210,22 @@ public class NetBase(bool isClient = false)
                         return;
                     }
                 }
+                TraceMovementWrite(patrolGeneration, written, frameSize);
+                patrolGeneration = 0;
                 if (++framesWritten == 32) break;
             }
         }
         catch { }
         finally
         {
-            if (patrolGeneration != 0)
-                Log.Notify($"[PatrolReceipt] socket generation={patrolGeneration}; bytes={written}/{frameSize}; tick={Environment.TickCount64}.");
+            TraceMovementWrite(patrolGeneration, written, frameSize);
         }
+    }
+
+    private void TraceMovementWrite(long generation, int written, int frameSize)
+    {
+        if (generation != 0)
+            Log.Notify($"[MovementWrite] connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this)}; generation={generation}; bytes={written}/{frameSize}; tick={Environment.TickCount64}.");
     }
 
     /// <summary>

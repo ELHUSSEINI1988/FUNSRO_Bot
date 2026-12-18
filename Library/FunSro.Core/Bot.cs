@@ -14,9 +14,93 @@ public class Bot
     private bool _stopping;
     private long _stopRevision;
     private FunSro.Core.Network.Server _manualStopServer;
-    private bool _patrolRecoveryUsed;
+    private const int MaximumPatrolRecoveries = 2;
+    private const long PatrolRecoveryCooldownMs = 60_000;
+    private const long PatrolRecoveryBatchCooldownMs = 300_000;
+    private int _patrolRecoveries;
+    private long _lastPatrolRecoveryTick;
+    private WeakReference<FunSro.Core.Network.Server> _lastPatrolRecoveryServer;
     private volatile bool _trainingActionsAllowed;
     private int _trainingAdmissionPublished;
+    private int _desiredTraining;
+    public bool DesiredTraining => Volatile.Read(ref _desiredTraining) != 0;
+
+    private sealed class TownReturnRequest
+    {
+        public string Reason;
+        public FunSro.Core.Network.Server Server;
+        public CancellationTokenSource Run;
+        public long Revision;
+    }
+
+    private TownReturnRequest _townReturnRequest;
+
+    public bool RequestTownReturn(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return false;
+        lock (_runGate)
+        {
+            if (!Running || _stopping || TokenSource == null) return false;
+            var server = Kernel.Proxy?.Server;
+            if (server == null || !ReferenceEquals(Kernel.Bot, this)) return false;
+            if (_townReturnRequest != null
+                && ReferenceEquals(_townReturnRequest.Run, TokenSource)
+                && ReferenceEquals(_townReturnRequest.Server, server)
+                && _townReturnRequest.Revision == _stopRevision)
+                return false;
+            _townReturnRequest = new TownReturnRequest
+            {
+                Reason = reason,
+                Server = server,
+                Run = TokenSource,
+                Revision = _stopRevision
+            };
+            return true;
+        }
+    }
+
+    public bool HasTownReturnRequest(FunSro.Core.Network.Server server, CancellationTokenSource run, long revision)
+    {
+        lock (_runGate)
+        {
+            var request = _townReturnRequest;
+            return request != null
+                && ReferenceEquals(request.Server, server)
+                && ReferenceEquals(request.Run, run)
+                && request.Revision == revision
+                && ReferenceEquals(request.Run, TokenSource)
+                && request.Revision == _stopRevision
+                && Running && !_stopping;
+        }
+    }
+
+    public string GetTownReturnReason(FunSro.Core.Network.Server server, CancellationTokenSource run, long revision)
+    {
+        lock (_runGate)
+        {
+            var request = _townReturnRequest;
+            if (request == null
+                || !ReferenceEquals(request.Server, server)
+                || !ReferenceEquals(request.Run, run)
+                || request.Revision != revision
+                || !ReferenceEquals(request.Run, TokenSource)
+                || request.Revision != _stopRevision
+                || !Running || _stopping)
+                return null;
+            return request.Reason;
+        }
+    }
+
+    public void ClearTownReturnRequest(CancellationTokenSource run, long revision)
+    {
+        lock (_runGate)
+        {
+            if (_townReturnRequest != null
+                && ReferenceEquals(_townReturnRequest.Run, run)
+                && _townReturnRequest.Revision == revision)
+                _townReturnRequest = null;
+        }
+    }
 
     public bool TrainingActionsAllowed => Running &&
         (Botbase?.Name != "FunSro.Training" || _trainingActionsAllowed);
@@ -42,12 +126,49 @@ public class Bot
     {
         lock (_runGate)
         {
-            if (_patrolRecoveryUsed || !Running || _stopping || run?.IsCancellationRequested != false
-                || !ReferenceEquals(run, TokenSource) || !MayResume(server, _stopRevision))
+            var now = Environment.TickCount64;
+            var elapsed = now - _lastPatrolRecoveryTick;
+            if (_patrolRecoveries >= MaximumPatrolRecoveries && elapsed >= PatrolRecoveryBatchCooldownMs)
+                _patrolRecoveries = 0;
+            var reason = !Running || _stopping ? "TrainingNotRunning"
+                : run?.IsCancellationRequested != false || !ReferenceEquals(run, TokenSource) ? "TrainingRunNotCurrent"
+                : !MayResume(server, _stopRevision) ? "SessionNotCurrentOrManuallyStopped"
+                : _patrolRecoveries >= MaximumPatrolRecoveries ? "PatrolRecoveryBudgetExhausted"
+                : _lastPatrolRecoveryServer?.TryGetTarget(out var previous) == true && ReferenceEquals(previous, server)
+                    ? "RecoveryAlreadyUsedOnConnection"
+                : _patrolRecoveries != 0 && elapsed < PatrolRecoveryCooldownMs ? "PatrolRecoveryCooldown"
+                : null;
+            if (reason != null)
+            {
+                Log.Notify($"[Recovery] Patrol denied; reason={reason}; used={_patrolRecoveries}/{MaximumPatrolRecoveries}; elapsedMs={elapsed}; cooldownMs={PatrolRecoveryCooldownMs}.");
                 return false;
-            if (PatrolRecoveryRequested?.Invoke(server) != true) return false;
-            _patrolRecoveryUsed = true;
+            }
+            var request = PatrolRecoveryRequested;
+            if (request == null)
+            {
+                Log.Notify("[Recovery] Patrol denied; reason=RecoveryHandlerMissing.");
+                return false;
+            }
+            if (!request(server)) return false;
+            _patrolRecoveries++;
+            _lastPatrolRecoveryServer = new(server);
+            _lastPatrolRecoveryTick = now;
             return true;
+        }
+    }
+
+    public long PatrolRecoveryRetryAt(CancellationTokenSource run, FunSro.Core.Network.Server server)
+    {
+        lock (_runGate)
+        {
+            if (!Running || _stopping || run?.IsCancellationRequested != false
+                || !ReferenceEquals(run, TokenSource) || !MayResume(server, _stopRevision)
+                || _lastPatrolRecoveryServer?.TryGetTarget(out var previous) == true && ReferenceEquals(previous, server))
+                return 0;
+            var delay = _patrolRecoveries >= MaximumPatrolRecoveries ? PatrolRecoveryBatchCooldownMs
+                : _patrolRecoveries != 0 ? PatrolRecoveryCooldownMs : 0;
+            var deadline = _lastPatrolRecoveryTick + delay;
+            return delay != 0 && deadline > Environment.TickCount64 ? deadline : 0;
         }
     }
 
@@ -62,6 +183,11 @@ public class Bot
 
     public void StartIfUnchanged(FunSro.Core.Network.Server server, long revision)
     {
+        if (FunSro.Core.Network.Proxy.MovementComparisonEnabled)
+        {
+            Log.Notify("[MoveCompare] Auto Start deferred for the controlled movement comparison.");
+            return;
+        }
         lock (_runGate)
         {
             if (MayResume(server, revision))
@@ -85,7 +211,8 @@ public class Bot
             if (Running && !ReferenceEquals(presentedRun, TokenSource))
             {
                 _manualStopServer = null;
-                _patrolRecoveryUsed = false;
+                _patrolRecoveries = 0;
+                _lastPatrolRecoveryServer = null;
             }
         }
     }
@@ -97,6 +224,7 @@ public class Bot
         {
             if (!ReferenceEquals(expectedRun, TokenSource)) return;
             _manualStopServer = Kernel.Proxy?.Server;
+            Volatile.Write(ref _desiredTraining, 0);
             Interlocked.Increment(ref _stopRevision);
             run = TokenSource;
         }
@@ -153,7 +281,9 @@ public class Bot
         var source = new CancellationTokenSource();
         _trainingActionsAllowed = false;
         _trainingAdmissionPublished = 0;
+        _townReturnRequest = null;
         TokenSource = source;
+        Volatile.Write(ref _desiredTraining, 1);
         Running = true; // Claim before queuing, preventing simultaneous Start calls.
         var caller = new System.Diagnostics.StackTrace(false).GetFrame(1)?.GetMethod();
         Log.Notify("[Bot.Start] source=" + caller?.DeclaringType?.FullName + "." + caller?.Name + "; tick=" + Environment.TickCount64);
@@ -198,6 +328,8 @@ public class Bot
             wasRunning = Running;
             Running = false;
             if (wasRunning) Interlocked.Increment(ref _stopRevision);
+            if (_townReturnRequest != null && (expectedRun == null || ReferenceEquals(_townReturnRequest.Run, expectedRun) || ReferenceEquals(_townReturnRequest.Run, TokenSource)))
+                _townReturnRequest = null;
             TokenSource?.Cancel();
         }
         var caller = new System.Diagnostics.StackTrace(false).GetFrame(2)?.GetMethod();

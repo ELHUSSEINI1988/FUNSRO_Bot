@@ -64,9 +64,7 @@ internal class RepairScriptCommand : IScriptCommand
             if (!ShoppingManager.TrySelectNPC(arguments[0])) return false;
 
             Log.Notify("[Script] Repairing items...");
-            ShoppingManager.RepairItems(arguments[0]);
-
-            return true;
+            return ShoppingManager.RepairItems(arguments[0]);
         }
         finally
         {

@@ -138,7 +138,7 @@ internal class CosUpdateResponse : IPacketHandler
                     break;
 
                 case 4:
-                    Game.Player.Fellow.Satiety = packet.ReadUShort();
+                    Game.Player.Fellow.ObserveNativeSatiety(packet.ReadUShort());
                     EventManager.FireEvent("OnFellowSatietyUpdate");
                     break;
 

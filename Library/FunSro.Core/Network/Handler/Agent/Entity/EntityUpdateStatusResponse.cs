@@ -156,7 +156,7 @@ internal class EntityUpdateStatusResponse : IPacketHandler
 
         if (updateFlag == EntityUpdateStatusFlag.Fellow)
         {
-            Game.Player.Fellow.Satiety = packet.ReadInt();
+            Game.Player.Fellow.ObserveNativeSatiety(packet.ReadInt());
             EventManager.FireEvent("OnFellowSatietyUpdate");
             //packet.ReadInt(); // bad status??
         }

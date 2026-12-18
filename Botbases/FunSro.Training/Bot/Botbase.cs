@@ -64,7 +64,7 @@ internal class Botbase
     /// </summary>
     public void Tick()
     {
-        if (!Kernel.Bot.Running)
+        if (!Kernel.Bot.Running || PacketManager.AwaitingTrainingCancellation())
             return;
 
         var grace = Math.Clamp(PlayerConfig.Get("FunSro.Training.ActionRecoveryGraceMs", 8000), 5000, 30000);
@@ -76,22 +76,14 @@ internal class Botbase
             if (!player.InAction && !PacketManager.HasPendingAction(owner)) return;
             WaypointPositions.Snapshot(player, Kernel.Proxy, owner, $"SkillNoProgress:{skill}/{target}", "Bounded native action recovery");
             Log.Warn($"[Training] No native progress after the skill window; skill={skill}; target={target}; recoveryBudgetExhausted={exhausted}.");
-            bool cancelled = !exhausted && !run.IsCancellationRequested && owner != null
-                && SkillManager.CancelAction(owner, player, run.Token);
-            if (!Game.Ready || !ReferenceEquals(Game.Player, player) || !ReferenceEquals(Kernel.Proxy?.Server, owner)
-                || !ReferenceEquals(Kernel.Bot.TokenSource, run) || run.IsCancellationRequested) return;
-            if (player.InAction || PacketManager.HasPendingAction(owner) || exhausted)
+            if (exhausted)
             {
-                Log.Warn("[Training] Recovery unavailable or native cancellation unresolved; stopping without resubmission.");
-                Kernel.Bot.StopRun(run);
+                Log.Warn("[Training] Native action recovery budget exhausted; requesting character relog to clear stuck server action.");
+                EventManager.FireEvent("OnStuckActionRecoveryExhausted");
                 return;
             }
-            if (cancelled && SpawnManager.GetEntity<SpawnedMonster>(target) is { } blocked
-                && blocked.State.LifeState == LifeState.Alive && Area.IsInSight(blocked)
-                && Bundles.Movement.HandleTargetObstacle(blocked))
-                return;
-            if (cancelled) Bundles.Target.SkipStalledTarget(target);
-            Log.Notify("[Training] Native action ended; re-evaluating Training on the next tick.");
+            if (PacketManager.RequestTrainingCancellation(owner, player, run.Token))
+                Bundles.Target.SkipStalledTarget(target);
             return;
         }
 

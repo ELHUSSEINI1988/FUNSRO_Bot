@@ -26,6 +26,9 @@ internal sealed class ActionAdmission
         public uint Skill, Target;
         public long LastProgress, Duration;
         public bool RecoveryAttempted;
+        public object CancellationPlayer;
+        public long CancellationStarted;
+        public bool CancellationWaitLogged;
         public int Recoveries;
         public WaypointPositions.Sample Approach;
         public Position? ApproachTarget;
@@ -43,7 +46,53 @@ internal sealed class ActionAdmission
     internal bool HasPending(object owner)
     {
         lock (_gate)
-            return owner != null && States.TryGetValue(owner, out var state) && state.Pending;
+            return owner != null && States.TryGetValue(owner, out var state)
+                && (state.Pending || state.CancellationPlayer != null);
+    }
+
+    internal bool TryBeginCancellation(object owner, Player player, long now, bool unresolvedPetAction = false)
+    {
+        lock (_gate)
+        {
+            var state = States.GetOrCreateValue(owner);
+            if (state.CancellationPlayer != null || (!state.Pending && !player.InAction && !unresolvedPetAction)) return false;
+            state.CancellationPlayer = player;
+            state.CancellationStarted = now;
+            state.CancellationWaitLogged = false;
+            return true;
+        }
+    }
+
+    internal bool AwaitingCancellation(object owner, Player player, long now, out bool overdue)
+    {
+        lock (_gate)
+        {
+            overdue = false;
+            if (owner == null || player == null || !States.TryGetValue(owner, out var state)
+                || !ReferenceEquals(state.CancellationPlayer, player)) return false;
+            overdue = !state.CancellationWaitLogged && now - state.CancellationStarted >= 5000;
+            state.CancellationWaitLogged |= overdue;
+            return true;
+        }
+    }
+
+    internal bool ObserveCancellationExit(object owner, Player player)
+    {
+        lock (_gate)
+        {
+            if (owner == null || player == null || !States.TryGetValue(owner, out var state)
+                || !ReferenceEquals(state.CancellationPlayer, player)) return false;
+            state.CancellationPlayer = null;
+            state.Pending = false;
+            state.Tracked = false;
+            return true;
+        }
+    }
+
+    internal void EndSession(object owner)
+    {
+        lock (_gate)
+            if (owner != null) States.Remove(owner);
     }
 
     internal void MarkRequested(object owner)
@@ -162,7 +211,7 @@ internal sealed class ActionAdmission
             if (player == null || run == null || run.IsCancellationRequested || !Game.Ready
                 || Kernel.Bot.Running != true || server?.IsConnected != true
                 || !States.TryGetValue(server, out var state)
-                || !state.Tracked
+                || !state.Tracked || state.CancellationPlayer != null
                 || !ReferenceEquals(state.Player, player) || !ReferenceEquals(state.Run, run))
                 return false;
 

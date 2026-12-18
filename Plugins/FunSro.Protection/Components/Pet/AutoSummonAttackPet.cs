@@ -28,8 +28,8 @@ public class AutoSummonAttackPet
  {lock(TraceGate){if(ReferenceEquals(owner,_statusOwner)&&message==_lastStatus)return false;_statusOwner=owner;_lastStatus=message;Log.Notify("[PetAuto] "+message);return true;}}
  internal static bool SameContext(object expectedOwner,object currentOwner,object expectedPlayer,object currentPlayer)=>expectedOwner!=null&&expectedPlayer!=null&&ReferenceEquals(expectedOwner,currentOwner)&&ReferenceEquals(expectedPlayer,currentPlayer);
  private static readonly System.Collections.Generic.HashSet<string> TraceMessages=new();
- private static void Trace(object owner,string message)
- {lock(TraceGate){if(!ReferenceEquals(owner,_traceOwner)){_traceOwner=owner;TraceMessages.Clear();}if(TraceMessages.Add(message))Log.Notify("[PetAuto] "+message);}}
+ private static bool Trace(object owner,string message)
+ {lock(TraceGate){if(!ReferenceEquals(owner,_traceOwner)){_traceOwner=owner;TraceMessages.Clear();}if(!TraceMessages.Add(message))return false;Log.Notify("[PetAuto] "+message);return true;}}
  internal static string Decide(InventoryItemState state,bool summon,bool revive,bool active,bool busy,bool pending,bool revivalMaterial,bool hpMaterial,bool fellow)
  {
   if(!summon&&!revive)return "Disabled";
@@ -46,10 +46,10 @@ public class AutoSummonAttackPet
  private static void ObserveState(object owner,InventoryItem item,InventoryItem.ServerState state)
  {
   if(!ReferenceEquals(owner,Kernel.Proxy?.Server)||Game.Player==null||!ReferenceEquals(item,Game.Player.Inventory.GetItemAt(item.Slot)))return;
-  Policy.ObserveServerState(owner,item,state);Signal("InventoryState");
+  Policy.ObserveServerState(owner,item,state);ItemUseEvidence.ReconcilePetRequests(owner,Game.Player);Signal("InventoryState");
  }
  private static void CosChanged(FunSro.Core.Objects.Cos.Cos cos)
- {if(cos!=null&&Game.Player!=null&&(ReferenceEquals(cos,Game.Player.Fellow)||ReferenceEquals(cos,Game.Player.Growth)))Signal("CosState");}
+ {if(cos!=null&&Game.Player!=null&&(ReferenceEquals(cos,Game.Player.Fellow)||ReferenceEquals(cos,Game.Player.Growth))){ItemUseEvidence.ReconcilePetRequests(Kernel.Proxy?.Server,Game.Player);Signal("CosState");}}
  internal static bool MatchesSpawn(FunSro.Core.Objects.Player player,InventoryItem item,FunSro.Core.Objects.Cos.Cos cos)
  {
   if(!ReferenceEquals(player,Game.Player)||!ReferenceEquals(item,player.Inventory.GetItemAt(item.Slot))||cos==null||cos.UniqueId==0||cos.Id!=item.Cos.Id)return false;
@@ -64,7 +64,7 @@ public class AutoSummonAttackPet
   if(!ReferenceEquals(pending.Owner,server)||!ReferenceEquals(pending.Player,player)){_automatic=null;return;}
   if(pending.Evidence.Outcome==ItemUseOutcome.Rejected&&!pending.TerminalLogged)
   {pending.TerminalLogged=true;Log.Notify($"[PetAuto] Skipped: reason={pending.Action}Rejected; failureDetailHex={pending.Evidence.FailureDetailHex??"unavailable"}; no retry");}
-  if(pending.Action!="summon"||pending.Confirmed||pending.Evidence.Outcome!=ItemUseOutcome.Acknowledged)return;
+  if(pending.Action!="summon"||pending.Confirmed)return;
   var state=pending.Item.CaptureServerState();var cos=pending.Item.Record.IsFellowPet?(FunSro.Core.Objects.Cos.Cos)player.Fellow:player.Growth;
   if(state.State==InventoryItemState.Summoned&&MatchesSpawn(player,pending.Item,cos))
   {pending.Confirmed=true;Log.Notify($"[PetAuto] Summon confirmed; slot={pending.Item.Slot}; item={pending.Item.ItemId}; uid={cos.UniqueId}; model={cos.Id}; stateRevision={state.Revision}; actualSpawn=true");}
@@ -116,6 +116,8 @@ public class AutoSummonAttackPet
  internal static void Evaluate()
  {
   if(Kernel.OfflineMode||!Game.Ready||Game.Player==null)return;
+  ItemUseEvidence.ReconcilePetRequests(Kernel.Proxy?.Server,Game.Player);
+  Confirm(Kernel.Proxy?.Server,Game.Player);
   var enabled=PlayerConfig.Get<bool>("FunSro.Protection.checkAutoSummonAttackPet");var reviveEnabled=PlayerConfig.Get<bool>("FunSro.Protection.checkReviveAttackPet");
   TraceStatus(Kernel.Proxy?.Server,$"Enabled={enabled}; AutoRevive={reviveEnabled}; TrainingRunning={Kernel.Bot?.Running==true}");
   if(Kernel.Bot?.Running!=true||(!enabled&&!reviveEnabled))return;
@@ -140,21 +142,28 @@ public class AutoSummonAttackPet
     {
      var itemId=item.ItemId;var record=item.Record;if(!record.IsFellowPet&&!record.IsGrowthPet)continue;
      var state=item.CaptureServerState();
+     if(ItemUseEvidence.PetAutomationSuspended(server,item.Slot,item.ItemId))
+     {Block(server,$"Pet automation suspended for this session; slot={item.Slot}; item={item.ItemId}; preference unchanged.");continue;}
      Policy.ObserveServerState(server,item,state);
      string action=state.State==InventoryItemState.Dead?"revive":"summon";
      var supply=action=="revive" ? player.Inventory.GetItem(p=>p.Record.IsCosRevivalPotion
        &&(!record.IsFellowPet||(p.Record.CodeName.StartsWith("ITEM_PET2_GOODS_REVIVAL_")&&item.Cos.Level>=p.Record.ReqLevel1&&item.Cos.Level<=p.Record.ReqLevel2))) : null;
-     var choice=Decide(state.State,enabled,reviveEnabled,false,player.InAction,ItemUseEvidence.HasPending(server),supply!=null,player.Inventory.GetItem(p=>p.Record.IsFellowHpPotion)!=null,record.IsFellowPet);
+     var choice=Decide(state.State,enabled,reviveEnabled,false,player.InAction,false,supply!=null,player.Inventory.GetItem(p=>p.Record.IsFellowHpPotion)!=null,record.IsFellowPet);
      if(choice is not ("revive" or "summon")){Trace(server,$"Skipped: reason={choice}; slot={item.Slot}; State={state.State}");continue;}
      action=choice;
+     var used=action=="revive"?supply:item;
+     if(ItemUseEvidence.BlocksPetRecovery(server,player,used.Slot))
+     {
+      if(Trace(server,$"Skipped: reason=PendingRequest; slot={item.Slot}; State={state.State}"))
+       Log.Notify($"[PetRecovery] blocked; generation={generation}; player={player.UniqueId}; sourceSlot={used.Slot}; {ItemUseEvidence.DescribePending(server)}");
+      continue;
+     }
      if(action=="summon"&&Policy.SummonWait(server,item.Slot,item.ItemId)>0)
      {Block(server,"Summoning sickness cooldown; waiting for 30-second spacing, no request sent.");continue;}
      if(action=="summon"&&!RevivalGate.AllowSummon(server,item,state,out var blocked)){Block(server,blocked+"; slot="+item.Slot);continue;}
      if(action=="summon"&&_automatic?.Action=="revive"&&!_automatic.Confirmed&&ReferenceEquals(_automatic.Item,item))
      {_automatic.Confirmed=true;Log.Notify($"[PetAuto] Revive confirmed; slot={item.Slot}; State={state.State}; revision={state.Revision}");}
      if(!Current()||!ReferenceEquals(item,player.Inventory.GetItemAt(item.Slot)))return;
-     if(ItemUseEvidence.HasPending(server)){Block(server,"Another item use has unresolved outcome; no conflicting submission.");return;}
-     var used=action=="revive"?supply:item;
      var sourceItemId=used.ItemId;
      var packet=BuildUsePacket(used.Slot,used.Record.Tid,Game.ClientType>GameClientType.Vietnam,action=="revive"?item.Slot:(byte?)null);
      var callback=new AwaitCallback(response=>
@@ -162,16 +171,16 @@ public class AutoSummonAttackPet
       var outcome=ItemUseEvidence.For(packet)?.Outcome;
       return outcome is ItemUseOutcome.Acknowledged or ItemUseOutcome.Rejected ? AwaitCallbackResult.Success:AwaitCallbackResult.ConditionFailed;
      },0xB04C);
+     if(action=="summon")ItemUseEvidence.TracePetUse(packet,item);
      // State updater uses the same item lock. Do not submit a decision built from a stale state.
      lock(item)
      {
       if(item.CaptureServerState()!=state||item.ItemId!=itemId||used.ItemId!=sourceItemId||used.Amount<1||!Current()||!ReferenceEquals(item,player.Inventory.GetItemAt(item.Slot))
          ||!ReferenceEquals(used,player.Inventory.GetItemAt(used.Slot)))return;
-      if(!CanSubmitWhile(player.InAction,ItemUseEvidence.HasPending(server)))
-      {Block(server,"Native character/item action became busy before submission; no request sent.");return;}
       if(!PlayerConfig.Get<bool>(action=="revive"?"FunSro.Protection.checkReviveAttackPet":"FunSro.Protection.checkAutoSummonAttackPet"))return;
       if(!PacketManager.SendObservedItemUse(packet,proxy,server,callback,player,cancellation,
-         ()=>!player.InAction&&!PacketManager.HasPendingAction(server)&&Policy.Reserve(server,item.Slot,item.ItemId,(int)state.State,action)))return;
+         ()=>CanSubmitWhile(player.InAction,ItemUseEvidence.BlocksPetRecovery(server,player,used.Slot))
+             &&!PacketManager.HasPendingAction(server)&&Policy.Reserve(server,item.Slot,item.ItemId,(int)state.State,action)))return;
       var submitted=ItemUseEvidence.For(packet);
       if(action=="revive")RevivalGate.Track(server,item,state.Revision,submitted);
       _automatic=new AutoAttempt{Owner=server,Player=player,Item=item,Evidence=submitted,Action=action};

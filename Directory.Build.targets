@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup Condition="'$(FunSroIsolatedBuild)' == 'true'">
+    <OutputPath Condition="'$(MSBuildProjectName)' == 'FunSro' Or '$(MSBuildProjectName)' == 'FunSro.Updater' Or '$(MSBuildProjectName)' == 'FunSro.Core' Or '$(MSBuildProjectName)' == 'FunSro.FileSystem' Or '$(MSBuildProjectName)' == 'FunSro.NavMeshApi' Or '$(MSBuildProjectName)' == 'SDUI'">$(FunSroBuildRoot)\</OutputPath>
+    <OutputPath Condition="'$(MSBuildProjectName)' == 'FunSro.Alchemy' Or '$(MSBuildProjectName)' == 'FunSro.Lure' Or '$(MSBuildProjectName)' == 'FunSro.Trade' Or '$(MSBuildProjectName)' == 'FunSro.Training'">$(FunSroBuildRoot)\Data\Bots\</OutputPath>
+    <OutputPath Condition="'$(MSBuildProjectName)' == 'FunSro.Chat' Or '$(MSBuildProjectName)' == 'FunSro.CommandCenter' Or '$(MSBuildProjectName)' == 'FunSro.General' Or '$(MSBuildProjectName)' == 'FunSro.Inventory' Or '$(MSBuildProjectName)' == 'FunSro.Items' Or '$(MSBuildProjectName)' == 'FunSro.Log' Or '$(MSBuildProjectName)' == 'FunSro.Map' Or '$(MSBuildProjectName)' == 'FunSro.Party' Or '$(MSBuildProjectName)' == 'FunSro.Protection' Or '$(MSBuildProjectName)' == 'FunSro.Quest' Or '$(MSBuildProjectName)' == 'FunSro.ServerInfo' Or '$(MSBuildProjectName)' == 'FunSro.Skills' Or '$(MSBuildProjectName)' == 'FunSro.Statistics'">$(FunSroBuildRoot)\Data\Plugins\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutDir>$(OutputPath)</OutDir>
+    <TargetDir>$(OutDir)</TargetDir>
+    <TargetPath>$(TargetDir)$(TargetFileName)</TargetPath>
+    <ProjectDepsFilePath>$(TargetDir)$(AssemblyName).deps.json</ProjectDepsFilePath>
+    <PublishDir>$(FunSroBuildRoot)\publish\$(MSBuildProjectName)\</PublishDir>
+  </PropertyGroup>
+</Project>

@@ -3,6 +3,12 @@
     Builds every C# project of FunSro with `dotnet build` and writes a per-project log.
 
 .DESCRIPTION
+    LEGACY diagnostic helper only. NEVER use this script for production or release candidates:
+    it uses raw `dotnet build`, omits the version.json-aligned MSBuild properties and the C++
+    loader, and can mix stale outputs. The single canonical release build is `build.ps1`
+    (MSBuild, Release|x86, version.json aligned). This helper remains only for historical
+    per-project diagnostics.
+
     Phase 6 helper. The C++ loader is built separately (MSBuild / Visual Studio); this script
     covers the 23 SDK-style C# projects and produces a pass/fail matrix for one or both
     configurations.

@@ -17,7 +17,8 @@ namespace InstanceProbe;
 
 internal static class TrainingItemStallProbe
 {
-    public static int Run(string trainingDll, bool singleButtonFellow = false)
+    public static int Run(string trainingDll, bool singleButtonFellow = false, bool petRevivalPending = false,
+        bool playerCurePending = false)
     {
         Kernel.OfflineMode = true;
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -36,17 +37,208 @@ internal static class TrainingItemStallProbe
         Game.ReferenceManager.CharacterData[1] = new RefObjChar();
         Game.ReferenceManager.ItemData[41194] = new RefObjItem
         {
-            TypeID2 = 3, TypeID3 = 1, TypeID4 = 4, Param2 = 1, CodeName = "ITEM_PET2_GOODS_HP_POTION_A_07"
+            TypeID2 = 3, TypeID3 = 1, TypeID4 = 4, Param2 = 10, CodeName = "ITEM_PET2_GOODS_HP_POTION_A_07",
+            ReqLevelType1 = ObjectReqLevelType.FellowLevel, ReqLevel1 = 121,
+            ReqLevelType2 = ObjectReqLevelType.FellowLevel, ReqLevel2 = 130
         };
         var bag = new Packet(0);
         bag.WriteByte(96);
         bag.WriteByte(0);
         bag.Lock();
-        var player = new Player(1) { Fellow = new Fellow { UniqueId = 55 }, Inventory = new CharacterInventory(bag) };
+        var player = new Player(1) { Fellow = new Fellow { UniqueId = 55, Level = 130 }, Inventory = new CharacterInventory(bag) };
         player.Inventory.Add(new InventoryItem { Slot = 20, ItemId = 41194, Amount = 10 });
         player.Movement.Source = new Position(20059, 1009, 997, -460);
         typeof(Game).GetProperty("Player").SetValue(null, player);
         typeof(Game).GetProperty("Ready").SetValue(null, true);
+
+        if (playerCurePending)
+        {
+            Game.ReferenceManager.ItemData[40652] = new RefObjItem
+            {
+                TypeID1 = 3, TypeID2 = 3, TypeID3 = 2, TypeID4 = 9, CodeName = "ITEM_ETC_CURE_SUPER_04"
+            };
+            player.UniqueId = 224968;
+            player.BadEffect = BadEffect.Impotent;
+            player.Inventory.Add(new InventoryItem { Slot = 36, ItemId = 40652, Amount = 5 });
+            using var request = new Packet(0x704C);
+            request.WriteByte(36);
+            request.WriteUInt(0);
+            request.Lock();
+            ItemUseEvidence.Request(server, request);
+            var cure = ItemUseEvidence.For(request);
+            Require(ItemUseEvidence.BlocksTrainingSkill(server, true), "fresh cure fences skills");
+            typeof(ItemUseEvidence.Attempt).GetProperty("SubmittedTick").SetValue(cure, Environment.TickCount64 - 15000);
+            Require(ItemUseEvidence.BlocksTrainingSkill(server, true), "timeout with debuff active stays fenced");
+            player.BadEffect = BadEffect.None;
+            Require(!ItemUseEvidence.BlocksTrainingSkill(server, true) && !ItemUseEvidence.BlocksTrainingMovement(server),
+                "cleared debuff releases training admission");
+            Require(ItemUseEvidence.BlocksTrainingSkill(server, false) && ItemUseEvidence.HasBlockingUse(server)
+                && ItemUseEvidence.HasPending(server) && cure.Outcome == ItemUseOutcome.Unknown,
+                "cure is still unknown and all item submissions stay fenced");
+            typeof(Game).GetProperty("Player").SetValue(null, new Player(2) { UniqueId = 224968 });
+            Require(!ItemUseEvidence.BlocksTrainingSkill(server, true),
+                "a rebuilt player instance with the same character id inherits the exception");
+            typeof(Game).GetProperty("Player").SetValue(null, new Player(2));
+            Require(ItemUseEvidence.BlocksTrainingSkill(server, true), "replacement character cannot inherit exception");
+            typeof(Game).GetProperty("Player").SetValue(null, player);
+            using var response = new Packet(0xB04C);
+            response.WriteByte(1);
+            response.WriteByte(36);
+            response.WriteUShort(0);
+            response.Lock();
+            ItemUseEvidence.Response(new Server(), response);
+            Require(cure.Outcome == ItemUseOutcome.Unknown, "foreign reply cannot settle request");
+            ItemUseEvidence.Response(server, response);
+            Require(cure.Outcome == ItemUseOutcome.Acknowledged && !ItemUseEvidence.HasPending(server), "late matching ACK settles request");
+            Console.WriteLine("PLAYER_CURE_PENDING 9/9 PASS");
+            return 0;
+
+            static void Require(bool condition, string name)
+            {
+                if (!condition) throw new InvalidOperationException(name);
+            }
+        }
+
+        if (petRevivalPending)
+        {
+            player.UniqueId = 224968;
+            Game.ReferenceManager.ItemData[41206] = new RefObjItem
+            {
+                TypeID2 = 3, TypeID3 = 1, TypeID4 = 9, Param1 = 11, CodeName = "ITEM_PET2_GOODS_SATIETY_07"
+            };
+            player.Inventory.Add(new InventoryItem { Slot = 18, ItemId = 41206, Amount = 2 });
+            Game.ReferenceManager.ItemData[9227] = new RefObjItem
+            {
+                TypeID1 = 3, TypeID2 = 3, TypeID3 = 2, TypeID4 = 7, CodeName = "ITEM_COS_P_CURE_ALL_02"
+            };
+            player.Inventory.Add(new InventoryItem { Slot = 108, ItemId = 9227, Amount = 2 });
+            var fellow = player.Fellow;
+            foreach (byte doseSlot in new byte[] { 20, 18, 108 })
+            {
+                player.Fellow = fellow;
+                var dose = Request(doseSlot, fellow.UniqueId, null);
+                Require(ItemUseEvidence.BlocksPetRecovery(server, player, 19), "fresh dose remains fenced");
+                typeof(ItemUseEvidence.Attempt).GetProperty("SubmittedTick")
+                    .SetValue(dose, Environment.TickCount64 - 11000);
+                player.Fellow = null;
+                Require(ItemUseEvidence.HasPending(server) && !ItemUseEvidence.BlocksPetRecovery(server, player, 19)
+                    && !ItemUseEvidence.BlocksTrainingSkill(server, true), "stale dose survives despawn without fencing revive or combat");
+                if (doseSlot == 108)
+                {
+                    var allowCure = typeof(ItemUseEvidence).GetMethod("MaySubmitFellowCure",
+                        BindingFlags.Static | BindingFlags.NonPublic);
+                    Require(!(bool)allowCure.Invoke(null, new object[] { server })
+                        && dose.RecipientUid == fellow.UniqueId && dose.Outcome == ItemUseOutcome.Unknown,
+                        "an unknown cure remains owned by the original Fellow and cannot be repeated");
+                    var pendingCure = typeof(ItemUseEvidence).GetMethod("HasPendingFellowCureInSlot",
+                        BindingFlags.Static | BindingFlags.NonPublic);
+                    Require((bool)pendingCure.Invoke(null, new object[] { server, (byte)108 }),
+                        "the pending cure source slot remains fenced");
+                }
+                Require(ItemUseEvidence.BlocksPetRecovery(server, player, doseSlot)
+                    && ItemUseEvidence.BlocksPetRecovery(server, new Player(1), 19), "source-slot and player identities guard recovery");
+                Require(!ItemUseEvidence.BlocksPetRecovery(server, new Player(2) { UniqueId = 224968 }, 19)
+                    && ItemUseEvidence.BlocksPetRecovery(server, new Player(2) { UniqueId = 224969 }, 19),
+                    "a rebuilt instance of the same character keeps the stale dose non-blocking");
+                var revive = Request(19, null, 94);
+                Require(ItemUseEvidence.BlocksPetRecovery(server, player, 19)
+                    && ItemUseEvidence.BlocksPetRecovery(server, player, 94), "unknown revive prevents duplicate and premature summon");
+                Acknowledge(doseSlot);
+                Require(revive.Outcome == ItemUseOutcome.Unknown && dose.Outcome == ItemUseOutcome.Acknowledged,
+                    "late dose acknowledgement cannot complete revival");
+                Acknowledge(19);
+                Require(revive.Outcome == ItemUseOutcome.Acknowledged
+                    && !ItemUseEvidence.BlocksPetRecovery(server, player, 94), "late revive acknowledgement releases the item gate");
+                Console.WriteLine($"PASS stale Fellow slot {doseSlot} and late revive correlation");
+            }
+
+            // A revival item used on the dead pet item is a pet action. Its request
+            // must stay recorded, block duplicate revival, and stop fencing combat
+            // once the response wait expires.
+            Game.ReferenceManager.ItemData[41202] = new RefObjItem
+            {
+                ID = 41202, TypeID1 = 3, TypeID2 = 3, TypeID3 = 1, TypeID4 = 6,
+                CodeName = "ITEM_PET2_GOODS_REVIVAL_EXP0_07",
+                ReqLevelType1 = ObjectReqLevelType.FellowLevel, ReqLevel1 = 121,
+                ReqLevelType2 = ObjectReqLevelType.FellowLevel, ReqLevel2 = 130
+            };
+            player.Inventory.Add(new InventoryItem { Slot = 19, ItemId = 41202, Amount = 3 });
+            Game.ReferenceManager.ItemData[41181] = new RefObjItem
+            {
+                ID = 41181, TypeID1 = 3, TypeID2 = 2, TypeID3 = 1, TypeID4 = 3,
+                CodeName = "ITEM_COS_P_NIGHT_FANG"
+            };
+            player.Inventory.Add(new InventoryItem
+            {
+                Slot = 71, ItemId = 41181, Amount = 1,
+                Cos = new FunSro.Core.Objects.Item.InventoryItemCosInfo { Id = 41225, Level = 130 }
+            });
+            player.Fellow = null;
+            var revival = Request(19, null, 71);
+            const BindingFlags AttemptInternal = BindingFlags.Instance | BindingFlags.NonPublic;
+            object Field(string name) => typeof(ItemUseEvidence.Attempt).GetField(name, AttemptInternal).GetValue(revival);
+            Require((bool)Field("IsPetRecovery") && (byte)Field("PetSlot") == 71
+                && ReferenceEquals(Field("PotionPlayer"), player),
+                "pet revival records the stable character and pet-slot identity");
+            Require(ItemUseEvidence.BlocksTrainingSkill(server, true)
+                && ItemUseEvidence.BlocksTrainingMovement(server)
+                && ItemUseEvidence.BlocksPetRecovery(server, player, 19),
+                "fresh pet revival fences combat, movement and duplicate recovery");
+            typeof(ItemUseEvidence.Attempt).GetProperty("SubmittedTick")
+                .SetValue(revival, Environment.TickCount64 - 11000);
+            Require(!ItemUseEvidence.BlocksTrainingSkill(server, true)
+                && !ItemUseEvidence.BlocksTrainingMovement(server) && !ItemUseEvidence.HasBlockingUse(server),
+                "stale pet revival releases combat, movement and the item gate");
+            Require(ItemUseEvidence.HasPending(server) && revival.Outcome == ItemUseOutcome.Unknown
+                && ItemUseEvidence.BlocksPetRecovery(server, player, 19),
+                "stale pet revival stays recorded and blocks another revival");
+            Game.ReferenceManager.ItemData[9227] = new RefObjItem
+            {
+                TypeID1 = 3, TypeID2 = 3, TypeID3 = 2, TypeID4 = 7, CodeName = "ITEM_COS_P_CURE_ALL_02"
+            };
+            player.Inventory.Add(new InventoryItem { Slot = 84, ItemId = 9227, Amount = 1 });
+            var unrelated = Request(84, null, 71);
+            typeof(ItemUseEvidence.Attempt).GetProperty("SubmittedTick")
+                .SetValue(unrelated, Environment.TickCount64 - 11000);
+            Require(ItemUseEvidence.BlocksTrainingSkill(server, true)
+                && ItemUseEvidence.BlocksTrainingMovement(server),
+                "another stale non-revival use still fences combat and movement");
+            Acknowledge(19);
+            Require(revival.Outcome == ItemUseOutcome.Acknowledged
+                && ItemUseEvidence.HasPending(server)
+                && ItemUseEvidence.BlocksPetRecovery(server, player, 19),
+                "a late revival acknowledgement settles only its own request");
+            Acknowledge(84);
+            Require(!ItemUseEvidence.BlocksPetRecovery(server, player, 19)
+                && !ItemUseEvidence.HasPending(server),
+                "the unrelated stale use is settled by its own slot acknowledgement");
+            return 0;
+
+            ItemUseEvidence.Attempt Request(byte slot, uint? target, byte? petSlot)
+            {
+                var packet = new Packet(0x704C);
+                packet.WriteByte(slot);
+                packet.WriteUInt(0);
+                if (target.HasValue) packet.WriteUInt(target.Value);
+                if (petSlot.HasValue) packet.WriteByte(petSlot.Value);
+                packet.Lock();
+                ItemUseEvidence.Request(server, packet);
+                return ItemUseEvidence.For(packet);
+            }
+            void Acknowledge(byte slot)
+            {
+                var packet = new Packet(0xB04C);
+                packet.WriteByte(1);
+                packet.WriteByte(slot);
+                packet.WriteUShort(1);
+                packet.Lock();
+                ItemUseEvidence.Response(server, packet);
+            }
+            static void Require(bool condition, string name)
+            {
+                if (!condition) throw new InvalidOperationException(name);
+            }
+        }
 
         var training = Assembly.LoadFrom(Path.GetFullPath(trainingDll));
         var container = training.GetType("FunSro.Training.Container", true);
@@ -61,6 +253,7 @@ internal static class TrainingItemStallProbe
         var loopType = training.GetType("FunSro.Training.Bundle.Loop.LoopBundle", true);
         var loop = Activator.CreateInstance(loopType);
         const BindingFlags InstanceInternal = BindingFlags.Instance | BindingFlags.NonPublic;
+        const BindingFlags InstanceAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var wait = loopType.GetMethod("WaitForOtherItemUse", InstanceInternal);
         var resume = loopType.GetMethod("ResumeCombatFromItemWait", InstanceInternal);
         var suppress = loopType.GetProperty("SuppressTraining");
@@ -74,10 +267,10 @@ internal static class TrainingItemStallProbe
             Console.WriteLine("PASS " + name);
         }
 
-        ItemUseEvidence.Attempt Submit(uint target)
+        ItemUseEvidence.Attempt Submit(uint target, byte slot = 20)
         {
             var packet = new Packet(0x704C);
-            packet.WriteByte(20);
+            packet.WriteByte(slot);
             packet.WriteUInt(0);
             packet.WriteUInt(target);
             packet.Lock();
@@ -95,6 +288,12 @@ internal static class TrainingItemStallProbe
             packet.Lock();
             ItemUseEvidence.Response(owner, packet);
         }
+
+        var ghost = Submit(0, 210);
+        Check(ghost != null && ghost.Outcome == ItemUseOutcome.LocalValidationFailed
+            && !ItemUseEvidence.HasPending(server) && !ItemUseEvidence.BlocksTrainingSkill(server, true)
+            && !ItemUseEvidence.BlocksTrainingMovement(server),
+            "An item use for an empty self slot is refused locally and never becomes pending");
 
         if (singleButtonFellow)
         {
@@ -126,12 +325,23 @@ internal static class TrainingItemStallProbe
                 packet.Lock();
                 update.Invoke(null, new[] { (object)packet, Enum.ToObject(flagType, flags) });
             }
+            void NativeFellow(int hp, int satiety)
+            {
+                var packet = new Packet(0);
+                packet.WriteInt(hp);
+                packet.WriteInt(satiety);
+                packet.WriteUInt(0); // BadEffect: bit 4 is part of the Fellow flag.
+                packet.Lock();
+                update.Invoke(null, new[] { (object)packet, Enum.ToObject(flagType, (byte)13) });
+            }
             NativeStatus(2);
             Check(healthEvents == 0, "An MP-only packet cannot trigger the Fellow HP potion event");
             NativeStatus(3, 1);
             Check(healthEvents == 1, "A combined HP/MP packet triggers exactly one Fellow HP event");
             Kernel.OfflineMode = false; // Only the loopback fixture exists. No native dispatcher.
             Check(fellow.UseHealthPotion() && dispatches == 1, "Active Fellow dispatches one targeted 704C");
+            Check(ItemUseEvidence.HasBlockingUse(server) && !ItemUseEvidence.BlocksTrainingMovement(server),
+                "An unresolved targeted pet dose fences item use but not movement");
             Check(!fellow.UseHealthPotion() && dispatches == 1, "Unresolved request cannot dispatch a second dose");
             Reply(server);
             NativeStatus(1, 2);
@@ -148,6 +358,28 @@ internal static class TrainingItemStallProbe
             Age(potionAttempt);
             Check(!ItemUseEvidence.BlocksTrainingSkill(server, true) && ItemUseEvidence.HasPending(server),
                 "Stale targeted heal can isolate combat without releasing item admission");
+            Game.ReferenceManager.ItemData[41206] = new RefObjItem
+            {
+                TypeID2 = 3, TypeID3 = 1, TypeID4 = 9, Param1 = 11,
+                ReqLevelType1 = ObjectReqLevelType.None, CodeName = "ITEM_PET2_GOODS_SATIETY_07"
+            };
+            player.Inventory.Add(new InventoryItem { Slot = 18, ItemId = 41206, Amount = 2 });
+            fellow.Satiety = 10;
+            Check(!ItemUseEvidence.HasBlockingUse(server),
+                "A timed-out targeted heal no longer pins the item gate");
+            Check(fellow.UseSatietyPotion() && dispatches == 4,
+                "Satiety potion dispatches through its own targeted 704C path");
+            ItemUseEvidence.Attempt LastSatiety()
+            {
+                sessions.GetType().GetMethod("TryGetValue").Invoke(sessions, lookup);
+                return (ItemUseEvidence.Attempt)lookup[1].GetType().GetField("LastFellowSatietyPotion").GetValue(lookup[1]);
+            }
+            var satietyDose = LastSatiety();
+            NativeFellow(3, 11);
+            Check(satietyDose?.Outcome == ItemUseOutcome.CompletedByState && satietyDose.Slot == 18,
+                "Native Satiety increase settles only the matching dose without a B04C");
+            Check(ItemUseEvidence.HasPending(server) && !ItemUseEvidence.HasBlockingUse(server),
+                "Satiety settlement keeps the original HP evidence but leaves the item gate open");
             var recoveryAttack = new Packet(0x7074);
             recoveryAttack.WriteByte(1);
             recoveryAttack.WriteByte(1);
@@ -158,11 +390,12 @@ internal static class TrainingItemStallProbe
             recurring.Invoke(null, new object[] { server });
             acceptance.Invoke(null, new object[] { server, 0u, 114953u });
             Check(PacketManager.HasPendingAction(server), "Recurring B074 and mismatched B070 cannot release the pending attack");
-            var actionStates = typeof(PacketManager).GetField("PendingActions", BindingFlags.Static | BindingFlags.NonPublic)
+            var admission = core.GetType("FunSro.Core.Network.ActionAdmission", true);
+            var actionStates = admission.GetField("States", BindingFlags.Static | BindingFlags.NonPublic)
                 .GetValue(null);
             var actionLookup = new object[] { server, null };
             actionStates.GetType().GetMethod("TryGetValue").Invoke(actionStates, actionLookup);
-            actionLookup[1].GetType().GetField("LastProgress").SetValue(actionLookup[1], Environment.TickCount64 - 6000);
+            actionLookup[1].GetType().GetField("LastProgress", InstanceAny).SetValue(actionLookup[1], Environment.TickCount64 - 6000);
             Check(PacketManager.TryBeginTrainingActionRecovery(5000, out _, out var stalledTarget, out var exhausted)
                 && stalledTarget == 114952 && !exhausted && ItemUseEvidence.HasPending(server),
                 "The existing watchdog detects a stalled action while the potion remains pending");
@@ -177,8 +410,8 @@ internal static class TrainingItemStallProbe
                 return packet;
             }
             Check(PacketManager.TrySendSkillAction(SkillPacket(), 8698, 114952, 0), "A different eligible skill can be dispatched");
-            actionLookup[1].GetType().GetField("LastProgress").SetValue(actionLookup[1], Environment.TickCount64 - 6000);
-            actionLookup[1].GetType().GetField("Recoveries").SetValue(actionLookup[1], 2);
+            actionLookup[1].GetType().GetField("LastProgress", InstanceAny).SetValue(actionLookup[1], Environment.TickCount64 - 6000);
+            actionLookup[1].GetType().GetField("Recoveries", InstanceAny).SetValue(actionLookup[1], 2);
             Check(PacketManager.TryBeginTrainingActionRecovery(5000, out _, out _, out exhausted) && exhausted,
                 "The existing recovery budget exhausts rather than retrying an unaccepted attack indefinitely");
             PacketManager.ObserveActionResponse(server, ended: true);
@@ -188,8 +421,8 @@ internal static class TrainingItemStallProbe
             Check((uint)reject.Invoke(null, new object[] { server, true }) == 114955,
                 "A native rejection after recurring B074 still identifies the fenced target");
             player.Fellow = null;
-            Check(ItemUseEvidence.BlocksTrainingSkill(server, true) && !fellow.UseHealthPotion(),
-                "Despawn revokes the combat exception and cannot submit another dose");
+            Check(!ItemUseEvidence.BlocksTrainingSkill(server, true) && !fellow.UseHealthPotion(),
+                "Despawn leaves player combat independent and cannot submit another dose");
             Reply(server);
             Check(!ItemUseEvidence.HasPending(server), "Late matching response reconciles the original request");
 
@@ -216,9 +449,21 @@ internal static class TrainingItemStallProbe
             return 0;
         }
 
+        var noSupply = new Fellow { UniqueId = 55, Health = 1, Level = 130 };
+        var stockedInventory = player.Inventory;
+        using var emptyBag = new Packet(0);
+        emptyBag.WriteByte(96);
+        emptyBag.WriteByte(0);
+        emptyBag.Lock();
+        player.Inventory = new CharacterInventory(emptyBag);
+        Check(!noSupply.UseHealthPotion() && !ItemUseEvidence.HasPending(server),
+            "Missing supply creates no item request");
+        player.Inventory = stockedInventory;
         var heal = Submit(55);
         Check(Wait() && Suppressed() && ItemUseEvidence.BlocksTrainingSkill(server, true),
             "Fresh targeted heal waits and prevents overlapping skill submission");
+        Check(ItemUseEvidence.HasBlockingUse(server) && !ItemUseEvidence.BlocksTrainingMovement(server),
+            "A fresh targeted heal keeps the item gate but not the movement gate");
         Age(heal, 10000);
         Check(heal.ResponseTimedOut && heal.Outcome == ItemUseOutcome.Unknown && heal.RecipientUid == 55,
             "At ten seconds only the response wait has timed out, with recipient retained");
@@ -244,22 +489,44 @@ internal static class TrainingItemStallProbe
             "Another skill cannot bypass the native action fence");
         PacketManager.ObserveActionResponse(server, ended: true);
         Check(!PacketManager.HasPendingAction(server) && ItemUseEvidence.HasPending(server)
-            && !PacketManager.SendObservedItemUse(new Packet(0x704C), proxy, server, null, player),
-            "Native action completion does not clear the heal or permit another item use");
+            && heal.Outcome == ItemUseOutcome.Unknown && !ItemUseEvidence.HasBlockingUse(server),
+            "Native action completion does not clear the stale heal, and item admission no longer waits on it");
         Age(heal);
         var buff = new Packet(0x7074);
         buff.WriteByte(1);
         buff.WriteByte(4);
         Check(PacketManager.TrySendSkillAction(buff, 8482, player.UniqueId, 0) && ItemUseEvidence.HasPending(server),
-            "The 204-second request permits a native Buff while leaving item use fenced");
+            "The 204-second request permits a native Buff while the heal stays recorded");
         PacketManager.ObserveActionResponse(server, ended: true);
-        player.Fellow.UniqueId = 57;
-        Check(ItemUseEvidence.BlocksTrainingSkill(server, true),
-            "A replacement Fellow does not inherit the previous recipient's combat exception");
-        player.Fellow.UniqueId = 55;
+        var originalFellow = player.Fellow;
+        player.Fellow = null;
+        Check(PacketManager.TrySendSkillAction(attack, 0, 114952, 0)
+            && !originalFellow.UseHealthPotion() && ItemUseEvidence.HasPending(server),
+            "The same player can attack after Fellow despawn while the dose stays recorded");
+        PacketManager.ObserveActionResponse(server, ended: true);
+        player.Fellow = new Fellow { UniqueId = 57, Health = 1 };
+        Check(!ItemUseEvidence.HasBlockingUse(server) && !ItemUseEvidence.BlocksTrainingSkill(server, true),
+            "A stale targeted heal does not fence a replacement pet or player combat");
+        player.Fellow = originalFellow;
         Reply(server);
         Check(!ItemUseEvidence.HasPending(server) && heal.Outcome == ItemUseOutcome.Acknowledged,
             "Late matching native item ACK releases the original heal fence");
+        var completed = heal.CompletedTick;
+        Reply(server);
+        Check(heal.CompletedTick == completed, "Duplicate late ACK does not settle the original heal twice");
+
+        Game.ReferenceManager.ItemData[41206] = new RefObjItem
+        {
+            TypeID2 = 3, TypeID3 = 1, TypeID4 = 9, Param1 = 11, CodeName = "ITEM_PET2_GOODS_SATIETY_07"
+        };
+        player.Inventory.Add(new InventoryItem { Slot = 18, ItemId = 41206, Amount = 2 });
+        var satiety = Submit(55, 18);
+        Age(satiety);
+        Check(!ItemUseEvidence.BlocksTrainingSkill(server, true) && ItemUseEvidence.HasPending(server),
+            "Known targeted satiety request is isolated from combat");
+        Reply(server, slot: 18);
+        Check(satiety.Outcome == ItemUseOutcome.Acknowledged && !ItemUseEvidence.HasPending(server),
+            "Late satiety acknowledgement resolves its own slot");
 
         var mismatched = Submit(56);
         Age(mismatched);
@@ -268,14 +535,18 @@ internal static class TrainingItemStallProbe
         Check(mismatched.Outcome == ItemUseOutcome.Rejected, "A sole pending request can receive a native rejection");
         var first = Submit(55);
         var second = Submit(55);
+        Check(ItemUseEvidence.BlocksTrainingSkill(server, true), "Fresh overlapping native requests prevent combat isolation");
         Age(first);
         Age(second);
-        Check(ItemUseEvidence.BlocksTrainingSkill(server, true), "Multiple native requests prevent combat isolation");
+        Check(!ItemUseEvidence.BlocksTrainingSkill(server, true),
+            "Multiple stale targeted doses for this character are all isolated from combat");
         Reply(server);
         Reply(server);
         heal = Submit(55);
         Age(heal);
-        Check(Wait(), "Unresolved heal still fences Return outside camp");
+        Check(!Wait() && !Suppressed(), "A stale targeted heal no longer fences the return route");
+        var fresh = Submit(55);
+        Check(Wait() && Suppressed(), "A fresh targeted heal still fences the return route");
         deadline.SetValue(loop, Environment.TickCount64 - 1);
         Check(Wait() && !Kernel.Bot.Running && run.IsCancellationRequested
             && ItemUseEvidence.HasPending(server), "Return expiry stops Training and leaves the native item fence intact");

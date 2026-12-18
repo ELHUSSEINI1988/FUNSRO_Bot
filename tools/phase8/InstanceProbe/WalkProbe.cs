@@ -238,6 +238,18 @@ internal static class WalkProbe
         var p=new WaypointProgress(a,b,0,0);
         Check(p.ObserveCompatibility(100,mid,new WaypointPositions.Sample(1,90,mid,session),session,true,true,false,true)=="Waiting","Server source and model may move into adjacent destination field");
         Check(p.ObserveCompatibility(200,b,null,session,false,true,false,true)=="EstimatedStepComplete","Boundary completion remains explicitly estimated");
+        var server = new Position(-8640, -740) { ZOffset = -432.6f };
+        var goal = new Position(-8690, -820) { ZOffset = -432.4f };
+        var oldOrigin = new Position(-8680, -750) { ZOffset = -432.4f };
+        var receipt = new WaypointPositions.Sample(8, 100, server, session) { Origin = "B021Source" };
+        Check(new WaypointProgress(oldOrigin, goal, 6, 0)
+            .ObserveCompatibility(100, server, receipt, session, true, true, false, true) == "ServerPositionCorrection",
+            "Old corridor rejects the Baghdad receipt");
+        var rebased = new WaypointProgress(server, goal, receipt.Sequence, 100);
+        var midway = new Position(-8665, -780) { ZOffset = -432.5f };
+        Check(rebased.ObserveCompatibility(200, midway, receipt, session, true, true, false, true) == "Waiting"
+            && rebased.ObserveCompatibility(300, goal, receipt, session, false, true, false, true) == "EstimatedStepComplete",
+            "Rebased Baghdad crossing does not promote B021 to physical arrival");
         Console.WriteLine($"PASS field-boundary {_checks} checks; no network or physical arrival claims");return 0;
     }
     public static int Compatibility()

@@ -42,6 +42,62 @@ internal static class RouteCoverageProbe
         throw new Exception("No short collision-validated native border route for current source; no script produced");
     }
 
+    // Exercises the production navigation entry points from an explicit source to an
+    // explicit saved-area destination. Read-only: it never sends movement or edits settings.
+    public static int RouteTo(string[] args)
+    {
+        ShopReferenceProbe.Run(args);
+        var source=new Position(float.Parse(args[4],CultureInfo.InvariantCulture),float.Parse(args[5],CultureInfo.InvariantCulture))
+            { ZOffset=float.Parse(args[6],CultureInfo.InvariantCulture) };
+        var destination=new Position((Region)ushort.Parse(args[7],CultureInfo.InvariantCulture),
+            float.Parse(args[8],CultureInfo.InvariantCulture),float.Parse(args[9],CultureInfo.InvariantCulture),
+            float.Parse(args[10],CultureInfo.InvariantCulture));
+        var assembly=Assembly.LoadFrom(Path.Combine(args[2],"Data","Bots","FunSro.Training.dll"));
+        var type=assembly.GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
+        var resolve=type.GetMethod("TryResolveEndpoint",BindingFlags.NonPublic|BindingFlags.Static);
+        var sight=type.GetMethod("HasLineOfSight",BindingFlags.NonPublic|BindingFlags.Static);
+        var build=type.GetMethod("TryBuildLocal",BindingFlags.NonPublic|BindingFlags.Static);
+        bool daily=(bool)type.GetField("DailyLocalRoutesOnly",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+        var results=new List<object>();
+        object[] sourceCall={source,"Probe source",null,null};bool sourceOk=(bool)resolve.Invoke(null,sourceCall);
+        object[] destinationCall={destination,"Probe destination",null,null};bool destinationOk=(bool)resolve.Invoke(null,destinationCall);
+        Console.WriteLine($"ROUTE_SOURCE ok={sourceOk}; {sourceCall[3]}");
+        Console.WriteLine($"ROUTE_DESTINATION ok={destinationOk}; {destinationCall[3]}");
+        results.Add(new{source=new{region=source.Region.Id,x=source.X,y=source.Y,z=source.ZOffset,resolved=sourceOk,reason=(string)sourceCall[3]},
+            destination=new{region=destination.Region.Id,local=new[]{destination.XOffset,destination.YOffset,destination.ZOffset},world=new[]{destination.X,destination.Y},resolved=destinationOk,reason=(string)destinationCall[3]},
+            dailyLocalRoutesOnly=daily});
+        if(sourceOk&&destinationOk)
+        {
+            bool direct=(bool)sight.Invoke(null,new object[]{source,destination});
+            Console.WriteLine($"ROUTE_SIGHT direct={direct}");
+            object[] call={source,destination,null,null,!daily,10f};
+            bool built=(bool)build.Invoke(null,call);
+            var route=built?(List<Position>)call[2]:null;
+            double length=0;var previous=source;
+            if(route!=null)foreach(var point in route){length+=previous.DistanceTo(point);previous=point;}
+            Console.WriteLine($"ROUTE_BUILD built={built}; waypoints={(route?.Count??0)}; length={length:0.###}; reason={call[3]}");
+            if(route!=null)foreach(var point in route)
+                Console.WriteLine($"ROUTE_POINT region={point.Region.Id}; world=({point.X:0.###},{point.Y:0.###},{point.ZOffset:0.###}); local=({point.XOffset:0.###},{point.YOffset:0.###})");
+            results.Add(new{directSight=direct,built,waypoints=route?.Count??0,length,reason=(string)call[3],
+                route=route?.Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}).ToArray()});
+            var planner=assembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationPlanner",true);
+            var planMethod=planner.GetMethod("TryPlan",BindingFlags.NonPublic|BindingFlags.Static);
+            foreach(var allow in new[]{false,true})
+            {
+                object[] planCall={source,destination,allow,0,null,null};
+                bool planned=(bool)planMethod.Invoke(null,planCall);
+                var stages=planned?((System.Collections.IEnumerable)planCall[4].GetType().GetProperty("Steps").GetValue(planCall[4])).Cast<object>().ToArray():null;
+                Console.WriteLine($"ROUTE_PLAN allowTeleport={allow}; planned={planned}; stages={(stages?.Length??0)}; reason={planCall[5]}");
+                results.Add(new{allowNpcTeleports=allow,planned,stages=stages?.Length??0,
+                    kinds=stages?.Select(s=>s.GetType().GetProperty("Kind").GetValue(s)?.ToString()).ToArray(),reason=(string)planCall[5]});
+            }
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[3])));
+        File.WriteAllText(args[3],JsonSerializer.Serialize(results,new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine("ROUTE_TO_COMPLETE read-only planning; no movement sent, no settings changed");
+        return sourceOk&&destinationOk?0:1;
+    }
+
     public static int Run(string[] args)
     {
         ShopReferenceProbe.Run(args);
@@ -104,11 +160,77 @@ internal static class RouteCoverageProbe
             var first=((System.Collections.IEnumerable)trail[2]).Cast<object>().First();
             Position Point(object portal,string name)=>(Position)portal.GetType().GetProperty(name).GetValue(portal);
             var departure=Point(first,"Before");var arrival=Point(first,"After");
+            // Read-only: print the exact portal endpoints and every native 2m tile the
+            // final collision check walks, so a rejection names its cause.
+            void ScanBlocked(string label,Position from,Position to)
+            {
+                var line=new FunSro.NavMeshApi.Mathematics.LineF(new System.Numerics.Vector2(from.X,from.Y),new System.Numerics.Vector2(to.X,to.Y));
+                for(var x=(int)MathF.Floor(MathF.Min(from.X,to.X)/2);x<=(int)MathF.Floor(MathF.Max(from.X,to.X)/2);x++)
+                for(var y=(int)MathF.Floor(MathF.Min(from.Y,to.Y)/2);y<=(int)MathF.Floor(MathF.Max(from.Y,to.Y)/2);y++)
+                {
+                    if(!new FunSro.NavMeshApi.Mathematics.RectangleF(x*2,y*2,2,2).Intersects(line))continue;
+                    var centre=new Position(x*2+1,y*2+1);
+                    if(!FunSro.NavMeshApi.NavMeshManager.TryGetNavMeshTerrain((FunSro.NavMeshApi.Mathematics.RID)centre.Region.Id,out var terrain))continue;
+                    var tileX=(int)(centre.XOffset/20);var tileZ=(int)(centre.YOffset/20);
+                    var tile=terrain.GetTile(tileX,tileZ);
+                    Console.WriteLine($"TILE {label} region={centre.Region.Id}; world=({x*2},{y*2}); localTile=({tileX},{tileZ}); tileFlag={tile.Flag}; cell={tile.CellIndex}; blocked={tile.IsBlocked}");
+                }
+            }
+            ScanBlocked(pair.ToString(),departure,arrival);
+            // Read-only layer isolation: endpoint resolution, direct sight, single-segment
+            // validation and the approach connector are reported separately.
+            var resolveMethod=type.GetMethod("TryResolveEndpoint",BindingFlags.NonPublic|BindingFlags.Static);
+            var sightMethod=type.GetMethod("HasLineOfSight",BindingFlags.NonPublic|BindingFlags.Static);
+            var validateMethod=type.GetMethod("Validate",BindingFlags.NonPublic|BindingFlags.Static);
+            var localMethod=type.GetMethod("TryBuildLocal",BindingFlags.NonPublic|BindingFlags.Static);
+            object[] resolveDeparture={departure,"Probe departure",null,null};
+            object[] resolveArrival={arrival,"Probe arrival",null,null};
+            bool departureOk=(bool)resolveMethod.Invoke(null,resolveDeparture);
+            bool arrivalOk=(bool)resolveMethod.Invoke(null,resolveArrival);
+            object[] singleValidation={departure,arrival,new List<Position>{arrival},null};
+            bool singleOk=(bool)validateMethod.Invoke(null,singleValidation);
+            Console.WriteLine($"PORTAL_RESOLVE pair={pair}; departure={departureOk};{resolveDeparture[3]}; arrival={arrivalOk};{resolveArrival[3]}");
+            Console.WriteLine($"PORTAL_SIGHT pair={pair}; direct={sightMethod.Invoke(null,new object[]{departure,arrival})}; singleValidate={singleOk};{singleValidation[3]}");
+            if(departureOk&&arrivalOk)
+            {
+                var resolvedBefore=(Position)resolveDeparture[2];var resolvedAfter=(Position)resolveArrival[2];
+                object[] pairValidation={resolvedBefore,resolvedAfter,new List<Position>{resolvedAfter},null};
+                bool pairOk=(bool)validateMethod.Invoke(null,pairValidation);
+                Console.WriteLine($"PORTAL_PAIR pair={pair}; resolvedValidate={pairOk};{pairValidation[3]}");
+                object[] approachCall={departure,resolvedBefore,null,null,false,10f};
+                bool approachOk=(bool)localMethod.Invoke(null,approachCall);
+                var approach=approachOk?(List<Position>)approachCall[2]:null;
+                Console.WriteLine($"PORTAL_APPROACH pair={pair}; built={approachOk}; points={(approach==null?null:string.Join("|",approach.Select(p=>$"{p.Region.Id}:{p.X:0.###},{p.Y:0.###},{p.ZOffset:0.###}")))}; reason={approachCall[3]}");
+                if(approachOk)
+                {
+                    var combined=new List<Position>(approach);combined.Add(resolvedAfter);
+                    object[] combinedValidation={departure,resolvedAfter,combined,null};
+                    bool combinedOk=(bool)validateMethod.Invoke(null,combinedValidation);
+                    Console.WriteLine($"PORTAL_COMBINED pair={pair}; valid={combinedOk};{combinedValidation[3]}");
+                    if(approach.Count==1)
+                    {
+                        bool firstLeg=(bool)sightMethod.Invoke(null,new object[]{departure,approach[0]});
+                        bool firstLegResolved=(bool)sightMethod.Invoke(null,new object[]{resolvedBefore,approach[0]});
+                        bool secondLeg=(bool)sightMethod.Invoke(null,new object[]{approach[0],resolvedAfter});
+                        Console.WriteLine($"PORTAL_LEGS pair={pair}; departure->approach={firstLeg}; resolvedBefore->approach={firstLegResolved}; approach->after={secondLeg}; approachZ={approach[0].ZOffset:0.###}; departureZ={departure.ZOffset:0.###}; resolvedBeforeZ={resolvedBefore.ZOffset:0.###}");
+                    }
+                }
+            }
+            // The production entry point resolves endpoints before it asks the native
+            // graph for portals. Raw-graph results with a scripted Z=0 are diagnostic
+            // only: an empty ray is refused by NavMeshManager.Raycast by design.
+            var localMethod0=type.GetMethod("TryBuildLocal",BindingFlags.NonPublic|BindingFlags.Static);
+            bool daily=(bool)type.GetField("DailyLocalRoutesOnly",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+            object[] localCall={departure,arrival,null,null,!daily,10f};
+            bool localOk=(bool)localMethod0.Invoke(null,localCall);
+            Console.WriteLine($"NATIVE_LOCAL pair={pair}; built={localOk}; points={(localOk?string.Join("|",((List<Position>)localCall[2]).Select(p=>$"{p.Region.Id}:{p.X:0.###},{p.Y:0.###},{p.ZOffset:0.###}")):"")}; reason={localCall[3]}");
             object[] planned={departure,arrival,null,null};bool ok=(bool)nativeBuild.Invoke(null,planned);
-            results.Add(new{nativeCrossing=pair.Item1+"->"+pair.Item2,collisionValidated=ok,error=(string)planned[3],route=ok?((List<Position>)planned[2]).Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}).ToArray():null});
-            Console.WriteLine($"NATIVE_CROSSING {pair}: collisionValidated={ok}; {planned[3]}");
+            results.Add(new{nativeCrossing=pair.Item1+"->"+pair.Item2,before=new{x=departure.X,y=departure.Y,z=departure.ZOffset},after=new{x=arrival.X,y=arrival.Y,z=arrival.ZOffset},collisionValidated=ok,error=(string)planned[3],route=ok?((List<Position>)planned[2]).Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset}).ToArray():null});
+            Console.WriteLine($"NATIVE_CROSSING {pair}: before=({departure.X:0.###},{departure.Y:0.###}); after=({arrival.X:0.###},{arrival.Y:0.###}); collisionValidated={ok}; {planned[3]}");
             // A rejected connector is a valid safe outcome, never success by topology alone.
-            Check(ok,"Actual native border passes final collision validation "+pair);
+            // Assert the production path; the raw reflection call is reported above but is
+            // not the contract because it bypasses endpoint resolution.
+            Check(localOk,"Production route to native border succeeds "+pair);
         }
         var read=native.GetMethod("Read",BindingFlags.NonPublic|BindingFlags.Static);
         byte[] Prefix(byte flags=0,bool nan=false)

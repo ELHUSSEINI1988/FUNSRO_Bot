@@ -52,7 +52,7 @@ internal class UseItemAtTrainplaceSubscriber
         {
             if (!Game.Ready || Kernel.Bot?.Running != true || !ReferenceEquals(player, Game.Player)
                 || !ReferenceEquals(server, Kernel.Proxy?.Server) || player.InAction
-                || FunSro.Core.Components.ItemUseEvidence.HasPending(server)) return;
+                || FunSro.Core.Components.ItemUseEvidence.HasBlockingUse(server)) return;
             if (_blacklistedItems.Contains(item))
                 continue;
 
@@ -67,7 +67,7 @@ internal class UseItemAtTrainplaceSubscriber
                 continue;
 
             var accepted = invItem.UseTrainingItem(bot, cancellation, out var attempt);
-            if (attempt != null) Log.Notify($"Use [{invItem.Record.GetRealName()}] at training place");
+            if (attempt != null) Log.Notify($"[TrainingItems] {ItemUseEvidence.Describe(attempt)}");
             if (accepted)
             {
                 // An item ACK is not permission to cast the next scroll in the same tick.
@@ -87,7 +87,7 @@ internal class UseItemAtTrainplaceSubscriber
             _blacklistedItems.Add(invItem.Record.CodeName);
 
             Log.Warn(
-                $"Can not use item [{invItem.Record.GetRealName()}] at training place. Blacklisting it for 5 minutes before next try."
+                $"[TrainingItems] Attributed rejection; deferred for 5 minutes; {ItemUseEvidence.Describe(attempt)}"
             );
             return; // One terminal rejection per tick; do not burst through all configured scrolls.
         }

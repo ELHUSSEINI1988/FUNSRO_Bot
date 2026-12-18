@@ -12,7 +12,17 @@ using LangDict = Dictionary<string, string>;
 
 public class LanguageManager
 {
-    private static readonly string _path = Path.Combine(Kernel.BasePath, "Data", "Languages");
+    private static string LanguagePath => Path.Combine(Kernel.BasePath, "Data", "Languages");
+
+    // Every shipped assembly that owns translations has a pack directory. A package that drops
+    // one of them still starts, but loses all text for that plugin; treat it as a release defect.
+    private static readonly string[] RequiredLanguageGroups =
+    {
+        "FunSro", "FunSro.Alchemy", "FunSro.Chat", "FunSro.CommandCenter", "FunSro.Default",
+        "FunSro.General", "FunSro.Inventory", "FunSro.Items", "FunSro.Log", "FunSro.Lure",
+        "FunSro.Map", "FunSro.Party", "FunSro.Protection", "FunSro.Quest", "FunSro.ServerInfo",
+        "FunSro.Skills", "FunSro.Statistics", "FunSro.Trade", "FunSro.Training",
+    };
 
     /// <summary>
     ///     Parsed language values
@@ -36,9 +46,9 @@ public class LanguageManager
 
     private static LangDict LoadValues(string group, string language)
     {
-        var english = Path.Combine(_path, group, "en_US.rsl");
+        var english = Path.Combine(LanguagePath, group, "en_US.rsl");
         var values = File.Exists(english) ? ParseLanguageFile(english) : new LangDict();
-        var selected = Path.Combine(_path, group, language + ".rsl");
+        var selected = Path.Combine(LanguagePath, group, language + ".rsl");
         if (!File.Exists(selected)) { ReportMissing(group, "LanguagePack." + language); return values; }
         var selectedValues = ParseLanguageFile(selected);
         if (!string.Equals(language, "en_US", StringComparison.OrdinalIgnoreCase))
@@ -372,15 +382,162 @@ public class LanguageManager
         return prefix == null ? text : Text(_literalKeys[prefix], _literalDefaults[_literalKeys[prefix]]) + TranslateRenderedText(text.Substring(prefix.Length));
     }
 
-    public static Dictionary<string, string> GetLanguages()
+    /// <summary>
+    ///     Validates the complete language resource layout below <paramref name="basePath" />.
+    ///     Returns an empty list when the installation is complete. Used by startup and by the
+    ///     release gate, so a package can never be considered valid while a pack is missing.
+    /// </summary>
+    public static IReadOnlyList<string> ValidateResourceLayout(string basePath)
     {
-        var filePath = Path.Combine(_path, "langs.rsl");
+        var problems = new List<string>();
+        var root = Path.Combine(basePath, "Data", "Languages");
+        var languages = ParseLanguageList(Path.Combine(root, "langs.rsl"), problems);
+        ValidateLanguagePacks(root, languages.Keys, problems);
+        return problems;
+    }
+
+    private static LangDict ParseLanguageList(string filePath, List<string> problems)
+    {
+        var languages = new LangDict(StringComparer.Ordinal);
         if (!File.Exists(filePath))
         {
-            MessageBox.Show($"Language list file is missing! \n {filePath}");
-            Environment.Exit(0);
+            problems.Add("Missing language list file: " + filePath);
+            return languages;
         }
 
-        return File.ReadAllLines(filePath).ToDictionary(p => p.Split(':')[0], p => p.Split(':')[1]);
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(filePath);
+        }
+        catch (Exception ex)
+        {
+            problems.Add("Cannot read language list " + filePath + ": " + ex.Message);
+            return languages;
+        }
+
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].Trim();
+            if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal) || line.StartsWith(";", StringComparison.Ordinal))
+                continue;
+
+            var separator = line.IndexOf(':');
+            if (separator <= 0 || separator == line.Length - 1)
+            {
+                problems.Add($"{filePath}:{i + 1}: expected 'language:DisplayName'");
+                continue;
+            }
+
+            var code = line.Substring(0, separator).Trim();
+            var name = line.Substring(separator + 1).Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Za-z]{2,3}_[A-Za-z]{2,4}$"))
+            {
+                problems.Add($"{filePath}:{i + 1}: invalid language code '{code}'");
+                continue;
+            }
+
+            if (!languages.TryAdd(code, name))
+                problems.Add($"{filePath}:{i + 1}: duplicate language code '{code}'");
+        }
+
+        if (languages.Count == 0)
+            problems.Add("Language list is empty: " + filePath);
+        if (!languages.ContainsKey("en_US"))
+            problems.Add("Language list does not declare the en_US fallback: " + filePath);
+        return languages;
+    }
+
+    private static void ValidateLanguagePacks(string root, IEnumerable<string> languages, List<string> problems)
+    {
+        if (!Directory.Exists(root))
+        {
+            problems.Add("Missing language directory: " + root);
+            return;
+        }
+
+        var declared = new HashSet<string>(languages, StringComparer.Ordinal);
+        foreach (var group in RequiredLanguageGroups)
+        {
+            var directory = Path.Combine(root, group);
+            if (!Directory.Exists(directory))
+            {
+                problems.Add("Missing language pack directory: " + directory);
+                continue;
+            }
+
+            var fallback = Path.Combine(directory, "en_US.rsl");
+            if (!File.Exists(fallback) || new FileInfo(fallback).Length == 0)
+            {
+                problems.Add("Missing or empty en_US fallback: " + fallback);
+                continue;
+            }
+
+            foreach (var file in Directory.EnumerateFiles(directory, "*.rsl"))
+            {
+                var name = Path.GetFileName(file);
+                var match = System.Text.RegularExpressions.Regex.Match(name, "^([A-Za-z]{2,3}_[A-Za-z]{2,4})\\.rsl$");
+                if (!match.Success)
+                {
+                    problems.Add("Unexpected language file name: " + file);
+                    continue;
+                }
+
+                var code = match.Groups[1].Value;
+                if (!declared.Contains(code))
+                    problems.Add("Language pack is not declared in langs.rsl: " + file);
+
+                try
+                {
+                    if (!File.ReadAllLines(file).Any(l => l.Contains('=') && l.Trim().Length > 1))
+                        problems.Add("Language pack has no key=value entries: " + file);
+                }
+                catch (Exception ex)
+                {
+                    problems.Add("Cannot read language pack " + file + ": " + ex.Message);
+                }
+            }
+        }
+    }
+
+    public static Dictionary<string, string> GetLanguages()
+    {
+        var root = LanguagePath;
+        var filePath = Path.Combine(root, "langs.rsl");
+        var problems = new List<string>();
+        var languages = ParseLanguageList(filePath, problems);
+        ValidateLanguagePacks(root, languages.Keys, problems);
+        if (problems.Count > 0)
+            FailStartup(problems);
+
+        return languages;
+    }
+
+    private static void FailStartup(List<string> problems)
+    {
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(Kernel.BasePath, "boot-error.log"),
+                DateTime.UtcNow.ToString("O") + " [Localization] Missing required language resources:"
+                + Environment.NewLine + string.Join(Environment.NewLine, problems.Select(p => " - " + p))
+                + Environment.NewLine);
+        }
+        catch (Exception ex)
+        {
+            problems.Add("Could not write boot-error.log: " + ex.Message);
+        }
+
+        Log.Warn("[Localization] Resource validation failed: " + string.Join(" | ", problems));
+        MessageBox.Show(
+            "FunSRO Bot cannot start because its language resources are missing or unreadable."
+            + Environment.NewLine + Environment.NewLine
+            + string.Join(Environment.NewLine, problems.Select(p => " - " + p))
+            + Environment.NewLine + Environment.NewLine
+            + "Installation directory:" + Environment.NewLine + Kernel.BasePath,
+            "FunSRO Bot - Missing language resources",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Error);
+        Environment.Exit(1);
     }
 }

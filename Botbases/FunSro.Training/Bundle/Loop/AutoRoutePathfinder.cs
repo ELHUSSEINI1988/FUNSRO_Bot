@@ -196,8 +196,8 @@ internal static class AutoRoutePathfinder
     public static bool TryBuild(Position source, Position destination, out List<Position> route, out string error)
         => TryBuildLocal(source,destination,out route,out error,!DailyLocalRoutesOnly);
 
-    internal static bool TryBuildLocal(Position source, Position destination, out List<Position> route, out string error, bool allowNativeGraph = false, float gridSize = GridSize)
-        => TryBuildLocalCore(source,destination,out route,out error,allowNativeGraph,gridSize,null,default);
+    internal static bool TryBuildLocal(Position source, Position destination, out List<Position> route, out string error, bool allowNativeGraph = false, float gridSize = GridSize, CancellationToken cancellation = default)
+        => TryBuildLocalCore(source,destination,out route,out error,allowNativeGraph,gridSize,null,cancellation);
 
     internal static bool TryBuildObstacleDetour(Position start, Position goal, CancellationToken cancellation,
         out List<Position> steps, out string plan)
@@ -238,6 +238,99 @@ internal static class AutoRoutePathfinder
             steps = direct;
             plan = "NativeLocalAStar";
             return true;
+        }
+
+// Phase 2: Wide-angle backtrack search - try lateral offsets before retreating
+        var blockedOrigin = new Vector2(start.X, start.Y);
+        var forward = new Vector2(goal.X, goal.Y) - blockedOrigin;
+        var forwardDist = forward.Length();
+        if (forwardDist > 0.01f)
+        {
+            forward = Vector2.Normalize(forward);
+            var lateral = new Vector2(-forward.Y, forward.X);
+
+            // Try wide-angle lateral offsets (±90°, ±135°) to find alternate corridors
+            foreach (var side in new[] { -1, 1 })
+            {
+                foreach (var angleMult in new[] { 1.0f, 1.5f }) // 90° and 135°
+                {
+                    var angle = MathF.PI / 2 * angleMult;
+                    var offsetDir = new Vector2(
+                        forward.X * MathF.Cos(angle) - forward.Y * MathF.Sin(angle) * side,
+                        forward.X * MathF.Sin(angle) * side + forward.Y * MathF.Cos(angle)
+                    );
+                    var lateralOffset = blockedOrigin + offsetDir * 5f; // 5m lateral shift
+                    var pivot = new Position(lateralOffset.X, lateralOffset.Y) { ZOffset = start.ZOffset };
+
+                    if (!TryResolveEndpoint(pivot, "WideLateral", out pivot, out _))
+                        continue;
+
+                    var lateralSteps = new List<Position>();
+                    if (Build(pivot, lateralSteps))
+                    {
+                        // Add approach leg from start to pivot
+                        var approachSteps = new List<Position>();
+                        if (AppendObstacleLegs(start, start, goal, new[] { pivot }, approachSteps, Clear, maxDistance, out _)
+                            && approachSteps.Count >= 1)
+                        {
+                            steps = approachSteps.Concat(lateralSteps).ToList();
+                            plan = side < 0 ? "WideLateralLeft" : "WideLateralRight";
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            // Task 2: True 180° backward search for NEW movements (no B023 history)
+            // Search rearward corridor by pivoting behind the start position
+            var backward = -forward;
+            var backwardOffset = blockedOrigin + backward * 6f; // 6m backward shift
+            var backwardPivot = new Position(backwardOffset.X, backwardOffset.Y) { ZOffset = start.ZOffset };
+
+            if (TryResolveEndpoint(backwardPivot, "Backward180", out backwardPivot, out _))
+            {
+                var backwardSteps = new List<Position>();
+                if (Build(backwardPivot, backwardSteps))
+                {
+                    // Add approach leg from start to backward pivot
+                    var approachSteps = new List<Position>();
+                    if (AppendObstacleLegs(start, start, goal, new[] { backwardPivot }, approachSteps, Clear, maxDistance, out _)
+                        && approachSteps.Count >= 1)
+                    {
+                        steps = approachSteps.Concat(backwardSteps).ToList();
+                        plan = "Backward180";
+                        return true;
+                    }
+                }
+            }
+
+            // Also try rearward-left and rearward-right (±135° from backward = ±45° from forward)
+            foreach (var side in new[] { -1, 1 })
+            {
+                var angle = MathF.PI * 0.75f * side; // ±135° from forward = ±45° from backward
+                var offsetDir = new Vector2(
+                    forward.X * MathF.Cos(angle) - forward.Y * MathF.Sin(angle) * side,
+                    forward.X * MathF.Sin(angle) * side + forward.Y * MathF.Cos(angle)
+                );
+                var rearLateralOffset = blockedOrigin + offsetDir * 6f;
+                var rearPivot = new Position(rearLateralOffset.X, rearLateralOffset.Y) { ZOffset = start.ZOffset };
+
+                if (!TryResolveEndpoint(rearPivot, "RearLateral", out rearPivot, out _))
+                    continue;
+
+                var rearSteps = new List<Position>();
+                if (Build(rearPivot, rearSteps))
+                {
+                    var approachSteps = new List<Position>();
+                    if (AppendObstacleLegs(start, start, goal, new[] { rearPivot }, approachSteps, Clear, maxDistance, out _)
+                        && approachSteps.Count >= 1)
+                    {
+                        steps = approachSteps.Concat(rearSteps).ToList();
+                        plan = side < 0 ? "RearLateralLeft" : "RearLateralRight";
+                        return true;
+                    }
+                }
+            }
         }
 
         plan += ": " + (failure ?? "StepOrDistanceBudget");
@@ -548,10 +641,23 @@ internal static class AutoRoutePathfinder
         return result;
     }
 
+    /// <summary>
+    ///     Number of native move commands a clear straight segment is split into. A 127.45m
+    ///     town-entry gap therefore becomes two ~64m connector legs because no single step may
+    ///     exceed <see cref="MaximumMoveStep" />. Pure geometry, no NavMesh lookup: reusable by
+    ///     offline production-coupled tests.
+    /// </summary>
+    internal static int DirectLegCount(Position source, Position destination)
+    {
+        if (source.Region.IsDungeon || destination.Region.IsDungeon) return 0;
+        var distance = source.DistanceTo(destination);
+        return !double.IsFinite(distance) ? 0 : Math.Max(1, (int)Math.Ceiling(distance / MaximumMoveStep));
+    }
+
     private static List<Position> SplitStraightLine(Position source, Position destination)
     {
         var distance = source.DistanceTo(destination);
-        var steps = Math.Max(1, (int)Math.Ceiling(distance / MaximumMoveStep));
+        var steps = DirectLegCount(source, destination);
         var result = new List<Position>(steps);
 
         for (var i = 1; i <= steps; i++)
@@ -610,7 +716,7 @@ internal static class AutoRoutePathfinder
         return true;
     }
 
-    private static bool HasLineOfSight(Position source, Position destination)
+    internal static bool HasLineOfSight(Position source, Position destination)
     {
         if (!source.TryGetNavMeshTransform(out var sourceTransform)
             || !destination.TryGetNavMeshTransform(out var destinationTransform)
@@ -633,19 +739,25 @@ internal static class AutoRoutePathfinder
         return true;
     }
 
-    internal static bool Validate(Position source, Position destination, IReadOnlyList<Position> route, out string error)
+    internal static bool Validate(Position source, Position destination, IReadOnlyList<Position> route, out string error,
+        Func<Position,Position,bool> lineOfSight = null)
     {
         error = null;
         if (route == null || route.Count == 0 || route[^1].DistanceTo(destination) > 1)
         { error = "Incomplete navigation route; record a route instead."; return false; }
+        var clear = lineOfSight ?? HasLineOfSight;
         var prior = source;
         foreach (var point in route)
         {
-            // Already at an identical resolved point: native Raycast deliberately returns
-            // false for an empty ray; no traversal needs collision permission here.
-            if(point.Region.Id==prior.Region.Id && point.DistanceTo(prior)<.01 && Math.Abs(point.ZOffset-prior.ZOffset)<.01)continue;
+            // Same region with no 2D displacement is a height resolution, not a traversal:
+            // both ends resolve to the same native cell and Raycast deliberately refuses
+            // an empty ray. Callers may carry a stale/scripted Z (town scripts record 0),
+            // so comparing raw ZOffset here would reject a leg that cannot cross any tile.
+            // Continue from the resolved point so the next real leg is checked from it.
+            if(point.Region.Id==prior.Region.Id && point.DistanceTo(prior)<.01)
+            { prior = point; continue; }
             if (!double.IsFinite(point.DistanceTo(prior)) || point.DistanceTo(prior) > MaximumMoveStep + .1
-                || !float.IsFinite(point.ZOffset) || !HasLineOfSight(prior, point))
+                || !float.IsFinite(point.ZOffset) || !clear(prior, point))
             { error = "Unverified navigation segment; record a route instead."; return false; }
             prior = point;
         }
@@ -679,3 +791,4 @@ internal static class AutoRoutePathfinder
         }
     }
 }
+

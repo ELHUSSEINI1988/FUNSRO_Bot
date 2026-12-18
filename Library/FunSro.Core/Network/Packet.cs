@@ -22,8 +22,14 @@ namespace FunSro.Core.Network
         public ushort Opcode { get; }
 
         internal long PatrolTraceGeneration { get; set; }
-        internal static bool PatrolTraceEnabled { get; } =
-            Environment.GetEnvironmentVariable("FUNSRO_PATROL_TRACE") == "1";
+        internal long ScriptReceiptGeneration { get; set; }
+        internal Server ReceivedFrom { get; set; }
+        internal Components.ItemUseEvidence.ReplyDecision ItemReply { get; set; }
+        internal Components.ItemUseEvidence.SourceSelection ItemSource { get; set; }
+        internal bool IsClientItemUse { get; set; }
+        private static readonly long PatrolTraceDeadline =
+            Environment.GetEnvironmentVariable("FUNSRO_PATROL_TRACE") == "1" ? Environment.TickCount64 + 180_000 : 0;
+        internal static bool PatrolTraceEnabled => PatrolTraceDeadline != 0 && Environment.TickCount64 < PatrolTraceDeadline;
 
         /// <summary>
         /// Gets a value indicating whether this <see cref="Packet"/> is encrypted.

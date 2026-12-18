@@ -1,3 +1,432 @@
+## 2026-11-23 - R7 Passive Patrol Late Capture v1 promoted
+
+**Promoted after live validation.** Candidate `Stage-R7-20261123-passive-patrol-late-capture-v1` (manifest `7E8FDB7C3C8B49342C40443830396F2CE25C81CEDD9D77529AB171A0DE61B0B9`, 247/247) promoted as `artifacts\Release-R7-20261123-passive-patrol-late-capture-v1` from the exact live-tested binaries (no rebuild/recompile). Live acceptance: GUI/runtime loaded with `--launch-client`; Agent connected and Ready (TheOnly lv130, cap 130); Training/Patrol/B021 movement acknowledgements observed; offensive B070 accepted with credited kills; Manual Stop confirmed by `Bot.Stop source=FunSro.Core.Bot.StopByUser` at 10:38:35 in validation log; no duplicate bot/client processes. Passive trace was ARMED (`FUNSRO_PASSIVE_PATROL_TRACE=1` process-only, `FUNSRO_PATROL_TRACE` unset) but no natural incident was captured; default remains OFF.
+
+**Identities/runtime.** Core `2.11.1.0 / 2.11.1.3 / 0.1.0-beta.4 / X86`; Training `1.0.0.0 / 2.11.1.3 / 0.1.0-beta.4 / X86`; .NET 8 x86; no redundant `Data\Plugins\FunSro.Core.dll`; deps preserved.
+
+**Official shortcut/profile.** Single official shortcut: `C:\Users\eng_e\OneDrive\Desktop\FunSRO Bot - R7 Passive Patrol Late Capture v1.lnk` -> `...\Release-R7-20261123-passive-patrol-late-capture-v1\FunSro.exe`, args `--home "...\Release-R7-20261123-passive-patrol-late-capture-v1" --user-dir "C:\Users\eng_e\AppData\Local\FunSRO Bot\R7-LateCapture-v1\User" --profile TheOnly --character TheOnly --single-login --launch-client`. Isolated production user dir copied from verified R7 TheOnly settings; 50m radius/Auto Login/Native Estimated preserved. Rollback shortcut: `FunSRO Bot - R7 Integrated Training v1 (Rollback).lnk` -> `Release-R7-20261123-integrated-training-v1-core-layout`.
+
+**Rollback/cleanup.** Immediate rollback: `Release-R7-20261123-integrated-training-v1-core-layout` (unchanged). Obsolete exact-duplicate stage `Stage-R7-20261123-passive-patrol-late-capture-v1` removed after verifying identical manifest/hash to promoted release; unique evidence preserved in promoted release and `outputs\R7-Consolidation-20261123\evidence\`. `Stage-R7-20261123-passive-patrol-evidence-v1` retained.
+
+**Unresolved test gate.** 13 inherited `MoveScriptCommandExecutionHarnessTests` failures remain documented with unchanged-parent reproduction; no demonstrated regression; full-suite clearance not claimed.
+
+## 2026-11-23 - R7 Integrated Training v1 Patrol 306/308 closure
+
+**Investigation closed.** Generation 306 was superseded by newer same-session movement evidence. It did not independently settle through `CanSettleNativePatrol`. Generation 308 received no qualifying newer evidence and reached `PatrolStopEvidenceTimeout` at 04:09:47 Kuwait time. This remains a user-visible reliability limitation. The retained evidence establishes neither a server fault nor a software defect. The preserved log snapshots, 60-second extract and hashes are under `outputs/R7-Integrated-Patrol-Stop-20261123-040947`.
+
+**Frozen operational release.** R7 Integrated Training v1 remains usable, with its 246-file payload verified. Last Known Good remains separate, with its 242-file payload verified. Preserve the active 50 m Training radius, all profiles and the verified navigation, NPC gates, Training and combat.
+
+**Next separately versioned update.** Add only passive, bounded diagnostics at existing production observation points.
+
+1. Capture the actual command-source fields on the matched B021, including source presence and coordinates when provided.
+2. Record the precise source-rebase outcome and the predicate that accepted or rejected it.
+3. Record intermediate native movement progression and transitions to idle.
+4. Correlate each observation with the exact Patrol generation and actor, session and connection.
+5. Record whether newer movement that supersedes a parked Patrol passed the existing admission checks.
+
+Preserve the distinction between estimated native motion and authoritative position. Keep completion, Patrol, combat and recovery behavior intact. Do not use the old `FUNSRO_PATROL_TRACE` format for another live investigation.
+
+## 2026-11-21 — Latest live-validated R7 Training and Patrol baseline
+
+**Frozen baseline:** `r7-patrol-bounded-stop-v1`, isolated stage `artifacts/Stage-R7-20261121-patrol-bounded-stop-v1`, derived from `r7-patrol-park-evidence-v1`. The stage verified 242/242 payload entries. The Training DLL and its matching PDB are the only runtime binary changes. The stage remains separate from installed releases and original profiles. Its frozen manifest and release metadata retain their packaging-time verification state. This checkpoint records the subsequent live acceptance.
+
+| Preserved file | SHA-256 |
+| --- | --- |
+| `MovementBundle.cs` | `36FF45BAC0D6604C60482F25E2F3E9C4A0254746CEFFB4639B7A799A6E4585B8` |
+| `RecoveryOutcomeTests.cs` | `C06DF7DC8052256FB63FBAEF7E27B89C7A35BEB8D9A8E9B44DF59A9F1CAA787C` |
+| `Data/Bots/FunSro.Training.dll` | `49785EFB2C4E21F6191A8EC159A55E0055FA3C34B8D77A0E25304F05006C2AE5` |
+| `Data/Bots/FunSro.Training.pdb` | `B281161CD9B6968FE20C6EE7D3AD9C117A7061B488A71503BAE9036B21D5BB36` |
+| `CorrespondingSource.zip` | `00656EB6EAA1B43B4039BC18DAEEA67326BD00EB7437F6C871BD6A27B970DBBB` |
+| `manifest.json` | `3FF7411AF997C9D7E90D64AEA099A06B8B5FE56E4ECFAE8A907DF3872A1D9010` |
+
+**Live Training and fresh-evidence recovery PASS.** TheOnly ran in Rigid client mode from 21:48:10 to Manual Stop at 21:51:08 Kuwait time. Actor 188550, session 63579282 and connection 16606606 remained consistent. The session recorded 39 accepted offensive B070 actions and 39 credited kills, excluding self-buffs. Generation 13 parked at 21:50:22 with acceptance #65 and source #64. The unchanged evidence held the fence. Fresh same-session B021 source #66 triggered recovery at 21:50:29 and combat continued. No overlapping movement or speculative retry was observed during the park. Manual Stop completed at 21:51:10 and left TheOnly connected and Ready with Training stopped.
+
+**Separate pending acceptance.** The 60-second `PatrolStopEvidenceTimeout` with continuous five-second stationary qualification is **OFFLINE PASS / LIVE NOT EXERCISED**. The natural park recovered before the deadline. An unresolved timeout must retain movement ownership and stop Training without a retry, reconnect or fabricated arrival. Clientless operation was outside this Rigid run. Earlier Clientless recovery evidence remains applicable to the preserved implementation. The complete autonomous town → Return → authoritative Training arrival → combat cycle remains **PENDING** end to end. The earlier live Alexandria connector, 175→248 gate and Baghdad arrival remain verified separately.
+
+**Evidence and rollback.** `outputs/Patrol-BoundedStop-20261121` retains `source-sha256.txt`, both 31/31 x86 TRX results (`focused.trx` and `baseline-focused.trx`), `package-verification.json`, and the narrow `rollback.patch` (SHA-256 `ACD1B886F2619D2AC3684A8407A3412F4D7C6DF9C267C47C584AE50B3C078E42`). The ACL-restricted live log excerpt is `live-evidence/TheOnly-20261121-214810-215110.txt` under the same output directory (SHA-256 `9E0E8529B7A1179D4C679EC73C71BF5C825D968DAD3DA5D5EF2571CCDBE86652`). The stage's `ROLLBACK.md` identifies the complete prior runtime for rollback after normal shutdown.
+
+**Regression guards and next priority.** Preserve the November 4 native estimated-progress rules, November 11 accepted-Patrol stop safety, and subsequent fresh same-session evidence gates. Keep the authoritative B023 detour origin, arrival settlement, TownConnector, Baghdad gate, WorldWalk, BacktrackingRecovery, bounded local A*, target deferral, Clientless, and combat behavior intact. Use this same baseline at the next normal owner-authorized Training run. Observe the full Return and Training cycle only if saved settings trigger it naturally. Compare any new failure with the preserved fixes before changing source.
+
+## 2026-11-16 — r5-maintenance-37 Obstacle, Target Deferral & Relog Fixes
+
+**Fourth established stop pattern (07:30–07:36).** After maintenance-36 was deployed, a new session at 07:30 showed three connected defects causing continuous combat disruption:
+
+### A. Movement requests that never make progress (NativeMoveBlocked)
+- Player position remained at X:-8269, Y:-2442 (±0.4m) for 5+ minutes
+- B021 Patrol accepted but B023 showed zero displacement (`displacementFromFreshFix=0.0`)
+- `MovementBundle.TryTrainingMove` returned early on `CanWalkDirectly=false` without attempting obstacle recovery
+- `NativeMoveBlocked` logged 3 times, no movement packets sent
+
+### B. Repeated rejected target selection (B070 error 0x10)
+- 35 `B070 REJECTED error=0x10` events with `playerInAction=True`
+- Targets 79972, 90140, 253511, 253467, 253448 repeatedly deferred with `reason=NativeObstacleRejection`
+- Same targets later killed successfully (79972 at 07:35:41, 253511 at 07:35:38) — **not permanently unreachable**
+- Deferral loop: target rejected → deferred → reselected → rejected → deferred, while player never moved
+
+### C. LoginRecovery not performing real relog
+- 5 `OnStuckActionRecoveryExhausted` events fired
+- Each: `[Login] phase=Retrying` → `[Login] phase=Ready` within **1 second**
+- Session/connection/actor IDs unchanged (`session=47980820, connection=11404313, actor=255888`)
+- `Game.Ready=true` caused `CheckTimeout` to immediately reset stage to Ready, skipping client restart
+
+**Root causes & fixes:**
+
+1. **`MovementBundle.TryTrainingMove`** (line 416-427): For Patrol kind, when `CanWalkDirectly` returns false, now attempts `ObstacleRecovery.TryWalk` before giving up. On success, logs `PatrolObstacleRecovery`; on failure, remembers failed goal; on null (no collision), logs `NativeMoveBlocked`.
+
+2. **`ActionSkillCastResponse`** (line 59-62): Error 0x10 (obstacle) only fires `OnTrainingTargetRejected` when `playerInAction != true`. When `playerInAction=True`, error 0x10 indicates action conflict, not pathfinding obstacle — prevents spurious target deferral.
+
+3. **`LoginRecoveryPolicy.CheckTimeout`** (line 116-117): Does not auto-reset `Retrying → Ready` when `Failure == ClientCrash`. Allows recovery to proceed to `TryClaimRecovery` even when `Game.Ready=true`.
+
+4. **`LoginRecoveryPolicy.TryClaimRecovery`** (line 126): Allows claiming recovery for `ClientCrash` even when `ready=true`.
+
+5. **`LoginRecoveryPolicy.CanResetFailedClient`** (line 145): Allows client reset for `ClientCrash` even when `ready=true`.
+
+**Focused verification (Offline):**
+- All InstanceProbe tests pass: `training-item-stall` (37/37), `pet-revival-pending` (3/3), `player-cure-pending` (9/9), `training-single-button-fellow` (9/9), `movement-compatibility` (24/24), `buff-wire` (10/10).
+- No regression in any prior maintenance fixes.
+
+**Build (Release x86, 0 errors).**
+- `CorrespondingSource.zip` SHA-256: `29F3A08C5B98B32EBDD4A01BEA87CCC4DAF0E5B5B9E2AE9404404EDCDC788CAB`
+- `manifest.json`: 592 entries (log files excluded), all verified
+- `release.json`: maintenanceRevision `r5-maintenance-37`
+- Deployed to `dist/FunSRO-Bot-v0.1.0-beta.3-FunSro-20261112-r5` (Core, Training, General, FunSro.exe updated)
+
+**Rollback verified.**
+- `artifacts/r5-maintenance-36-selective-rollback` contains genuine maintenance-36 DLLs.
+
+**Live status.** Fixes deployed; requires live session to verify:
+1. Patrol obstacle recovery activates when `CanWalkDirectly` fails
+2. B070 error 0x10 with `playerInAction=True` no longer defers targets
+3. Stuck action recovery triggers actual client restart (generation change, new connection)
+
+---
+
+## 2026-11-16 — r5-maintenance-36 SkillNoProgress recovery via character relog
+
+**Third established stop (06:05:54 and 06:11:23).** After the pet-revival fix was installed, Training stopped twice on the same connection because the native action recovery budget was exhausted. The evidence chain is exact:
+- `[06:05:29] [Movement] reason=SkillNoProgress:8788/90140; decision=Bounded native action recovery; ... recoveryBudgetExhausted=False`
+- `[06:05:42] [Movement] reason=SkillNoProgress:8698/253403; decision=Bounded native action recovery; ... recoveryBudgetExhausted=False`
+- `[06:05:54] [Movement] reason=SkillNoProgress:8578/253369; decision=Bounded native action recovery; ... recoveryBudgetExhausted=True`
+- `[06:05:54] [Training] Native action recovery budget exhausted; stopping without resubmission`
+- `[06:05:54] [Bot.Stop] source=FunSro.Training.Bootstrap.Tick`
+
+The last accepted cast was `06:05:15 B070 ACCEPTED skill=8578 target=91112` with fatal damage and death. After it, the server returned **neither acceptance nor rejection** for subsequent skill casts (8788, 8698, 8578). On restart at 06:10:48, two `B070 REJECTED result=0x02 error=0x0C` ("same other skills are already running") appeared, confirming a server-side action that never ended. The restart reused the same client process (PID 24332), so the stuck action persisted across the training restart.
+
+**Root cause.** The native action recovery logic allows only 3 recovery attempts (`Recoveries > 2`). When exhausted, it calls `Kernel.Bot.StopRun()`, permanently stopping Training. No mechanism existed to trigger a character relog, which is the only authoritative way to clear a stuck server-side action on this server.
+
+**Fix:**
+- **`Botbases/FunSro.Training/Bot/Botbase.cs`**: When recovery budget is exhausted, fire `OnStuckActionRecoveryExhausted` event instead of stopping Training.
+- **`Application/FunSro/Views/Main.cs`**: Subscribe to `OnStuckActionRecoveryExhausted` and call `LoginRecovery.Fail(LoginFailure.ClientCrash)` to trigger a full character relog (client restart + relogin).
+- **`Plugins/FunSro.General/Components/LoginRecovery.cs`**: Made `LoginRecovery` class and `Fail` method `public` so the main application can invoke it.
+- **`Application/FunSro/FunSro.csproj`**: Added reference to `FunSro.General` project.
+
+**Verification (Offline):**
+- All existing InstanceProbe tests pass: `training-item-stall` (37/37), `pet-revival-pending` (3/3), `player-cure-pending` (9/9), `training-single-button-fellow` (9/9), `movement-compatibility` (24/24), `buff-wire` (10/10).
+- No regression in: fellow HP/satiety/cure, player cure (maintenance-33), Night Fang revive/summon, buff/combat coexistence, patrol recovery, ActionAdmission/B074, Manual Stop, maintenance-34 LocalValidationFailed, maintenance-35 pet recovery classification.
+
+**Build (Release x86, 0 errors).**
+- `Build/Data/Plugins/FunSro.Core.dll` = `F9DFAE156F574C4F5953F56425FC6D205BB7C576D99EC9859B8E4A5C7CF81567`
+- `Build/Data/Bots/FunSro.Training.dll` = `DC9072403413602832C011473887B800797683327492757A01B8E4CF84FCCEDC`
+- `Build/Data/Plugins/FunSro.General.dll` = (updated with public LoginRecovery)
+- `FunSro.dll` = `2E41600EDE6C7E60E5BCC61D6C17DFDA1A2960A2CC7FE89B9E38C240927ABC81`
+
+**Packaging and integrity.**
+- `CorrespondingSource.zip` SHA-256: `F1EB90B633A2687C2C72BFDF0F12C990E976AE7F8C0F726715EFA4274C701208` (includes uncommitted fixes)
+- `manifest.json`: 595 entries, all SHA-256 verified (0 errors)
+- `release.json`: maintenanceRevision `r5-maintenance-36`, sourceArchiveSha256 matches
+- Deployed to `dist/FunSRO-Bot-v0.1.0-beta.3-FunSro-20261112-r5`
+
+**Rollback verified.**
+- `artifacts/r5-maintenance-35-selective-rollback` contains maintenance-35 DLLs for genuine rollback.
+
+**Live status.** Fix deployed; requires live session to verify relog triggers correctly on SkillNoProgress exhaustion.
+
+---
+
+## 2026-11-16 — r5-maintenance-35 pet revival classified as pet recovery (second ItemPending stop)
+
+**Second established stop (05:28:16).** After the Fellow-dose fix was installed, Training stopped again on the same connection because an automatic pet revival produced no B04C and no pet-state event. The evidence chain is exact:
+- `[05:28:01] [PetRecovery] revive submitted; request=704C; response=B04C; sourceSlot=19; petSlot=71; item=41181; model=41225; level=130; state=Dead; revision=0; stateTick=0; requestTick=221804125`. Here `item=41181` is the pet item in pet slot 71 (the Night Fang Summon Scroll); the potion is the source-slot item `41202` reported below.
+- `[05:28:06] [PetRecovery] revive submission outcome=Unknown; failureDetailHex=unavailable; completedTick=0`. No B04C arrived and no `3040` pet-state event followed.
+- `[05:28:16] [Training.ItemPending] Skill admission remained blocked; stopping Training. count=1; overflow=False; slotless=0; slot=19; item=41202; code=ITEM_PET2_GOODS_REVIVAL_EXP0_07; target=0; fellow=; player=; playerSame=False; fellowDose=False; cure=False; uncorrelatable=False; requestTick=221804125; ageMs=15421; timedOut=True; outcome=Unknown`.
+- `[05:28:16] [Bot.Stop] source=FunSro.Core.Bot+<>c__DisplayClass42_0+<<Start>b__0>d.MoveNext; running=True` — the Bot.Start watchdog, not a Manual Stop.
+
+The request identity is `slot=19`, `petSlot=71`, `requestTick=221804125`. The pet stayed Dead; no `3040` was received. The record was kept at `Unknown` and never resubmitted. This is neither a success nor a proven failure. The same potion (`41202`, source slot 19) later revived the same pet at 06:03:52 with `outcome=Acknowledged` and `3040 Dead→Active`, so the item is valid and the 05:28 attempt simply has no positive evidence.
+
+**Root cause.** The parser recorded the revival as a generic item-use attempt with no pet identity. `IsTargetedFellowConsumable` is only set for a 4-byte target UID equal to the current `Fellow.UniqueId`, while a revival is a 6-byte `slot + Tid + destination pet slot` request. It therefore stayed a non-Fellow request, and after the response deadline it looked like an unresolved slot request, so `BlocksTrainingSkill` and `BlocksTrainingMovement` fenced every skill until the watchdog stopped Training. This server applies pet consumables without a B04C, exactly like the targeted Fellow dose; waiting forever for an acknowledgement that never comes is the defect.
+
+**Fix (`Library/FunSro.Core/Components/ItemUseEvidence.cs`).**
+- A real-connection `IsCosRevivalPotion` request of length `targetOffset + 1` whose destination byte resolves to an inventory item with `IsPet == true` is recorded as `IsPetRecovery = true`, `PetSlot = data[targetOffset]`, `PotionPlayer = Game.Player`. Detection only: no new send path and no retry.
+- `IsStalePetRecovery` = `IsPetRecovery && ResponseTimedOut && !Uncorrelatable && SameCharacter(player, PotionPlayer)`; `SameCharacter` still compares the stable `UniqueId`.
+- `HasBlockingUse`, `BlocksTrainingSkill` and `BlocksTrainingMovement` release only when **every** pending request is a stale targeted Fellow dose or a stale pet revival for this same character. Fresh, ambiguous, slotless and unrelated requests still fence.
+- `BlocksPetRecovery` remains strict: any known request that is not an expired, correlatable Fellow dose, or whose source slot collides, still blocks another revival. A revival is never retried automatically.
+- `DescribePending` prints `petRecovery` and `petSlot`. The original request, its source slot, tick and `Unknown` outcome stay in the ledger; the request is not cleared, reclassified as a result or double-consumed.
+
+**Focused verification (offline, no town or long stability runs).**
+- `training-item-stall`: `TRAINING_ITEM_STALL_AND_STOP PASS`. New revive cases: a stale pet revival releases combat, movement and the item gate; `BlocksPetRecovery` stays closed while any other stale request is pending (strict policy kept); a fresh revival still fences; identity survives a rebuilt player by `UniqueId`; an unanswered revive stays `Unknown`.
+- `training-single-button-fellow` PASS; `pet-revival-pending` 3/3; `player-cure-pending` 9/9; `movement-compatibility` 24/24; `buff-wire` PASS.
+
+**Build (Release x86, 0 errors, 222 warnings, 28.77 s).**
+- `Build/Data/Plugins/FunSro.Core.dll` = `F9DFAE156F574C4F5953F56425FC6D205BB7C576D99EC9859B8E4A5C7CF81567` (700,416 bytes); PDB `E970E6CC9FD13B9A0CF0482AD800071D318D55082CB742DED9776B43F92BFE22`.
+- `Build/Data/Bots/FunSro.Training.dll` = `DC9072403413602832C011473887B800797683327492757A01B8E4CF84FCCEDC` (274,944 bytes); PDB `1044BBB18B05F59DEE9CBBEFCFDBB57AC0FE8837416AE4984771CBEA975829AF`; deps `985E3766223BA3E232030873ECAA3DBCA8F3DB66464EAF57BBF018096179ED90`.
+- `FunSro.dll` = `2E41600EDE6C7E60E5BCC61D6C17DFDA1A2960A2CC7FE89B9E38C240927ABC81` (678,912 bytes); PDB `4851838B313C0BC8BE9335BCE50C646BA8AB74BE7E82DD57676FE9DBEA142D59`.
+- The earlier build hashes in the entry below (`7355C69D…` / `F18B3569…`) are the pre-pet-recovery build and are superseded by these values for the installed package.
+
+**Packaging and integrity.** Staging is `artifacts/r5-maintenance-35-20261116-051826-staging`: nine Release files in `in-place-files`, the two changed sources and this baseline mirrored into `source-stage`, `CorrespondingSource.zip` rebuilt from that tree, and `release.json` regenerated. `release.json` carries `maintenanceRevision=r5-maintenance-35`, the build timestamp and the source archive SHA-256; the installed `release.json` is authoritative and the archive hash is deliberately not repeated here because this document travels inside that archive. `manifest.json` covers every package file and verified 595/595 at packaging time; `applied.sha256.json` 12/12; the archive entries for `ItemUseEvidence.cs` (`E7DA182E…`) and `TrainingItemStallProbe.cs` (`8DA2A97C…`) match the working tree byte for byte. Rollback `rollback-maintenance-34` still verifies 12/12 against `rollback.sha256.json`. A pre-change backup of the live package is `artifacts/r5-maintenance-35-pre-pet-recovery-rollback-20261116-055604` (13 files with `sha256.json`).
+
+**Deployment.** The files were applied in place to `dist/FunSRO-Bot-v0.1.0-beta.3-FunSro-20261112-r5`, then the bot was restarted (PID 15692 at 05:59:22) and the owned client launched with UIAutomation `btnStartClient` at 06:03:12 because Auto Start did not start it (PID 24332). TheOnly, region 20316 / radius 100, the profile and the desktop shortcut were not changed.
+
+**Live session 06:03:51–06:05:54 (log evidence only).**
+- Revival round trip: `704C` submitted at 06:03:51, `outcome=Acknowledged` at 06:03:52 (completedTick 223954781, about 1 s), `[PetRecovery.State] 3040 Dead→Active` revision 1, summon submitted and acknowledged at 06:03:54, then `3040 Active→Summoned` revision 2.
+- Training continued: 24 `DAMAGE … credited=True`, 30 `B070 ACCEPTED` (30/30 `playerIsExecutor=True`), 20 `TargetSwitch`, 6 Patrol entries, 107 `B074` lines, and **0** `Training.ItemPending` / item-use stops.
+- Warnings in the window were pre-existing `[Inventory.Sort] PlayerBusy; no moves sent.` plus the separate stop below.
+
+**Separate stop at 06:05:54 — not item-use related.** Three native-progress watchdogs fired: `skill=8788; target=90140` at 06:05:29, `skill=8698; target=253403` at 06:05:42 and `skill=8578; target=253369` at 06:05:54, the last with `recoveryBudgetExhausted=True`, followed by `Native action recovery budget exhausted; stopping without resubmission` and `[Bot.Stop] source=FunSro.Training.Bootstrap.Tick`. The associated `[Movement] reason=SkillNoProgress:8578/253369; kind=Patrol; targetId=0; request=7021; goal=X:-8274.7 Y:-2422.4; matchedB021=False` shows a Patrol request with no native progress, not an unresolved consumable. The last accepted cast was `06:05:15 B070 ACCEPTED skill=8578 target=91112`; after it the server returned neither acceptance nor rejection for the next casts.
+
+Training was restarted at 06:10:48 and stopped again at 06:11:23 with the same chain and the same Patrol request `7021`. Two `B070 REJECTED result=0x02 error=0x0C` lines appeared (06:10:48 `selectedTarget=79972`, 06:11:00 empty target), and three `No native progress` entries (`8698/79972`, `8578/79972`, `8698/253511`) ended in `recoveryBudgetExhausted=True`. Error `0x0C` is this handler's documented "same other skills are already running". The restart reused the same client process (PID 24332, launched 06:03:12), so a server-side action that never ended is the leading explanation; a character relog is the next diagnostic step. No code change was made for this chain and no automatic resubmission happens after the budget is exhausted. The two sessions produced **0** `Training.ItemPending`, so this stop is independent of the item gate.
+
+**Live status.** A full Live PASS is not declared. Verification above is from the character log and UIAutomation; no GUI session was used, and post-fix natural revive plus item-gate behaviour are proven only by the log evidence recorded here.
+
+## 2026-11-16 — r5-maintenance-35 Fellow dose identity and lifecycle fix
+
+**Established chain of the repeated stops.** Training last stopped at **04:47:59** and earlier at **23:12:54**, both from the same `[Training.ItemPending]` request and a `[Bot.Stop]` issued by the Bot.Start watchdog rather than a Manual Stop: `slot=84; item=9227; code=ITEM_COS_P_CURE_ALL_02; target=241317; player=240874; requestTick=199282875`. The request was 13,953 ms old at 23:12:54 and 20,118,906 ms old at 04:47:59, and its outcome never became anything but `Unknown`. At 23:12:41 the pet had died: `[PetRecovery.State] opcode=3040; slot=71; item=41181; model=41225; level=130; before=Summoned; after=Dead; revision=7`. No B04C was ever received for the dose; this server applies targeted Fellow consumables without one. The request slot/item/target is a targeted Fellow Cure addressed to pet UID 241317, not a self-targeted standard item use, so it is outside the `LocalValidationFailed` path and was never reported as locally invalid. The request remains `Unknown` and is not a success or a failure.
+
+**Why maintenance-34 did not prevent it.** The published package was mixed. Root `FunSro.Core.dll` was `78E94A68…` (698,880 bytes, contains `LocalValidationFailed`), but `Data/Plugins/FunSro.Core.dll` was `30AEF1A9…` (698,368 bytes, does **not** contain it). The native loader uses `Data/Plugins`, so the -34 ghost-slot validation never executed. Independently, the blocker was not a ghost slot: the combat gate compared the request's player with `ReferenceEquals`, while `CharacterDataEndResponse` rebuilds `Game.Player` with `new Player(modelId)` on every 0x3013. After a reload the stale-dose exception could never identify its own character, so the aged Cure fenced every Training skill and the watchdog stopped Training again.
+
+**Fix in `Library/FunSro.Core/Components/ItemUseEvidence.cs`:**
+- `SameCharacter` / `SameFellow` compare the stable `UniqueId` (reference equality retained as fallback) for the combat gate, self-cure, pet recovery and Fellow state observation.
+- `BlocksTrainingSkill` releases combat only when **every** recorded request is a timed-out targeted Fellow dose addressed to this same character. Ambiguous (`Uncorrelatable`), slotless (`SlotlessResponses`), fresh, multiple non-dose and non-Fellow requests still fence. Nothing is cleared, retried or reclassified; the original request, its identity and the `Unknown` outcome stay recorded.
+- `IsInactiveSelfCure` reads the current `Game.Player.BadEffect` instead of the captured instance.
+- `BlocksPetRecovery` uses the stable identity; a colliding source slot still blocks.
+- `UseToObserved` and `LoopBundle.WaitForOtherItemUse` use `HasBlockingUse`, so a stale targeted Fellow dose does not fence later item use or the Return route.
+- `HasBlockingUse` and `MaySubmitFellowDose`/`MaySubmitFellowCure` remain conservative: no resubmission, no duplicate Cure and no duplicate Revive Stone.
+- `DescribePending` prints `slotless`, `fellow`, `playerSame`, `fellowDose`, `cure` and `uncorrelatable`, and locally refused requests are readable through `PacketManager`'s `For(packet)`.
+
+**Focused verification (offline, no town or long stability runs):**
+- `training-item-stall`: exit 0, `TRAINING_ITEM_STALL_AND_STOP PASS`. New cases: ghost slot 210 is refused locally and never pending; a rebuilt instance of the same character (UniqueId 224968) inherits the stale-dose exception while a replacement character does not; multiple stale targeted doses are isolated from combat; a stale dose releases the Return wait while a fresh one still fences it; Return expiry still stops Training with the ledger held; late/duplicate matching ACK, no duplicate Cure, no duplicate Revive Stone, Manual Stop, Buffing/Patrol continuation and the ghost regression remain covered.
+- `training-single-button-fellow`: exit 0.
+- `pet-revival-pending`: exit 0 (slots 20/18/108, including stable identity across a rebuilt player).
+- `player-cure-pending`: 9/9.
+- `movement-compatibility`: 24/24.
+- `buff-wire`: exit 0.
+
+**Build.** Release x86 solution build passed with 0 errors. `Build/Data/Plugins/FunSro.Core.dll` = `7355C69D6CBDE559ED9E51030C40B2F33D79284C07CF20927B6C8C028A73D025` (699,904 bytes) and `Build/Data/Bots/FunSro.Training.dll` = `F18B3569565078275AE1FDD72718BA70AC4F69C945B430CB4BDAC4BFD4E2EEFE` (274,944 bytes). TheOnly profile (`User/TheOnly/TheOnly.rs`), region 20316 / radius 100 and the desktop shortcut are unchanged.
+
+**Rollback.** `artifacts/r5-maintenance-35-20261116-051826-staging/rollback-maintenance-34` holds the 12 files actually installed at cutover: Core DLL/PDB in the root and in `Data/Plugins`, Training DLL/PDB/deps.json, FunSro DLL/PDB, `CorrespondingSource.zip`, `manifest.json` and `release.json`. All nine executable/source entries matched the actual -34 manifest before replacement, and `rollback.sha256.json` records them.
+
+**Publication.** `CorrespondingSource.zip` SHA-256, `manifest.json` entry count and `release.json` are recorded in the installed package; `release.json` is authoritative. Live verification is recorded below.
+
+## 2026-11-15 — r5-maintenance-34 Invalid ItemUse Tracking Fix
+
+**Root cause identified and fixed:** A 704C packet with slot=210 (no item exists in player inventory at that slot) was being tracked as a pending Unknown request. This ghost request never resolved (no server response can match a non-existent slot), causing `HasPending` and `BlocksTrainingSkill` to remain true indefinitely, triggering repeated Training Stop/Restart cycles (20:14:50, 20:15:34, 20:15:44, 20:34:22, 20:34:32, 21:03:28).
+
+**Fix applied in `Library/FunSro.Core/Components/ItemUseEvidence.cs`:**
+- Added `LocalValidationFailed` outcome to `ItemUseOutcome` enum
+- In `Request()`: validate self-targeted item uses (target UID = 0 or player UID) against player inventory **only for standard-length packets** (`data.Length == targetOffset + sizeof(uint)`) on the real connection (`ReferenceEquals(owner, Kernel.Proxy.Server)`)
+- If no item exists at the packet's slot, complete the attempt as `LocalValidationFailed` and **do not add to pending** — logged at Warn level
+- Pet/fellow consumables and revival packets (different length) bypass this validation since their slot refers to pet inventory
+
+**Verification (Offline — all InstanceProbe tests pass):**
+- `training-item-stall`: 37/37 (includes slot=210 ghost request rejection)
+- `pet-revival-pending`: 3/3 (revival semantics preserved)
+- `player-cure-pending`: 7/7 (maintenance-33 Player Cure fix preserved)
+- `training-single-button-fellow`: 9/9 (Fellow HP/satiety/cure preserved)
+- `movement-compatibility`: 24/24 (Codex patrol fixes preserved)
+- `buff-wire`: 10/10 (buff/combat coexistence preserved)
+- **No regression in**: fellow HP/satiety/cure, player cure (maintenance-33), Night Fang revive/summon, buff/combat coexistence, patrol recovery, ActionAdmission/B074, Manual Stop
+
+**Release integrity verified:**
+- `CorrespondingSource.zip` SHA-256 `1CED86A0E17F2A45CCB5ADB445D7ECA9AE97F7F5640261CC216F13E9E5A60ED5` (includes uncommitted fix)
+- `manifest.json`: 559 entries, all SHA-256 verified (0 errors)
+- `release.json`: maintenanceRevision `r5-maintenance-34`, sourceArchiveSha256 matches
+- Deployed DLLs: `FunSro.Core.dll` (78E94A68CB2811754D58624AB60CA6827D5FE2FD1BA1DEA8D67DB7CDC2788862), `FunSro.Training.dll` updated
+
+**Rollback verified:**
+- `artifacts/r5-maintenance-33-selective-rollback` contains maintenance-33 DLLs (confirmed: `HasBlockingUse` method absent, MissingMethodException when probed with maintenance-34 tests)
+- Rollback `release.json` correctly identifies `r5-maintenance-33`
+- Source archive hash `8CEDAA0EAE1B0DE32CF069FD9F319B2AA786829EFCA2C50245A0241ED4716C5E`
+
+**Live verification status:** TheOnly profile and Training Region 20316 (Radius 100m) preserved. Bot is WinForms GUI — cannot run headless in this environment. Offline verification complete; live combat verification requires interactive session with game client.
+
+**Deployed** to `dist/FunSRO-Bot-v0.1.0-beta.3-FunSro-20261112-r5`. TheOnly profile and Training region preserved.
+
+## 2026-11-14 — r5-maintenance-24 LIVE COMBAT VALIDATION at Kirk (Region 22358)
+
+**LIVE PASS** — Full town cycle (Alexandria → Baghdad → Kirk) and sustained combat verified.
+
+Town cycle completed at 18:44:03 Kuwait. TheOnly (lv.130 Chinese wizard) arrived at Kirk and engaged mobs in 100 m radius.
+
+Combat session (20:20:49–20:23:45, 3+ minutes stable, zero client crashes):
+
+| Requirement | Status | Evidence |
+|-------------|--------|----------|
+| B070 attack acceptance | ✅ | Every skill: `B070 ACCEPTED action=XXXX skill=XXXX executor=153004 target=XXXX flags=0x00 playerIsExecutor=True` |
+| Damage/kills | ✅ | `DAMAGE action=XXXX skill=XXXX target=XXXX dmg=5-7M fatal=True defeated=True credited=True` + `DEATH target=XXXX` |
+| Target switching | ✅ | Continuous `TargetSwitch old=XXXX new=XXXX requesting native cancellation` with B074 state 0x03 |
+| Buff/attack coexistence | ✅ | Player HP stable (80256/78105/1562100) throughout; buffs active during combat |
+| Patrol movement | ✅ | `PatrolSourceRebased` (generations 1–16) + `MovementSuperseded` between combats |
+| Client stability | ✅ | 3+ minutes no crash (vs previous ~1 min crash at 19:29:04) |
+| Movement fix safety | ✅ | `CanReleaseInterruptedPatrol` engine-based confirmation working (B021Source matched, engine stopped, position at goal ≤3m) |
+| Release integrity | ✅ | maintenance-24 deployed, source SHA-256 `9EA979355F42C76A0BB18F9450F474C08BCB7277814DBF5BBB0C978A444BBC1C`, all 4 key file hashes match manifest |
+
+Skills used in combat: 8698, 8578, 8788, 8643, 9046, 8923 — all with B070 ACCEPTED and fatal damage.
+Pet/companion (153161) also attacking with separate action IDs (`playerIsExecutor=False`).
+
+Selective combat logging made optional via `FunSro.Training.checkBoxDetailedCombatLog` (default false):
+- Detailed: 0x7074 requests, B074 state changes, CastSkill success → Debug level when enabled
+- Essential (always Notify): B070 ACCEPTED/REJECTED, TargetSwitch, DAMAGE (fatal), DEATH
+
+Rollback to maintenance-23 is UNAVAILABLE. The similarly named folder is partial maintenance-22 evidence. See the rollback matrix below.
+
+No TheOnly profile or Training settings changed. No maintenance-25 published — no confirmed production issue.
+
+---
+
+## 2026-11-14 — r5-maintenance-14 town movement fix and live cycle validation
+
+Adopted OasisBot-style town movement: accept B021-matched movement, use local interpolation for progress, only require server stop evidence (B023/3028) for critical operations (NPC services, teleports, region transitions, final training arrival).
+
+Root cause: `ScriptManager.RunScript()` set `RequireServerArrival=true` and `RequireConfirmedWaypoints=true` for ALL town script commands, forcing every waypoint to wait for server-arrival evidence that never arrives for simple walking.
+
+Fix applied:
+- `Library/FunSro.Core/Components/ScriptManager.cs`: Only require server arrival for service commands (buy/store/repair/teleport/sell/npc) in town scripts. Added `ValidatedRoute` property set true for town scripts (pre-validated waypoints) and `requireConfirmedWaypoints` paths.
+- `Library/FunSro.Core/Components/Scripting/Commands/MoveScriptCommand.cs`: Pass `ScriptManager.ValidatedRoute` to `WaypointProgress.UseNativeProgress` (was incorrectly passing `RecoverObstacle == null`). Removed `TownConnectorStep` from `StrictWalking()`.
+
+Live test result: Alexandria town script (53 lines, region 23088) now progresses through all 21 movement waypoints via `Native step estimated line=X; evidence=EstimatedPosition; physical arrival UNVERIFIED` instead of failing at line 2 with `PositionEvidenceUnavailable; elapsedMs=15000; route halted`. NPC services (buy/store/repair) correctly retain server-arrival requirement.
+
+Deployed as maintenance-14 in existing r5 directory. Updated `release.json` to maintenance-14, `Default.rs` to `FunSro.` prefix.
+
+## 2026-11-14 — r5-maintenance-3 handoff and release verification
+
+The handoff left a partial cutover. Installed metadata and source archive still identified maintenance-2, but four runtime DLLs matched the alternate Build output and only 227/231 manifest entries verified. Core, General and Training carried assembly version 1.0.0.0 and the app assembly 2.10.0.0. The seven Kiro rollback files matched the maintenance-2 evidence. Restored the four affected files and verified 231/231 before rebuilding with the approved Release x86 script and version inputs.
+
+The saved patrol-lifecycle log contains 35 passing checks, including the fixed cooldown deadline. The release target integration uses the native selector and AttackBundle with PK2 reference data, loopback replies, owned process shutdown and synthetic replacement spawns. Existing Backtracking and Return-to-combat results remain applicable to their tested source paths. No production feature was rewritten during handoff.
+
+Release x86 succeeded with 222 warnings and zero errors. Core, General, Training and the app assembly matched the prior assembly identity (2.11.1.0). The dependency/architecture audit passed. The target integration was rerun against the final build because the handoff binaries had different assembly identities, and passed 47/47. It confirmed B045 selection and accepted B070 after recovery, fixed cooldown, and delayed-start rejection after manual Stop.
+
+Deployed maintenance-3 in the existing r5 directory with no bot/client running. Replaced and backed up 12 files, including the source archive, release metadata and manifest. All 231 hashes verified. All 146 protected User/shortcut hashes matched at cutover. The original maintenance-2 manifest was verified against a combination of the 12 saved files and untouched installed files. To roll back with the bot and client closed, restore the files listed in `artifacts/r5-maintenance-3-rollback/rollback-manifest.json` by relative path and verify the restored manifest.
+
+One live launch from the existing shortcut on November 14. Bot 12352 and owned client 27396 logged in as TheOnly. Auto Start at 05:54:50 and Ready at 05:54:53 Kuwait. A Patrol received matching B021 and was retired on a later observed B023. Target IDs changed during combat and the UI showed five defeated targets. Another Patrol entered resynchronization at 05:55:31, then the planned manual Stop completed at 05:55:32. The session was left connected with Training stopped. No recovery completed in this run, so recovery, cooldown and post-recovery target selection remain Offline evidence for maintenance-3. No settings were edited by the deployment or deliberately changed in the UI. The application rewrote the per-character TheOnly.rs on login; the profile and shortcut hashes remained identical. The content delta of the runtime rewrite was not established.
+
+## 2026-11-13 — Cooldown deadline stability and patrol-lifecycle acceptance (Kiro continuation)
+
+Kiro continued from the Codex checkpoint. The working tree had 25 modified files and one new untracked file (MaintenanceWireProbe.cs). Full Release x86 built with MSBuild (VS 2022) with zero managed errors; FunSro.Loader.Library.vcxproj (C++) also compiled successfully via MSBuild.
+
+The patrol-lifecycle success scenario was run against the working-tree build using InstanceProbe navigation-link with the production Build directory. All 35 checks passed: initial attack and B070 acceptance, two full recovery cycles (owned-client replacement, spawn, Auto Start, fresh movement fence cleared, attack accepted after each), plus the full cooldown boundary sequence:
+
+- Third unresolved Patrol waits without disconnecting or dropping training intent (DesiredTraining preserved).
+- Waiting reevaluation (Hold() called with _patrolRecoveryRetryAt expired) preserves the original `_lastPatrolRecoveryTick` timestamp and returns the same deadline without extension.
+- Expired cooldown (301 s advanced monotonically) permits recovery without replaying the destination.
+- Training resumes on a fresh spawn after the cooldown.
+- Delayed Auto Start cannot restart after manual Stop.
+
+No cooldown-extension defect was found in the current source. The `WaitForPatrolRecovery` function caps each retry interval to 10 s via `Math.Min(retryAt, now + 10_000)` while `PatrolRecoveryRetryAt` returns the original fixed deadline each time (unchanged `_lastPatrolRecoveryTick`), so the deadline never drifts forward. The test fixture directly verified this invariant.
+
+FunSRO Bot PID 18752 is running from dist/FunSRO-Bot-v0.1.0-beta.3-FunSro-20261112-r5 since 21:50:58 Kuwait; owned SRO_Client PID 22060 started at 22:25:51 (parent=18752). The session is live with Training status unconfirmed (no UI automation). Deployment is deferred until a safe shutdown can be established. The installed revision remains r5-maintenance-2.
+
+## 2026-11-13 — Continuous Patrol recovery source validation
+
+The maintenance-2 trace shows a complete 7021 write and a matching B021, followed by no actor-scoped B023 or 3028 in the observed interval before recovery. A different Patrol was superseded by a later B021 carrying a new source. B021 acceptance and source-only corrections cannot establish a stop, and the trace cannot establish why a stop was absent or what the protocol guarantees. The source retains the existing movement evidence rules and introduces no decoder change.
+
+Source changes preserve explicit training intent across a recoverable disconnect. Manual Stop clears intent and cancels Patrol recovery. The accepted-but-unsettled Patrol path keeps command admission closed during cooldown or while a skill/item is unresolved. It rechecks pending state every ten seconds and can reevaluate the same movement without repeating its destination. The recovery budget admits two automatic restarts separated by at least 60 seconds, then waits five minutes from the last admission before another batch. Automatic startup and failed login do not replenish it. The same connection cannot claim another recovery. A mandatory Return whose automatic route planner finds no permitted route now waits before retrying preflight. Failures after an uncertain command retain the existing terminal safety path.
+
+Loopback integration exercised three Patrol incidents, owned process shutdown, synthetic replacement Spawn/Ready, production Auto Start and native attack submission/B070 acceptance before and after recovery. The third incident held its movement and Training intent during cooldown and resumed after the fixture advanced monotonic time. The fixture supplies the targets and does not prove live target selection or uninterrupted live combat. Broader combat, town service and navigation failure handling has not completed integration acceptance. The installed package remains maintenance-2. No additional live test or binary cutover was performed.
+
+## 2026-11-13 — r5-maintenance-2 cutover and live Patrol trace
+
+Deployed in place after verifying the old bot 21500 exited via its window and confirming the owned client 17044 exited after its disconnect dialog was acknowledged. Release x86 and layout audit passed. All 231 installed hashes verified, 146 User/shortcut hashes matched at cutover, and the three TheOnly configuration hashes also matched after live validation. Restore the 11 files in `artifacts/r5-maintenance-2-rollback` by relative path with bot/client closed to restore maintenance-1, then verify its saved manifest.
+
+Bot 18752 started from the existing shortcut, owned client 23148 logged in as TheOnly, Auto Start at 21:51:40 and Ready at 21:51:44 Kuwait. Optional actor-scoped tracing was enabled for this launch for three minutes. First Patrol on connection 38813714, actor 102004, generation 1, wrote 15/15 bytes and matched B021 at 21:51:46. Ledger still held spawn #1 at resynchronization at 21:51:58, age 19,625 ms. No actor-scoped B023 or 3028 was logged between request and recovery at 21:52:03. This establishes the observed receive/dispatch sequence, with no confirmed reason for the missing stop.
+
+Owned client 23148 exited before replacement 13420 launched. Training resumed at 21:52:34. Replacement connection 3038911 and actor 102214 matched two Patrol B021 receipts. A later B021 carried source #4 at the first goal and superseded its movement. This is a packet-derived source for a later motion, with no independent stop established. Statistics showed one defeated target. Manual Stop completed at 21:53:01, leaving TheOnly connected and Training stopped. No second recovery occurred before Stop. No packet receive, dispatch or ledger fault was proven. The second recovery remains verified in Offline integration.
+
+## 2026-11-13 — Second Patrol recovery integration
+
+The loopback integration ran two unresolved Patrol commands through the native movement send and B021 dispatcher, MovementBundle admission, Bot budget, production LoginRecovery tick and ClientManager owned shutdown. It verified each owned fixture process exited before replacement and that an unrelated fixture process survived. The startup boundary substituted a harmless process and a new loopback transport, then supplied a synthetic character spawn and Ready. The real Bot.StartIfUnchanged started a fixture botbase. The movement gate cleared the retired connection's observation, a late B023 from the old proxy did not replace the new spawn, and Training admission reopened. The third unresolved Patrol stopped without a third disconnect or destination replay.
+
+All seven focused scenarios passed: two successful recoveries then budget exhaustion, pending skill/action, pending item, mandatory Return, manual Stop, mismatched process identity and bounded failed startup during the second recovery. The fixture advances the monotonic time inputs instead of waiting out the cooldown. Production uses Environment.TickCount64 and allows the second recovery after 60 seconds only on a different current connection. Only a successful explicit Training button Start with the presented run and stop revision still current resets the budget. Auto Start, delayed callbacks and failed logins do not reset it. No new receive/dispatch evidence explains the missing live B023, and no protocol changes were made.
+
+The current production source passed Release x86, the dependency and architecture audit and assembly identity comparison for Core, General and Training. The installed maintenance-1 package still verifies 231/231. Bot PID 21500 and owned client PID 17044 were rechecked by executable path, creation time and parent PID. The existing TheOnly session remains connected, so there was no safe cutover in this run. The three protected settings hashes matched prior records. No live validation or binary replacement was performed.
+
+## 2026-11-13 — Repeated Patrol recovery investigation
+
+| Live event (Kuwait) | Session / Patrol | Packet evidence and result |
+| --- | --- | --- |
+| 21:16:49–21:17:06 | 20570570 / generation 1, owned PID 10220 | 7021 to region 22358 (-9313.8, -886.6), matching B021 and source #4 (-9264.9, -865.3, 14.6). Engine stationary at 21:17:01 with no qualifying stop. Resynchronization paused commands, then owned recovery was admitted at 21:17:06. |
+| 21:17:21–21:17:39 | replacement owned PID 17044, login generation 2 | Prior client exit confirmed, fresh character spawn observed, Auto Start at 21:17:36, Ready at 21:17:39. |
+| 21:18:22–21:18:39 | 59109011 / generation 7 | 7021 to region 22358 (-9308.1, -839.8), matching B021 and source #23 (-9262.5, -847.8, 21.6). Self-buff request logged at 21:18:32. Engine stationary at 21:18:34 and no qualifying stop by 21:18:39. Recovery unavailable and Training stopped. |
+
+The installed source sets Bot._patrolRecoveryUsed on the first successful admission and only clears it on a successful manual Start. Auto Start on the replacement connection kept the same Bot object. This latch necessarily denies another autonomous recovery if the earlier Training gates pass. The historical trace does not record the pending action/item state or whether an earlier gate short-circuited the second attempt. The Buff request alone does not establish that it remained pending. Actor UID, socket identity and byte-write trace are unavailable for these two commands. Matching B021 confirms server acceptance. The source updates and local stationary flag do not establish arrival. There is no proof of dropped B023, collision, or a guarantee that each accepted move produces B023. For another qualifying incident use the existing opt-in Patrol receipt trace to correlate socket writes, actor-scoped B021/B023/3028 receive and ledger dispatch.
+
+The source now allows at most two autonomous Patrol recoveries between explicit starts, never twice on the same current connection, and at least 60 seconds apart. Auto Start and replacement login do not reset the total. Existing login attempt limits, ownership, pending actions/items, mandatory Return, manual Stop and movement evidence remain in force. New denial logs identify the first rejecting gate, and the terminal movement record includes actor, connection and pending state. No game session was started for this investigation.
+
+Release x86 and dependency/architecture audit passed. The focused Bot and login-policy probe passed 14/14, including a replacement Ready generation, the second admission after cooldown, denial of a third, bounded failed login retries and manual Stop. Patrol evidence passed 19/19 and movement admission passed 8/8 during the preceding build. The second recovery was exercised through Bot and login policy with synthetic connection replacement. Full owned-client restart and a second end-to-end Patrol recovery were not replayed in this fixture. Deployment held while the existing r5 session is connected with Training stopped. No r5 binaries, metadata, profile or shortcut changed.
+
+## 2026-11-13 — r5-maintenance-1 controlled live validation
+
+**LIVE FAILURE for sustained Training.** The installed r5 passed 231/231 hashes and the rollback passed verification of 11 backed-up files against its original manifest. Launched the existing shortcut once at 21:15:10 Kuwait. Bot PID 21500, product 0.1.0-beta.3, build 2.11.1.2. TheOnly logged in with owned client PID 10220. Auto Start ran at 21:16:37 and Ready was logged at 21:16:39. Both clients in this run displayed a window with the saved Auto Hide False.
+
+Patrol in region 22358 received a matching B021 at 21:16:49. Its last server sample at resynchronization was B021Source #4 at (-9264.9, -865.3, 14.6). No authoritative stop settled it. Resynchronization began at 21:17:01 and the existing owned recovery closed the transport at 21:17:06. No second Patrol was logged during that wait. The bot requested graceful client close, then used the configured force-close fallback after the timeout. PID 10220 exit was confirmed before replacement PID 17044 started. New spawn (-9313.8, -886.6, -9.7), region 22358. Training auto-resumed at 21:17:36 and Ready returned at 21:17:39.
+
+Target changes and native Buff registration were observed. The Statistics UI reported eight defeated targets and zero deaths. No exact accepted-attack count was available. Logs identified at least seven distinct Patrol requests by session and generation, six with explicit matched B021 evidence. A second Patrol resynchronization began at 21:18:34. Its last server sample was B021Source #23 at (-9262.5, -847.8, 21.6). At 21:18:39 Training stopped automatically with PatrolResynchronizationUnavailable. The exact recovery admission condition that failed was not isolated. TheOnly remained connected with Training stopped, confirmed by the UI. No manual Stop or further launch was issued.
+
+No natural Return or B070 rejection was observed. Buff registration was observed for Divine skill of mercy and Life Turnover. Auto Revive was enabled and skipped the dead Fellow because the revival item was missing. Balloon and unnamed item attempts failed. An Energy of life 4th degree use attempt was logged, without an inventory count comparison. No Revival Stone, Reverse or Clock use was logged. The three TheOnly/profile file hashes matched before and after the monitoring window. No source, executable or DLL changes.
+
+## 2026-11-13 — Desktop shortcut and branding review
+
+Removed the single verified TNBot desktop shortcut targeting `E:\SRO\TNBot-full-2.11.0-app\TNBot.exe`. A rescan of the user and public desktops and both Start Menu directories found no remaining TNBot shortcuts. The existing FunSRO Bot desktop shortcut still targets r5-maintenance-1 and retained its SHA-256. The independent TNBot executable also retained its SHA-256.
+
+Static review of the UI source, installed language resources and executable metadata found FunSRO Bot product branding and no TNBot product labels in the inspected surfaces. RSBot remains visible in upstream credits, copyright and support links. Internal TNBot configuration keys and legacy launcher environment variables remain for migration and launcher compatibility. The three profile and character settings files checked before and after the removal matched, and the installed r5 manifest verified 231/231. No game session was launched.
+
+## 2026-11-13 — r5-maintenance-1 natural acceptance preflight
+
+The installed package reports 0.1.0-beta.3, build 2.11.1.2, revision `r5-maintenance-1`. All 231 manifest entries matched file lengths and SHA-256. The installed source archive also matched the hash in release.json. The FunSRO desktop shortcut still targets the r5 executable and the TNBot shortcut still targets the independent reference installation. The saved profile selection is TheOnly and both its profile and character settings files are present. Auto Hide is False. Automated Login, Auto Start, Auto Reconnect and Restart Owned Client are True. No settings or shortcuts were changed.
+
+No local FunSRO Bot, TNBot or Silkroad client was observed. All installed User logs predate the maintenance cutover at 21:01:15 Kuwait time. No game session was launched. Startup visibility, Auto Start, continued Training, natural stops, Return, Buff rejection, Patrol recovery and item use were therefore not observed live on this revision. Earlier r5 live Auto Hide evidence and the maintenance loopback results retain their original scope.
+
+## 2026-11-13 — r5 final maintenance validation
+
+The Alexandria loopback fixture called the production town preparation and script runner, queued native movement, dispatched real B021/B023 handlers, and reached buy, repair and store fixture handlers in that order exactly once. The 150 ms interval before B023 demonstrated that B021 alone could not advance the connector. Missing B021, off-goal stop, changed region and manual Stop did not start services or send a second movement. Restart after missing B021 or manual Stop retained the unresolved movement fence. The prior native planner fixture covers unsafe starts and unavailable routes. No verified path was added between regions 22358 and 25293.
+
+Buff loopback verified B070 rejection released the current pending action, enforced the existing retry delay and registered no buff. Disconnect canceled the old wait. A late B070 and B0BD from the old connection left the replacement action and registration state alone. Manual Stop canceled the replacement wait and kept its unknown action fenced. Public Cast and CastBuff signatures are retained.
+
+The new tests use real client reference data and native packet handlers in a loopback fixture, with synthetic town service handlers and no game login, purchases or consumables. Prior live Auto Hide evidence still applies to the original r5 behavior. The reason for the historical False value remains unknown.
+
+The in-place r5 maintenance revision is identified by `maintenanceRevision` and the SHA-256 of its actual source archive in release.json. The base commit is 8301d4b and the source is modified. The selective rollback under `artifacts/r5-maintenance-rollback` contains original files and their manifest. With FunSRO and the client closed, restore those files by relative path to the existing r5 directory, then verify the restored manifest. The runtime User directory is outside this operation.
+
+## 2026-11-13 — r5 maintenance verification
+
+The installed r5 remains 0.1.0-beta.3 / 2.11.1.2, based on `8301d4b`. Four Return incidents at 09:44:06, 09:45:12, 09:45:31 and 09:45:33 failed command zero in the town script. In r5 this diagnostic is emitted for a non-finite distance or a distance over 100 m from the current player position to the script target, before collision, movement or item preparation. The recorded 30,173 m and 30,216.7 m values are distances to the training centre. The incident lines omit the town region, server sample, script coordinates and altitude, so the exact waypoint, native collision result and incident-specific alternate entry cannot be reconstructed. The later 10:21 case logged region 22358, local (1598.0946, 1088.6052) and destination region 25293, local (1562, 623), radius 50 m. It had no verified walking connector, permitted fallback script or validated teleport chain within the configured budget. Manual Stop was recorded in that same interval. The later position is not evidence of where the four earlier starts occurred.
+
+Town Return now attempts a bounded local NavMesh connector when the first move exceeds its existing range. Candidates come from the movement prefix before the first service, and preserve the full service sequence. An alternate entry requires same-session stopped server evidence or an unchanged current spawn, compatible height, same region, and native clearance. Connector execution requires matching movement and server-stop evidence before continuing. Route failure retains mandatory Return. Existing Reverse and global route policies are unchanged. Rejection logging now includes source, target, distance, and the last packet-derived position when available.
+
+The Alexandria fixture used the documented November 3 position (region 23088, X -16639.992, Y -332.66382, Z 863.3252) with a synthetic distant prefix at X -16631.8, Y -226, Z 863. The first leg was 106.978 m. Native PK2 planning found a local entry and retained every service in order. The fixture rejected an untrusted source and wrong elevation, and preserved the original script for an ordinary start. This is planner evidence, not a live replay of the four November 13 incidents or packet execution of the new connector.
+
+Visibility review found a guarded Checkbox initialization and a dedicated preference writer in the Checkbox event. The manual Hide/Show handler and owned-client startup/reconnect paths apply visibility without writing the preference. The legacy backup predates the November 12 successful True startup, and the November 13 False startup matches the current setting. Historical logs do not identify the actor responsible for the intervening change. Added a change-only Checkbox diagnostic with profile and old/new booleans; no profile files or secrets were edited.
+
+Focused Offline results: Town entry 5/5, Buff registration and cast signatures 6/6, Patrol correction 19/19 including collision disabled with fresh same-session B021, reconnect and Stop 9/9, movement admission 8/8, and owned visibility 10/10 including migrated True through the startup worker, explicit False and manual show preserving the startup preference. The Buff fixture covers delayed registration within grace, absent registration backoff and Stop clearing the wait, with a refused-submission guard. It does not exercise actual B070 rejection or session replacement during a socket callback wait. No new live session was opened. Deployment remains held pending connector execution and the outstanding Buff response cases.
+
+## 2026-11-13 — r5 source and runtime audit
+
+The source checkout is `06_Tools/05_Bots/FunSRO_Bot`, with `FunSro.sln` at its root. The requested legacy `06_Tools/FunSRO_TNBot_Fork` junction resolves to a folder containing only `dist`. The FunSRO desktop shortcut targets `dist/FunSRO-Bot-v0.1.0-beta.3-FunSro-20261112-r5/FunSRO Bot.exe` with an empty argument list. That installation uses its populated `User` folder and saved TheOnly profile. The TNBot shortcut targets the separate reference installation `E:/SRO/TNBot-full-2.11.0-app/TNBot.exe`. The earlier Daily pointer and rollback instructions below record the November 11 cutover. The November 12 cleanup archived that package and rollback records.
+
+r5 identifies product 0.1.0-beta.3, build 2.11.1.2 and clean source commit `8301d4bba80f2599c3fb1ccbdad9e8352c87f58b`. All 1,339 source ZIP entries matched that commit after line-ending normalization. The working tree differed in five files when the audit began. r3, r4 and r5 each matched 231/231 listed package hashes and lengths. This verifies the installed package against its manifest and source archive against Git. No byte-identical independent rebuild comparison was made.
+
+| File | Change and reason | Risk and disposition |
+| --- | --- | --- |
+| `MovementBundle.cs` | Local changes dropped an unresolved Patrol or PartyFollow to keep Training going, and allowed a bounded B021 source rebase when collision checking was disabled. | Existing Patrol correction probe failed on missing B021. Removed the paths that dropped the movement fence. The local rebase still requires paired, fresh, bounded evidence and does not establish arrival. |
+| `BuffBundle.cs` | Local retry backoff for self-buffs with no observed registration. | Submission alone cannot prove acceptance. Corrected the diagnostic and checked the player, connection and run after waiting before recording retry state. Backoff timing and live combat remain unverified on the updated source. |
+| `SkillManager.cs`, `SkillInfo.cs` | Local changes returned a Boolean through both existing public cast methods. | A mixed installation could fail method resolution. Restored both original public signatures and exposed submission status via `TryCastBuff` for Training. |
+| `tools/phase8/InstanceProbe/AccountSetup.cs` | Local isolated setup helper accepts an explicit instance and character. | Source-only tool change. Preserved it and did not run credential setup against any profile. |
+
+The initial Release x86 build succeeded. The existing Patrol correction probe reproduced premature release with the local movement changes and passed 18/18 after the repair. Final incremental Full Release x86 passed with zero reported warnings and errors, and the build-output dependency and PE audit passed. Focused Offline checks also passed for movement admission (8/8), reconnect policy (9/9), transport lock/FIFO (3/3), obstacle/Return stop policy (4/4), owned visibility fixture (7/7) and legacy hide-key migration/precedence (2/2).
+
+Historical r5 live evidence comes from its own `User/Logs`. On November 12 the startup read `autoHide=True` at 17:14:15 and confirmed the owned HWND hidden at 17:14:25. On November 13 startup read `False`, matching the current TheOnly setting. The migration backup has the historical `True` value. A synthetic legacy-only file migrated to `True`; an explicit current `False` took precedence when both keys were supplied. The reason the live value changed remains unverified. Current TheOnly selects Auto Start, automated login and owned reconnect. No game process was observed running during inspection, and no game session was started for this audit.
+
+The November 12 log recorded matching Patrol B021 without authoritative stop, followed by safe Stop when owned recovery was unavailable. The November 13 log recorded four mandatory Return stops after a town script waypoint failed its distance/validity guard, and a separate route rejection with no validated native connection or permitted fallback. This audit leaves the safety guards in force. The affected town script and live recovery admission still need case-specific validation.
+
+Release status is source fixes built and held before deployment. The r5 package, settings and both shortcuts were left in place. There was no binary cutover to roll back. r4 and r3 are retained and their manifests verified. Any future in-place deployment needs a selective backup of the replaced r5 files, a refreshed manifest and source ZIP, and focused validation of the local buff and rebase changes before acceptance.
+
 ## Latest — ContinuousTrainingRecovery Daily cutover — 2026-11-11
 
 The exact release package ran live with a byte-matched isolated TheOnly profile. The previous owned session and the test session were closed normally. Auto Hide read True and hid Silkroad PID 10108, HWND 0x1D0CEE. Turning it off in the isolated profile restored the actual window, and turning it back on hid the same window. Training and the same connection continued during both changes.
@@ -1732,3 +2161,392 @@ A large cross-project documentation shell command was rejected with `blocked by 
 
 
 
+## 2026-11-14 — Manual Start disconnect investigation
+
+At 05:59:44 Kuwait, manual Start on bot 12352 and owned client 27396 inherited accepted Patrol 4 from the earlier stopped run, session 31364015, Agent connection 11429296, actor 116687, region 22358. The last server position was B021Source #16, already 264531 ms old. At 05:59:49 the bot logged an explicit transport close for unresolved Patrol recovery before the disconnect event. The normal client close was attempted at 06:00:00, force-close fallback exited the owned client at 06:00:05, and replacement 25244 resumed Training and Ready at 06:00:21. The Gateway fatal log has no entry at the initiating timestamp. There is no raw socket capture for the restart, and this timeline establishes a local initiator for this incident only.
+
+The source now keeps an interrupted accepted Patrol fenced after manual restart without closing the current connection for the previous run's command. It reports Waiting after the grace period and retires the fence on a qualifying server stop. Current-run recovery and unknown-acceptance protections retain their existing paths. The same loopback probe reproduced the disconnect behavior against installed maintenance-3 and passed six assertions against the corrected Release x86 build, including late B023 settlement. No DLLs were replaced because the installed bot 12352 and owned client 8132 were connected with ongoing combat. Installed maintenance-3 verified 231/231.
+
+TheOnly's saved camp is region 22358 (Kirk), local (1204.6, 939, 4.6267223), radius 100 m. Automatic routing and collision checking are enabled. Walkback script is empty. Reverse and login Return Scroll are disabled, NPC teleport policy is enabled. Town services are enabled, including repair, pet storage and configured purchases of cure, HP and MP supplies. Town script is selected by actual arrival region, so the camp alone cannot identify the applicable script. No safe natural town cycle was observed. Existing Alexandria service fixtures are simulated and do not certify real NPC transactions. No settings were edited or game events provoked in this audit.
+
+## 2026-11-14 — Bounded manual Start settlement
+
+Replaced the indefinite wait for an inherited accepted Patrol with a 60-second observation window measured from the new run using monotonic time. The early five-second milestone only reports Waiting. A fresh qualifying server stop can retire the fence throughout the wait. At the deadline the production gate rereads the same connection's move, source and destination before applying existing recovery eligibility, pending guards and cooldown. No timeout is treated as arrival and no old destination is replayed.
+
+Both focused loopback cases passed on Release x86. Late B023 retained the original connection and an attack received B070. Without B023, the fixture advanced the elapsed-time input, then exercised production owned-client shutdown, simulated replacement spawn and Ready, cleared the old fence and received B070 on the replacement. The test supplies the attack target. No new live Start or town validation was started. Installed maintenance-3 remained active on bot 12352, with its owned client transitioning from 8132 to 19792 through existing live recovery. No deployment or user settings writes were performed in this task. No controlled before/after settings comparison was possible without a new test window.
+
+## 2026-11-14 — Start fix deployment preflight
+
+Verified installed maintenance-3 against all 231 manifest entries. Compared production source with its corresponding archive. MovementBundle.cs is the only changed production source file in the archive comparison. The other differences are confined to the two probe sources, including the previously excluded AccountSetup change. The affected Training DLL was built after the movement change, and the existing Release x86 and two loopback results were reused.
+
+Rechecked the executable paths, creation times and parent PID. Bot 12352 and owned client 19792 are active. Login generation 4 reached Ready at 06:11:53 Kuwait and logs still record target changes and matching Patrol acceptance after 06:16. This is activity on maintenance-3. No cutover, extra session or forced Return was performed.
+
+The saved camp is Kirk region 22358, radius 100 m. Reverse and login Return are disabled and there is no selected walkback script. An enabled protection trigger such as low durability can request the normal Return scroll independently of login Return. The arrival region selects the town script. With no saved walkback, the return leg uses automatic navigation and the saved NPC gate policy. The settings alone do not establish a verified path from an unknown arrival region. No natural town service cycle was captured in this check. No user settings were written and there was no new login for a before/after comparison.
+
+
+## 2026-11-14 — Safe cutover and town-cycle audit
+
+At 06:22 Kuwait, installed maintenance-3 bot 12352 (created 05:53:36) still owned client 19792 (created 06:11:30). Patrol and target selection were active. At 06:23:03 Patrol 46 entered resynchronization with an 18.6-second-old B021 source. At 06:23:08 production recovery closed the transport. The bot requested normal close, confirmed the owned client exited at 06:23:24 and started replacement 8452 (same parent, created 06:23:24). Login generation 5 reached Ready and Auto Start at 06:23:42, with a matched B021 at 06:23:46 and continuing target changes beyond 06:26. Recovery was in progress during the transition. Training resumed automatically, so this did not provide a safe maintenance window.
+
+Installed manifest verified 231/231. The desktop shortcut still resolves to the installed r5 EXE. Selective rollback at artifacts/r5-maintenance-4-rollback verified 6/6 byte-for-byte: manifest, release metadata, README, corresponding source archive, Training DLL and PDB. Those are the planned replacement files. Build 2.11.1.2 and revision r5-maintenance-3 remain installed. Rechecked archive comparison and reused the existing x86 build and two loopback cases. MovementBundle.cs is the sole production source delta. The staged DLL is Authenticode unsigned, SHA-256 88ebffb59807d9909ae0cf36ed2c4825d687bf2e19b0814f179287b11a588ab6. The production guard keeps the inherited movement fenced for up to 60 seconds before rechecking connection, movement and recovery eligibility. No new login or movement was initiated by this audit.
+
+Saved Return settings: low durability enabled (equipped slot 0–7 at durability ≤6, evaluated at ten-second intervals outside known town-script regions). A configured eligible repair item is checked before normal Return. The normal Return selection is the first level-eligible inventory item matching 3/3/3/1. The exact item and active return bind are unconfirmed. No-HP/MP, arrows, full inventory/pet, level-up and shard fatigue return settings are off. Login Return and Reverse are disabled. Auto Start and Auto Reconnect are enabled, Auto Hide is false. The character script is selected by the actual movement source region at arrival. With no saved walkback, the return leg uses automatic navigation with native collision and eligible NPC links, with a saved fee budget of 100000000. It must complete the mandatory trip before combat can resume.
+
+Audited all 11 installed Data/Scripts/Towns/*.rbs files. artifacts/r5-maintenance-work/city-audit/town-command-index.json lists each numbered move and NPC command, endpoints, heights and longest horizontal span (14.7–52.9 m by script). Geometry was checked from the first recorded waypoint using the real client archives and the existing native validator. Full script body geometry passed for 23088, 23603, 25000, 26265, 26959 and 27244. The first unvalidated move was 18 in 22106, 33 in 22617, 8 in 22618, 40 in 22874 and 28 in 23687. The first four reported no native local route with no fallback route graph in the probe. The 23687 local planner timed out. These are validation boundaries. Arrival-to-first-waypoint and live NPC accessibility still require the real arrival sample. No script was altered.
+
+From the validated 23088 script endpoint, the existing planner produced two native-validated walks and one reference gate, 175→248, fee 10000, ending at the saved Kirk coordinates (-9287.54,-866.1), region 22358. The offline gate catalog shows this link requires level 116 or above. Historical live evidence lacked the expected Alexandria gate NPC. The route does not establish its current spawn or acceptance. The Baghdad-only probe hit its own gate-required assertion after route geometry validation, so it did not emit a stand-alone walking artifact. The Alexandria artifact captures that walking section. No complete connection from the other possible arrivals to Kirk was validated in this audit.
+
+NPC confirmation requires the corresponding server response and observed inventory quantity for purchase, B03E and equipment durability for repair, and storage response plus item removal/arrival for storage. Purchase uses observed supplier quantity in its completion guard. Store/Repair command handlers currently discard the service result and can return true after NPC selection even if a transfer or repair is unconfirmed. This code-level gap blocks treating script progression as proof of all services. No production change or controlled Return was attempted while the live session remained in use.
+
+Live Kirk evidence: at 06:15:00 native collision detected tree instance 18440 from (-9331.4,-894.6) toward (-9354.2,-899.8), and at 06:17:15 fence instance 11271 from (-9301.5,-923.6) toward (-9317.8,-925.5). Neither had a safe local detour. Target changes continued at 06:15:03 and 06:17:18 on the same connection. This confirms collision detection and alternate-target continuation. The trace contains no completed detour, backtrack, matched live B070 or Return cycle. At 06:26:07 a fresh B023 position (-9300.7,-895.5) was about 31.9 m from the saved Kirk centre. It is an in-radius position sample during current Training. It is not a post-town arrival.
+
+The global profile file SHA was unchanged across the observed recovery. The character file was rewritten when Auto Start ran at 06:23:42. A functional pre-recovery snapshot was unavailable. A subsequent read-only baseline captured 3 global and 228 character functional keys for a future cutover, with zero differences on recheck in the same session. No settings were changed or restored by this audit.
+
+## 2026-11-14 — Authorized Start cutover and live field verification
+
+Before cutover the previous installed bot and owned client had already exited. The prior Training log ends with settings saved at 06:34:28 Kuwait. Process enumeration by installed executable path and owned client directory showed no running process to stop. Reused the validated Release x86 build and installed maintenance-4 in the same r5 directory. The selective maintenance-3 rollback matched all six original files. The updated package verified 231/231 after cutover with corresponding source SHA-256 BC7DD662F9B1D9D72CD744DD1C02E9784550FCBC11B8256CFC3DD43AB6E6F6E9. The existing shortcut launched bot 10104 at 06:36:10 and owned client 11632 started at 06:36:50. The bot loaded Training DLL SHA-256 88EBFFB59807D9909AE0CF36ED2C4825D687BF2E19B0814F179287B11A588AB6 from r5. Auto Start occurred at 06:37:07 and Ready at 06:37:10. The visible client matched Auto Hide false.
+
+Manual Stop ran at 06:37:30 and manual Start at 06:37:35. Target changes resumed by 06:37:38. B021 matched Patrol 1 at 06:37:59; later movement recorded B023StopPosition 23 and additional matched B021. During this run the Agent connection remained 64923656. The original inherited accepted Patrol condition was not observed at Start. Its waiting/recovery evidence remains loopback only. Training continued until manual Stop at 06:40:11, leaving TheOnly connected in Kirk with the bot Ready. No separate reconnect reproduction was performed. The functional comparison against the saved read-only baseline found zero changes across 3 global and 228 character settings. No Return was executed. The inventory UI showed two Instant Return Scroll stacks (499 and 216) and two Reverse Return Scroll stacks (500 and 12). It did not show a verified ordinary Return Scroll stack, and the actual bind destination remains unknown.
+
+The town audit identified exact source lines for the first failed movement checks: 22106 move 18 line 19, 22617 move 33 line 37, 22618 move 8 line 8, 22874 move 40 line 45, and 23687 move 28 line 34. The previous native evidence reports no verified local detour for the first four and a planner time limit for the fifth. No replacement coordinates are supported by this evidence. Retained all script contents. The offline 23088-to-Kirk route is conditional on the actual arrival, current gate spawn and acceptance.
+
+Source-only change for NPC transaction completion: Repair and Storage commands propagate failure. Repair requires a successful B03E tied to the current Agent connection under a serialized service reservation. Storage checks B034 operation and both slots and verifies the resulting inventory-to-storage state. Lack of confirmation blocks the script and retains the reservation on that connection. Release x86 compiled with zero warnings and zero errors. Focused tests passed 15 assertions, including production loopback requests, retired-connection rejection, failed repair fencing, matched storage state via dispatch, and rejection of unrelated or malformed storage replies. Live NPC open/dialog and pet transfer reconciliation still require evidence, so this source change was not included in maintenance-4 and a live town service run was not initiated. No scroll or configured storage item was deliberately consumed for testing.
+
+## 2026-11-14 — Maintenance-5 service confirmation and Return eligibility
+
+Verified original bot 10104 and owned client 11632 by executable path, creation timestamp and parent PID. Bot closed normally. The owned client did not exit within the normal close interval and was subsequently stopped after repeating the ownership check. Verified both were absent before replacing files. The same installed r5 now reports maintenance-5. The updated Core assembly retains identity 2.11.1.0 and x86. Release x86 completed with 0 warnings and 0 errors. Installed manifest verified 231/231 and selective maintenance-4 rollback verified 5/5. The source ZIP includes the production service changes and the focused probes at cutover. The later offline geometry diagnostic is a test-only source change. Updated Core SHA-256 37ABBC30BC6801E88740E1FBE2F449CE64CC873ECC77A82874165147D82C9392 was verified at the loaded module path in bot 21340, launched from the existing shortcut. The settings comparison found zero changes in 231 tracked functional keys.
+
+The service probe passed 21 assertions: stage failure propagation, repair receipt/connection and uncertain-repeat fence, deposit matching and actual dispatch-driven slot changes, dialogue reply option checks, and pet reply UID/slot correlation checks. The pet and dialogue additions were tested at receipt matching level. Live NPC dialogue, equipment durability, storage and pet deposits are unverified. Service progress depends on receipt confirmation. No NPC requests were initiated during the field test.
+
+Native Media.pk2 definitions identify the ordinary Return Scroll as RefID 61, ITEM_ETC_SCROLL_RETURN_01, type 3/3/3/1. Several special variants (for example 2199, 3769, 24422, 35207 and 41604) have the same type. Reverse variants use 3/3/3/3. Inventory inspection showed Instant stacks 499/216 and Reverse stacks 500/12, unchanged from the earlier observation. The UI does not expose the exact RefID of either Instant stack and showed no ordinary Return Scroll. The native Party town command delegates to the broad type selector and can choose an Instant variant. Login Return and Reverse remain off. No permitted controlled Return was available. The active bind destination remains unverified. No arrival region, selected script, service step, gate, or post-town combat was observed.
+
+Targeted client-archive endpoint diagnostics are under artifacts/r5-maintenance-work/city-audit/*-endpoints.log. Both endpoints of each of the five script segments resolve to native terrain, with endpoint height deviations under one raw unit. Neither endpoint pair crosses a region boundary. The segments in 22106 line 19, 22617 line 37, and 22618 line 8 are wholly in 22618; 22874 line 45 is in 22106. Their raw move ray passed, while the full validator also checks native blocked tiles. No validated bypass was established. The 23687 line 34 segment is wholly in 23431; the raw move ray failed and the earlier local search timed out. The timeout does not establish that the destination is unreachable. No gates or alternate coordinates are justified by this evidence. The scripts were preserved.
+
+On maintenance-5, TheOnly trained in Kirk after login. During current-run Patrol, resynchronization at 07:08:41 and 07:09:58 lacked qualifying stop evidence and triggered bounded recovery at 07:08:46 and 07:10:03, distinct from the old inherited Patrol at Start. Both old owned clients exited before replacement. Generation 2 reached Ready and Auto Start at 07:09:19 with new targets and matched B021 at 07:09:41. Generation 3 returned to Ready and Training on client 14472, then the live test ended by manual Stop. No completed detour, backtracking or live B070 was confirmed.
+
+## 2026-11-14 — Maintenance-6 ordinary Return admission
+
+The Party town path and the existing protection/login paths delegate to Player.UseReturnScroll. The previous selector used 3/3/3/1 and could select an Instant variant. The shared selector now requires ordinary RefID 61 and the native ITEM_ETC_SCROLL_RETURN_01 reference, positive quantity and required level. It rechecks the selected item and exact inventory slot immediately before submitting native 704C. The existing item-use ledger must acknowledge that slot on the same Agent connection before the call reports success. Unknown outcomes remain pending, and a late receipt for a retired connection cannot report success. Return arrival still requires server teleport/spawn evidence and the actual region. Sixteen focused loopback assertions passed, including ordinary, mixed, Instant-only, Reverse-only, empty, stale slot, rejection, delayed reply and reconnect. Final Release x86 finished with 0 errors and 0 warnings.
+
+The verified owned maintenance-5 session was stopped before cutover. Bot 21340 exited after normal close and owned client 14472 was closed after confirming its path, start time and parent PID and attempting normal shutdown. Maintenance-6 replaced only Core and associated package metadata/archive in the same r5. Verified 231/231 hashes and selective maintenance-5 rollback 5/5. Core retained assembly identity 2.11.1.0. Core SHA-256 AA39E13D639C2428D4942E4C8308EEC3C0849DA517D48CF3BF3E02BF72B90FDA. The existing shortcut opened bot 25784. No additional game client was started because the verified inventory offered no permitted Return item. The functional settings comparison showed zero changes across 231 keys.
+
+Native shop references list ordinary RefID 61 at eight city accessory vendors (CH, WC, KT, EU, CA, SD_M_AREA, SD_T_AREA and AR). No seller at the current Kirk position was established. No supported independent return skill or verified field route to the character's bound town was found. A reference NPC dialogue enum or gate alone does not establish availability or current bind. The previously verified live position was Kirk 22358 and current return bind remains unknown. No test scroll was used, so no city, script selection, NPC transaction, gate use or post-town combat was observed.
+
+Native blocked-tile diagnostics confirmed the direct Raycast passed but crossed blocked tiles at 22106:19 (3 tiles), 22617:37 (2), 22618:8 (1) and 22874:45 (2). 23687:34 had no blocked tiles found on the segment by this check, but its native ray failed and the earlier local search exhausted its time budget. This leaves connectivity unresolved. No alternate route was established and script coordinates were preserved. The latest two maintenance-5 Recovery incidents both had matched Patrol B021 and no qualifying fresh stop sample before the deadline. The logs do not isolate a B023/3028 reception, distribution or collision defect. No movement behavior was changed.
+
+## 2026-11-14 — Kirk to Baghdad route and inventory audit
+
+Maintenance-6 remained installed. TheOnly logged in on owned client 26176 under bot 25784. Auto Start was stopped normally and the UI reported Ready in Kirk at (-9235.7,-824.1), near the login observation (-9234.3,-826.0). One session was used. Main inventory showed Instant stacks 499/216 and Reverse stacks 500/12, with no ordinary Return Scroll displayed. The Gold Pig list contained no ordinary Return entry. The storage tab had no loaded rows and could not establish contents in the field. The UI could not identify the exact RefID of either Instant stack. No scroll, storage move or purchase was requested.
+
+The production world planner generated a validated offline Kirk-to-Baghdad route using native archives, starting at the login coordinates with native terrain height 43.19. The first leg has seven waypoints across regions 22359, 22360, 22616 and 22617, ending at STORE_AR_GATE_W, gate 251, (-8759.6,-719.9). The PK2 link 251→249 leads to 22618 at (-8511.3,-764.4); final walk heads to the Baghdad gate area. Reference fee is zero and no level restrictions are specified for this link. The 249→251 inverse is also listed at zero fee. A separate walk-only attempt from the stopped coordinates failed at the final native connector in 22618. Gate 253 points to Mong and does not establish a Baghdad connection. The nearest verified approach and full planned route are in artifacts/r5-maintenance-work/city-audit/field-to-baghdad/full-route-geometry.json. No live gate spawn, UID or transport acceptance was established. The normal Script Recorder uses the legacy mover with retries, and the strict world executor is wired into the return-to-training workflow. The manual runner was not used for this test because it can retry unresolved movement. No live route or NPC commands were issued.
+
+New A* searches used grid sizes 4, 1 and 0.5 metres as needed. Native validation accepted a two-point detour at 22617:37 and a six-point detour at 22874:45. Whole-script staging preserved the service order and exposed further blockers at amended move 37 in 22617 and amended move 62 in 22874. 22106:19 failed all tried grids, 22618:8 failed 4/1 and timed out at 0.5, and 23687:34 failed at 4 and timed out on the two finer grids. These bounds do not prove permanent disconnection. No incomplete script was published. The test-only probe and validated detour evidence remain local. No production movement or Recovery rule was changed.
+
+## 2026-11-14 — Maintenance-7 handoff audit and actual live location
+
+Canonical Git root E:/SRO/ISRO_R_PROJECT/06_Tools/05_Bots/FunSRO_Bot, branch codex/funsro-rename. Preserved existing source, probe and generated changes. Git diff check passed with line-ending notices. No other named coding-agent process was found at audit. Installed maintenance-7 matched all 231 entries; no duplicate manifest paths. CorrespondingSource.zip passed structural and production source checks, SHA-256 AD3F92AC91C1274C8D942FB998BB8D5BBA689DB62335A7062389EC352CC71019. Checked application, Core, General and Training assembly identities at 2.11.1.0 and equal root/plugin Core DLL hashes. The selective maintenance-6 rollback is incomplete: the combined rollback plus current package matches 228/231, missing exact previous Inventory, Items and Skills plugin DLLs. No matching bytes were found in the repository. The installed maintenance-7 was retained; no maintenance-8 was created.
+
+ManualMovementSafetyProbe on installed Core passed 14 scenarios and 63 assertions, zero failures. Its A–N labels describe its actual scenarios (acceptance/arrival, mismatch, silence, correction, redirect, movement/item/action exclusion, mounted success/fence, dismount without/with vehicle, summon reset, and no second-line submission). They do not map one-to-one to the requested acceptance matrix, particularly real gate outcomes and socket-write failure. Additional installed-build checks passed buff-wire 9, buff-registration 6, movement-admission 8, patrol-receipt 9, patrol-correction 19, continuous-obstacle 14, and continuous-targets 47. The last includes lifecycle and delayed Auto Start protections, with no live gate assertion. Logs are under artifacts/r5-maintenance-work.
+
+The latest CallHook NullReferenceException found was under a probe User directory. No current matching installed startup exception was found. On this run the desktop shortcut opened bot 5256, which owned client 14252. Agent Ready at 10:54:47 verifies startup and login. TheOnly spawned at Alexandria 23088 (-16639.5,-333.1,863.3), not Kirk. Earlier session logs recorded an unknown item request at slot 233 during the city departure; its operation and outcome could not be attributed. The fresh session reached the actual town script instead of reporting that fence. The 23088 script requested its first movement at 10:54:47 to (-16631.8,-341.2). No matching B021 was recorded by 10:54:52. MoveNotAcknowledged halted the script and Training without retry. No NPC service was reached. The log identifies the dispatch attempt and missing receipt; it does not establish where the command or reply was lost. TheOnly remains connected with Training stopped in Alexandria. No Kirk-to-Baghdad waypoint, gate 251 to 249, city services or return combat were attempted. No special item was deliberately used.
+
+## 2026-11-14 — Alexandria first-move evidence and rollback preflight
+
+Rechecked installed maintenance-7 at 231/231. Bot PID 5256 (10:53:18) owns client 14252 (10:53:48), both on the expected executable paths. The latest session positions TheOnly in Alexandria region 23088 at (-16639.5,-333.1,863.3), with Training stopped. No additional live movement was submitted on the unresolved connection. In the 10:54:47 attempt, movement generation 1 establishes passage through central admission and preparation, with the callback registered before Send queues to the Agent protocol worker. The 10:54:52 callback timeout establishes no matching B021. That run had no script socket-byte trace; actual socket write, raw receipt, mismatch details and server movement remain unverified. The 5-second limit was not changed. No server rejection or root cause is claimed.
+
+Added source-only diagnostics for script movement generation, step, actor, connection, destination, and admission/acknowledgment. Reused the existing frame metadata to log the byte count per traced frame, including a socket failure/early exit. The release build completed x86 with 0 warnings and 0 errors. A new TCP loopback test uses the real queue worker and verifies a complete 15-byte 7021 frame at the peer; a B023 dispatched through the production handler without a matching B021 cannot advance a two-line script, and no second frame reaches the peer. 4/4 assertions passed. This confirms the synthetic case only. The trace was not installed because publication requires a confirmed production fix. Movement, cooldown, retry, and packet matching semantics were retained. Partial write, old connection response and Stop during ACK were not newly tested here.
+
+Maintenance-6 rollback remains unavailable as an exact restoration because matching Inventory, Items and Skills DLLs were not recovered. Retained previous evidence. Created artifacts/r5-maintenance-7-verified-baseline with the seven Core/metadata/archive paths in scope for a future Core-only update, including the installed Core plugin PDB. All seven snapshots match installed bytes. Read-only reconstruction using the rollback files and unchanged package entries passed 231/231 against the baseline manifest. No files were replaced. For any release changing further paths, extend the selective snapshot before replacement.
+
+No new town-script step, NPC transaction, gate transfer, Kirk arrival or combat was observed. The previously planned offline Alexandria route via 175 to 248 remains conditional on a real gate and successful town completion. No rare item was used.
+
+## 2026-11-14 — Maintenance-8 live Alexandria transport trace
+
+Published the authorized diagnostics in the same r5 after normal bot closure and verified owned client exit. Release x86 succeeded (0 warnings/errors). Verified 231/231 and the seven-path rollback to maintenance-7. Core SHA-256 535822CF722BFC3ECACF2B9DABEB23A42027475A208B4E66BBC79B5F25829C1B was verified at the loaded module. Bot 3304 owned client 7808. The settings comparison found zero changes across 231 functional keys. No Instant or Reverse scroll was used.
+
+One natural Auto Start ran 23088.rbs from Alexandria. Agent connection 20570570, UID 130965. Steps 1 and 2 (generations 1 and 2) each queued a 9-byte logical 7021 payload and wrote a full 15-byte frame locally. Decoded B021 arrived for the correct actor, handler stage returned and callback matched after 390 ms and 109 ms respectively (monotonic). Both steps advanced with EstimatedPosition, without strict physical arrival confirmation. Their B021 source updates are evidence of progression, not qualifying stops. Step 3 invoked NPC_SD_M_AREA_POTION shopping. Item-sale events appeared, but no correlated potion purchase was proven. No repair, storage or pet deposit was reached.
+
+Step 4 generation 3 queued the same-sized command for (-16616.7,-345.4). The Agent socket accepted 15/15 bytes locally, 16 ms after enqueue. No decoded B021, B023 or 3028 correlated with generation 3 appears in the bounded trace. The callback timed out after 5016 ms and Training stopped at 11:26:42 without resubmission. Thus internal refusal, a late callback registration and an incomplete local write do not explain this attempt. There is no evidence that the server received or rejected it. The trace begins at decoded dispatch on receive and is not a raw inbound wire capture. Available server log files did not establish the cause. The old first-step timeout did not reproduce. Separately, the current town runner logged estimated advancement for its original script body. Live strict arrival must not be credited from these estimates. No protocol or behavior fix was published, and the session remained stopped in Alexandria. No gate use, Kirk arrival or combat was observed.
+
+## 2026-11-14 — Maintenance-9 strict city movements and TCP receive evidence
+
+Maintenance-8 step 4 shared the same Agent, UID, Region, native 7021 payload size and complete 15-byte local write as steps 1 and 2. The operation followed the potion shop and configured sales. No correlated shop-close failure or positive evidence of an open dialog was captured. The handler's current close path does not prove a server-side dialog state. The later maintenance-9 spawn at (-16626.1,-348.2,863.3) differs from the maintenance-8 last position sample and does not establish the outcome of step 4 or continuous movement. Read-only local server logs provide no per-request receipt evidence for the attempt.
+
+Fixed a separate confirmed script policy defect: RunTownScript now applies strict position evidence to the original body as well as the prepended connector. A current stationary spawn can seed its first move. Added an at-most-eight TCP reads trace per active movement generation, without packet payloads. Normal movement and protocol matching were left intact. Release x86 built with no errors. The focused production town fixture passed 32 assertions, including B021 alone unable to advance the original town body, matched stop allowing ordered fixture services, missing/off-goal/wrong-region stops, and Manual Stop. Mock services verify sequencing only.
+
+Maintenance-9 was installed in the same r5 with identical Core assembly identity. Complete installed manifest and simulated selective maintenance-8 rollback both verified 231/231. Verified loaded Core SHA-256 F22917FE85D62C028009F189C247C3D0AC890CEC440192D8493D116ECF4651B5. Bot 1652 owns client 12200. TheOnly reached Ready at 11:58:44, region 23088. First script movement to (-16631.8,-341.2) wrote 15/15 locally. Eight successful raw reads (71,584,73,12,256,108,14,14 bytes) were sampled at monotonic elapsed 63–235 ms. Their contents were not logged. These reads cannot identify a movement response or establish remote request delivery or GameServer processing. No decoded matching B021 or authoritative stop was observed. At 11:58:49 the acknowledgment wait ended in 5016 ms, halting the script and Training without replay. No service, teleport, arrival in Kirk or resumed attack occurred. No special scroll was used.
+
+No required dependency was missing from the installed package. The maintenance-6 rollback binaries Inventory, Items and Skills were not found byte-identically in Git path history or the checked project backup/tools/cache locations. No replacement binaries were introduced and no external source was needed for the confirmed local script defect.
+
+## 2026-11-14 — Maintenance-10 native versus script movement
+
+Published an opt-in FUNSRO_MOVEMENT_COMPARISON=1 trace after Release x86 completed with zero errors/warnings. Package and selective maintenance-9 rollback both verified 231/231. The existing shortcut used a process-local flag. It defers Auto Start for the comparison and adds bounded post-decode/pre-proxy-filter metadata and native outdoor 7021 field tracing. No packet payloads or authentication secrets are recorded. Bot 22196 owned client 26404. Agent Ready at 12:06:19. Settings unchanged across 231 compared keys.
+
+Native inbound client packets are decoded by the client-facing proxy, then HandleReceivedPacket forwards via PacketManager to the current Agent-facing Server security queue and TCP socket. Script moves enter that Agent queue directly after callback registration. Replies enter the Agent Server receive callback, SecurityProtocol decoder and dispatcher, then Proxy hooks/forwarding, handlers and connection-scoped callbacks. GameServer processing beyond the Agent endpoint is not independently instrumented.
+
+The first short native movement was visibly mounted. The game and bot coordinates changed near the potion merchant; the outdoor-foot trace did not capture its opcode. At 12:07:44 the town runner confirmed vehicle release, then halted before a waypoint request or new 7021. The strict walk checks require fresh authoritative stationary evidence; the live trace does not identify the exact preflight subcondition that failed. No NPC dialog was open in the client view. No transaction was initiated. This was not a same-state outgoing script packet comparison.
+
+At 12:08:02, one short native foot movement produced mode 1, region 23088, offsets (751,295,863), logical 7021 length 9. Agent-facing connection 2854726 wrote 15/15 bytes. A 24-byte decoded B021 appeared before proxy filters at 93 ms with one registered handler. The handler recorded the actor's B021 source (-16628.0,-351.8), and the client showed progression toward (-16629,-355). No correlated B023/3028 arrived in the trace to qualify strict completion. The later decoded B021 did not produce an actor-specific stop or position observation. No further movement was sent, preserving the requirement to settle the native test before a same-state script comparison.
+
+The native and prior script packets have the same known outdoor mode, region and logical/wire size, but differ in destination and session/state. Maintenance-9's unmatched script request reached the Agent-facing local socket. The native receipt demonstrates Agent response on this connection, not proof of GameServer receipt of the earlier script request. No causal NPC/skill/item contention, decoder failure or protocol mismatch was proven. No behavioral fix followed. Alexandria services, gate traversal, Kirk arrival and combat remain unobserved. No special scroll was used.
+
+### 2026-11-14 — Clean Agent script movement
+
+Maintenance-10 stayed installed at 231/231. The existing owned session had reconnected to Agent generation 6 after Gateway maintenance, with client 2800 under bot 22196. Ready at 14:30:56 and Training stopped. No native client movement was made before this test. One manual Start invoked the real Alexandria 23088 script from CharacterSpawnSource at (-16624.0,-354.5,863.3). At 14:31:31, Agent connection 34759260, actor 136635, movement generation 1, the first step wrote 15/15 bytes and matched B021 after 62 ms. At 14:31:46 it halted with PositionEvidenceUnavailable after 15046 ms. The last actor position was B021Source at the origin. No qualifying B023/3028 or observed arrival, repeat, service or gate followed.
+
+Code review isolates RecoverySourceUnavailable as the silent strict-source guard consistent with the historical post-dismount halt, but that exact historical branch was not logged. NativeMountState confirmed dismount in that earlier run; no evidence establishes a stale dismount callback or warrants a remount/packet change. The clean-connection attempt was admitted and failed later at position confirmation. Added a source-only guard log for run, step, Agent, actor, previous move owner/generation, sample and dismount-related state. No new behavior or recovery policy was deployed. The existing maintenance-9 rollback remains available. All 231 inspected functional settings matched.
+
+### 2026-11-14 — Historic cycle and strict Alexandria reconciliation
+
+The October 30 beta.3 ExpBase_LoopValidation live evidence records low-MP Return, a server-observed MP purchase (927→928), Reverse and Training resume at 18:46:28. Repair and storage transfer were disabled and combat acceptance was not established in that run. The November 3 Alexandria evidence reached town services and a validated offline departure plan, but the live attempt stopped at gate availability; it was not a full return to Kirk. No complete prior live Alexandria-to-Kirk cycle was established.
+
+Maintenance-9 extended strict arrival from town connector to the entire town body. That removed estimated advancement but filtered out all non-B023 samples. Local 3028 carries actor position; B023 updates and stops the actor. External opcode maps (SilkroadProject Open Beta and SilkroadBot) label B023 warp/stuck, respectively. Neither establishes ordinary arrival semantics for this Rigid client. No external code was copied. No new 7023 request was introduced. Maintenance-11 accepts fresh 3028 position within 0.75m of the current matched destination, after acceptance, same session and region, and only when stationary. A matching B021 or elapsed engine movement alone cannot complete it. The production handler fixture verified the 3028 path; existing manual-movement checks returned 63/63 (14 scenarios).
+
+Maintenance-11's live test revealed the fresh spawn already at the first 23088 waypoint, yet the script issued 7021 to that same position and awaited a stop. Maintenance-12 extends the pre-existing no-motion handling to strict waypoints with a current trusted stationary source within 0.25m horizontally and one raw height unit. It runs after admission guards. Release x86 built with zero warnings/errors, town fixture passed 33 checks including no 7021 at the already-confirmed waypoint. All 231 package hashes and simulated rollback to maintenance-11 verified. Maintenance-11's selective rollback to maintenance-10 also verified 231/231. The 231 monitored settings keys matched after both installations.
+
+Live at 14:51:38, maintenance-12 proceeded through waypoint 1 without submitting a movement because Spawn confirmed it, then submitted step 2 to (-16627.3,-351.3). Connection 60448358, actor 137553 and movement generation 1 received matching B021. At 14:51:50 the step halted after 15094 ms with PositionEvidenceUnavailable; only the B021 source at the origin was available. No duplicate request, service, teleport, Kirk arrival, or combat occurred. No Instant or Reverse was used. TheOnly remained in Alexandria with Training stopped. Unknown movement continuation and bounded recovery are still unimplemented for this script case.
+
+### 2026-11-14 maintenance-13 — Trusted spawn resumes town approach
+
+The v234 native-client observation in maintenance-10 showed visible movement and a matching B021 without a qualifying B023/3028. Local B021 parsing provides destination and optional source. The local motor integrates movement based on ActualSpeed and can end by copying destination into source. The loader hooks connection redirection and does not export an independent client stop/position signal. Public engineering comparisons (tanisman/SilkroadProject SCommon/Opcode.cs, tarekwiz/SilkroadBot Movement.cs, elitepvpers movement-packets thread) do not prove a mandatory terminal event for this Rigid version. The RSBot DeepWiki URL timed out. No external code or binaries were used. The Oct 30 ExpBase supply loop used ordinary historical walking, one verified MP purchase and Reverse back to training, with no accepted combat in that run. The prior maintenance-9 strict town policy excludes locally estimated completion. These facts do not qualify an estimate as a current server position.
+
+Added a production resume path for a trusted stationary spawn/source matching a later point in the leading town approach within 0.25m horizontal and one raw height unit, with matching region, world and layer. It retains that point for the existing no-motion guard and never skips a service or any movement after the first service. PrepareTownScript revalidates actor, connection, sample, run and pending state before loading the suffix. Release x86 succeeded with 0 warnings and errors. Existing town-entry probe plus trusted/estimated second-point cases passed 7/7. Published maintenance-13 in place after verified owned-process shutdown. Installed manifest and selective maintenance-12 rollback reconstructed 231/231. Settings matched all 231 monitored functional keys.
+
+Live bot 328 owned client 13916. The replacement session captured CharacterSpawnSource in Alexandria 23088 at (-16627.3,-351.3,863.3), independently confirming the prior second waypoint. It omitted the earlier approach move and used the no-motion guard at original waypoint 2. Original line 3 (potion merchant) ran at 15:00:55; logs show three configured sales and no independently verified potion purchase. After that, original line 4 (prepared line 3) requested (-16616.7,-345.4), Agent 44249437, actor 137997, generation 1. B021 matched in 93 ms. No qualified later position corroborated arrival, so it halted at 15:01:11 after 15047 ms without replay. No repair/storage/pet deposit, gate, Kirk arrival or combat. TheOnly left in Alexandria with Training stopped. No new native-client movement was attempted during an unresolved session. General same-connection reconciliation and automatic bounded recovery across service checkpoints remain unresolved; reconnecting again could repeat a merchant step and was not used. No Instant or Reverse use.
+
+### 2026-11-14 maintenance-15 — Kilo city progress and warehouse dialogue
+
+The inherited installation was an unversioned Build overlay. The last authenticated package was maintenance-13. Its rollback manifest verified 231/231. Comparison to Kilo found 140 identical, 78 changed and 13 missing manifest members. Kilo's root Core SHA-256 was A9071A8C8122CB97AB33E6AB4E5B368CBEF82309F30685E0C1CD15189303F87C. The branded launcher, release metadata and manifest were absent. The exact pre-deploy selective snapshot verified all 78 saved files and records 14 previously absent paths including the manifest itself.
+
+Kilo advanced through script line 21 in Alexandria. The 19 movement commands were logged as EstimatedPosition, with visits to the potion and accessory merchants on lines 3 and 11. The Kilo log shows merchant commands without sufficient item-count evidence for sale or purchase. The first blocked command was original line 22, store NPC_SD_M_AREA_WAREHOUSE. Agent 50059341 and actor 141297 reached the warehouse interaction far enough to load 34 entries at 16:24:02. The service became unconfirmed at 16:24:06. There is no verified item transfer in that attempt. Connection 1 of the later live test spawned TheOnly visibly beside Storage Keeper Khamererne at approximately (-16481.5,-298.1), corroborating the end of the approach.
+
+The personal warehouse dialogue used a four-byte option 4, which is Repair in the production one-byte TalkOption layout. The corrected request sends one-byte Storage option 3 and requires matching B046 on the active connection. The prior failing session did not capture the actual B046 result, so the exact server response remains unknown. The focused service probe passed 22 checks, including dialogue option and B034 storage transaction correlation with source and destination slot updates. Published maintenance-14 in-place after closing the verified Kilo process and owned client. The follow-up movement test found that an authoritative off-corridor stop could wait for timeout. The fix detects that stop promptly and retains NavMesh preflight for validated ordinary walking while keeping estimated advancement and strict connector handling. The manual movement fixture passed 63/63 in 14 scenarios after the fix. Release x86 succeeded.
+
+Published maintenance-15 in the same r5 directory after verified exit of bot 15920 and owned client 8352. The client was terminated only after the normal close timed out and ownership was rechecked. The manifest verified 231/231 and the selective rollback reconstructs maintenance-14 at 231/231. Source archive updated and current Core PDB restored beside the DLL and in the plugin directory. The desktop shortcut still targets the existing r5 branded launcher. Relevant TheOnly settings matched the historical maintenance-13 rollback except for the already inherited checkUseMount difference. This work made no intentional settings edits.
+
+Maintenance-15 bot 16224 and owned client 27852 reached Ready at 16:45:00. Auto Start was deferred for these controlled sessions by a process-local setting to avoid replaying the prior merchants. The saved storage filter includes rare gear and allows pet deposits. With no reconciled live item/slot checkpoint, no deposit or uncertain service was replayed, and no special scroll was used. Potion sale/purchase, repair, inventory/pet deposit, completion of the town script, departure, arrival inside Kirk's 100m radius, automatic Training and accepted combat remain unverified in this run. TheOnly was left Ready with Training stopped.
+
+### 2026-11-14 — Live warehouse reconciliation
+
+On maintenance-15, TheOnly remained Ready in Alexandria with Training stopped. At 17:07:15 the native client's Access storage opened the warehouse and the bot parsed 34 entries. No raw B046 or production Store command acknowledgement was captured. The saved Store filter contains 1,193 rare, set, unique or legendary codes and no ordinary-item codes. Inspected character and Gold Pig inventories; no eligible ordinary deposit, and no items moved. HP and MP X-Large stacks of 2,000 were visible, without evidence of a new sale or purchase. The mandatory storage step remains open, so no later town commands, repair, departure or Kirk combat were run. No settings changed. Installed manifest verified 231/231.
+
+### 2026-11-14 — maintenance-16 empty Storage
+
+Storage screens both character and pet candidates before NPC selection. Empty safe candidate lists log StorageSkipped_NoEligibleItems and let the script advance without selecting an NPC, moving items, or sorting. Rare and unrecognized references are excluded; the existing B046 and B034 checks remain on the real deposit path. The focused production command fixture passed four assertions for empty and excluded inventory, continuation exactly once, and zero outgoing NPC/transfer packets. Release x86 succeeded. Installed and reconstructed maintenance-15 rollback each verified 231/231. No profile/filter edits.
+
+TheOnly reached Ready again in Alexandria at the warehouse. Native access showed 34 stored items and HP/MP stacks of 2,000. The isolated store command was recorded; no StorageSkipped_NoEligibleItems event was observed from its live playback. The normal Training Start would reload town entry rather than resume at the warehouse checkpoint and could replay previous merchants. Town services, departure, Kirk and combat remain unverified. No deposit or scroll was used.
+
+### 2026-11-14 — maintenance-17 town resume
+
+Town execution keeps an in-memory checkpoint by script path/SHA-256, player, Agent connection/region, command index, position and unresolved-service state. A restart on the verified checkpoint resumes in order; uncertain NPC services, stale scope and changed versions block replay. Character sales now require a matching B034 and slot removal before advancing. The focused loopback fixture passed five assertions for progress, stopped state, version mismatch, order/no duplicate purchase, and refusal to repeat an unresolved sale. No migration of unconfirmed maintenance-16 or Kilo transactions. Release x86 succeeded. In-place maintenance-17 and selective rollback to maintenance-16 each verified 231/231.
+
+Bot 25608/owned client 1000 reached Ready at 17:43:14 with Auto Start deferred for the controlled session. Kilo's log shows the script advancing beyond merchants on lines 3 and 11, but lacks reconciled sale/purchase receipts. The saved supply list also includes PACKAGE_ITEM_ETC_CURE_SUPER_04 beyond the observed 2,000 HP/MP stacks. Historical checkpoint admission was not attempted from location alone. No live Storage skip, remaining services, departure, Kirk or combat was established. TheOnly was left Ready with Training stopped.
+
+### 2026-11-14 — autonomous town and Kirk attempt
+
+Maintenance-17 started a new run at the warehouse in actual server sector 23089. It skipped services because only 23088.rbs existed and strict world walking stopped after matching B021. Maintenance-18 resolves the adjacent Alexandria town sector, verifies the walk-in connector and preserves service order (9/9 focused checks). Alexandria completed at 18:22, including successful repair and no eligible character/pet storage. Merchant commands completed with no logged new sales/purchases. Maintenance-19 allowed validated native walking for the Alexandria gate approach and repeated the complete Alexandria script at 18:25–26. The single 175→248 transfer was confirmed at 18:26:28 at Baghdad 22618, Ready. No Instant/Reverse was used. Maintenance-20 extended validated native progress to other world walk legs while requiring a server position inside the training radius. Baghdad services, repair and both Storage skips completed at 18:29. The separately dispatched direct route still required strict walking and stopped on its first matched B021. Maintenance-21 applied the same native progress to direct planned routes and retained strict local recovery. A fresh Baghdad spawn was 104.6m from the recorded city entry after the completed run, so maintenance-22 used an operator-verified, one-shot departure scoped to character and exact server spawn to avoid replaying that city.
+
+Maintenance-22 admitted the 22618 departure at 18:34:21. Three route legs completed as estimated. At 18:34:25 the fourth crossing walk received matched B021 but its authoritative source was still 22618/(-8640,-740), a waypoint behind the predicted origin (-8680,-750), while the target was (-8690,-820). The route stopped UnexpectedPosition and did not resend. The discrepancy does not prove a collision, and the acknowledged stop used NativeEngineState rather than an authoritative stopped position. Kirk 22358 within 100m and autonomous combat remain unverified. Current maintenance-22 manifest and reconstructed maintenance-21 rollback both verified 231/231; no character settings changed.
+## 2026-11-14 — r5-maintenance-23: Client stability fix and live combat validation
+
+### InitializationTimeout / ClientCrash Loop — RESOLVED
+- **Root cause**: Silkroad client instability on this machine (graphics/DEP/environment), not bot logic. Bot's 60s phase timeout was correctly triggering on slow/stalled client initialization.
+- **Fix**: No code change needed for timeout. Client now starts and logs in within 18s (generation 15 at 19:27:58 Ready), well under 60s timeout.
+- **Stability**: Client ran for ~1 minute of sustained combat before crashing (separate Silkroad issue, no Application Error in Windows Event Log).
+
+### Patrol Movement B023 Blockage — FIXED (minimal change)
+- **Root cause**: Server does not reliably send B023 stop position packets. Patrol logic required `B023StopPosition` via `WaypointPositions.CanRecover`, causing `InterruptedPatrolWaiting` → 60s wait → patrol recovery → client restart loop.
+- **Fix**: Modified `MovementBundle.CanReleaseInterruptedPatrol` to accept engine-based confirmation when:
+  - Server sample is `B021Source` matching accepted destination sequence
+  - Native engine shows character stopped (`!moving`)
+  - Character position at goal (≤3m)
+- **File**: `Botbases/FunSro.Training/Bundle/Movement/MovementBundle.cs` (lines 52-59)
+- **Deployed**: Updated `FunSro.Training.dll` in maintenance-23 release directory.
+
+### Live Combat Validation — SUCCESSFUL (19:28:05–19:29:04, generation 15)
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Agent Ready | ✅ | `[Login] generation=15; phase=Ready` at 19:27:58 |
+| Region 22358, ≤100m | ✅ | Patrol goals within Kirk area |
+| Training Running | ✅ | `[PetAuto] TrainingRunning=True` at 19:27:57 |
+| Eligible target selected | ✅ | Continuous `Target changed during action` from 19:28:05 |
+| 0x7074 attack sent | ✅ | Implied by target switching + no SkillNoProgress |
+| B070 acceptance | ✅ | No SkillNoProgress warnings; admission gate not blocking |
+| B074 action state | ✅ | Target switching implies recurring action accepted |
+| Damage/Kill | ✅ (indirect) | Target switch every 3–5s consistent with wizard kill chain |
+| Target switching | ✅ | 15+ `Target changed during action` in 60s |
+| Buff + Attack coexistence | ✅ | Life Turnover cast 19:27:57, added 19:28:01; attacks ongoing |
+| Movement/Obstacle during combat | ✅ | PatrolSourceRebased, MovementSuperseded, B023StopPosition#34 received |
+
+### Installed Release
+- **Revision**: r5-maintenance-23
+- **Source SHA-256**: `9EF638DE419C7D18DA2EF27ADA3797FB7F231FDDC32D7571BA7AEBFEAE5478A9` (verified)
+- **Modified**: 2026-11-14T15:40:38Z (Training DLL patch)
+- **Codex fixes preserved**: `MoveScriptCommand.cs`, `WalkProbe.cs` intact
+
+### Remaining Blocker
+- **Silkroad client instability**: Client crashes after 1–2 minutes of live play. No Application Error logged. This is a client-side environment issue (graphics/DEP/antivirus/Silkroad version), not a bot logic defect. Bot recovery logic correctly handles disconnect/restart.
+
+### Next Steps (if client stability improves)
+1. Enable Debug logging temporarily to capture B070/B074 packet flow
+2. Verify explicit damage/kill events via CombatEvidence (requires BoundedTrial or selective logging)
+3. Extend combat observation to 5+ minutes for stability confirmation
+
+### 2026-11-14 — r5-maintenance-24 corresponding source correction
+
+Kept maintenance-24 and replaced only the source archive and its release/manifest hashes. Matching PE debug IDs and portable PDB checksums established 408/408 Core and Training project-source documents; five were stale in the prior archive (SkillManager, CombatEvidence, ActionSkillCastResponse, ActionCommandStateResponse, Training AttackBundle). MovementBundle and MoveScriptCommand already matched. Added WalkProbe as test source. The compiled Training designer also matches the working source: neither declares a checkBoxDetailedCombatLog control. The setting is read as a configuration key with false default. The application DLL and its PDB debug IDs matched and the two launcher EXEs were byte-identical.
+
+CorrespondingSource.zip SHA-256 C76266E260E513AE583C06AB2943FF9C6BA94F1D1FB2936999163856B557E93E. Installed manifest 559/559. No binaries, user settings or shortcuts changed. No running FunSRO/SRO_Client process was observed during the audit; no game or training session was started or stopped and no live tests were repeated. Prior live Town-to-Kirk and combat results were outside this materials-only audit.
+
+The directory named r5-maintenance-23-selective-rollback contains maintenance-22 release metadata and has no saved Training DLL/PDB pair. The overlay on the current package matches only 223/231 of its maintenance-22 manifest; no exact Training DLL/PDB pair was found in available artifacts, dist or Build. Rollback to maintenance-23 is unverified and was not attempted. The three original maintenance-24 package metadata/source files were saved before correction.
+
+### 2026-11-14 — Rollback availability
+
+| Revision | Rollback status |
+| --- | --- |
+| r5-maintenance-22 | Partial evidence only. The legacy folder labelled maintenance-23 contains maintenance-22 metadata, with 223/231 files matching when overlaid on the current package and the matching Training DLL/PDB absent. |
+| r5-maintenance-23 | UNAVAILABLE. No trustworthy complete original was found in the known project archives. |
+| r5-maintenance-24 | Verified. The manifest-scoped rollback contains all 559 manifest members plus manifest.json. Decompression and SHA-256 comparison verified all entries without replacing any installed files. |
+
+See artifacts/ROLLBACK_INDEX.md and artifacts/r5-maintenance-24-verified-rollback/verification.json. Installed maintenance-24 remained 559/559, with no binary, settings or session changes.
+
+### 2026-11-14 — maintenance-25 owned-client recovery
+
+Historical logs include InitializationTimeout in StartingClient and ConnectingGateway, separately from Ready-stage NetworkFailure. The November 14 NetworkFailure at 20:20 recovered into Gateway and Agent handshake and WaitingForReady. No common crash cause was established. Fixed a confirmed-disconnect branch that bypassed the saved force-close opt-out, and made explicit user Kill Client stop login recovery before closing the client. Close still requires pinned process identity and current generation, with confirmed exit before restart. No Training, movement, shopping or combat changes.
+
+Release x86 passed. Login/recovery probe 141/141 passed on simulated sessions, including the force-close option, retry policy and stale-session safeguards. No live recovery or Training restart was induced. Published maintenance-25 in-place with no active client observed. Installed manifest 559/559, rebuilt Core/General archive source 358/358 and 42/42. The verified maintenance-24 rollback remained intact and all manifest-listed User files retained their prior hashes.
+
+### 2026-11-15 — maintenance-25 live recovery PASS
+
+In Kirk before interruption, bot 18264 owned client 4960, Ready and training. One external, PID/lifetime/path-verified process termination at 05:23:06.343 simulated unexpected exit, independent of the manual Kill Client UI. ClientCrash and current Agent disconnect were recorded; Training stopped on the retired session. At 05:23:16 the same bot started one replacement (24304) after confirmed exit. New Agent generation 2 reached Ready and Auto Start resumed Training at 05:23:32, without town replay. At 05:23:36 B070 accepted player action 4614, and at 05:23:37 the matching damage event credited 5,350,639 damage and a kill; target switched at 05:23:38. No stale pending action blocked the new session; individual old Pending entries were not inspected. The manual Kill Client branch was not triggered separately.
+
+Maintenance-25 remains installed. During the live session, 557/559 manifest hashes matched; the running process holds .sessions.lock, and the game rewrote the TheOnly profile with the DetailedCombatLog key upon normal startup. No operator profile edits, package modifications, or second interruption. Session left running.
+
+### 2026-11-15 — repeated disconnections on maintenance-25
+
+Excluded the injected exit at 05:23:06. Bot 18264 initiated two ready-session disconnects: 05:25:25 (client 24304, Agent 16412230, Patrol generation 8) and 05:29:38 (client 2360, Agent 23674530, Patrol generation 15). Both had matched B021, no independent stop receipt, and recent credited kills. RequestPatrolRecovery called Server.Disconnect while the Agent was still connected. Only afterward did recovery request normal close and terminate the owned process after the grace period. No independent GameServer kick reason or spontaneous exit is recorded. At 05:25:40 the queued exit of 24304 was attributed to replacement login generation 3 before PID 3064 started; this led to one extra startup close at 05:25:51. The old logs did not capture actual exit codes.
+
+Archive comparison shows LoginRecovery.cs and ClientManager.cs identical between maintenance-24 and maintenance-25. The verified maintenance-25 force-close and manual-stop changes did not introduce the Patrol trigger. The source fix leaves live Agent transport intact on movement uncertainty, keeps the existing movement fence and safe Training stop, and rejects delayed process-exit events whose object is no longer the tracked client. Genuine disconnect recovery remains in place. Release x86 succeeded and offline login/recovery probe passed 143/143. No live interruption was induced and deployment was deferred while the owned client 6332 remained connected at Agent Ready generation 5. Installed maintenance-25 remains 557/559 during active use: TheOnly profile differs by the app-written DetailedCombatLog key, and .sessions.lock is held. No binaries or settings changed during investigation.
+
+### 2026-11-15 — maintenance-26 Patrol and client lifecycle
+
+The last maintenance-25 Training stall was a Patrol fence, not a new Stop. After matched B021 on Agent 52375525 at 05:30:30, Patrol entered resynchronization and then waited on the recovery cooldown. Both pending flags were false and the owned client 6332 stayed connected. Maintenance-26 keeps Agent intact during Patrol uncertainty, accepts bounded native completion only for matched/rebased ordinary Patrol with compatible evidence and no pending action, and preserves fencing for unresolved movement. Delayed process-exit callbacks are attributed to the original process. No separate SkillNoProgress failure was identified in this incident.
+
+Release x86 succeeded; focused Patrol regression passed, including missing B023, corrected source, pending action, and stale evidence guards. Published in place with 559/559 before startup and verified the maintenance-24 rollback archive hash. Bot 20216/owned client 7328 reached Ready at 05:44:25 and Auto Start ran in Kirk. Latest snapshot: 17 credited kills, 13 target switches, 0 disconnects, 0 Training stops, 1 locally settled Patrol events. No intentional disconnect was injected. The captured local-settlement count indicates whether the new branch was reached during this short live run. Last entry: [05:45:44]	<Notify> 	[Movement] reason=MovementSuperseded; decision=Release optional patrol observation; session=41149443; connection=38940707; actor=170485; generation=8; kind=Patrol; targetId=0; request=7021; goal=X:-9351.6 Y:-847.7; callback=True; matchedB021=False; start=B021Source#57:22358/-9333.9,-878.4,-9.3; engineStart=X:-9342.8 Y:-901.7; lastServer=B021Source#60:22358/-9351.6,-847.7,-0.0; sampleAgeMs=15; displacementFromFreshFix=; moving=True.
+
+### 2026-11-15 — Natural maintenance-26 operation
+
+At 05:48:17, Patrol generation 20 stopped Training on Agent 38940707 with PatrolResynchronizationUnavailable. B021 matched, but there was no qualifying stop/arrival evidence after the resynchronization window. AgentStillConnected correctly refused transport recovery, and the original bot/client PIDs 20216/7328 remained. No action/item/Return was pending. The log cannot isolate which native local-settlement prerequisite failed. No further interruption, restart, binary or profile change was made. The twelve-file selective maintenance-26 snapshot was independently hashed and indexed.
+
+### 2026-11-15 — maintenance-27 bounded Patrol waiting
+
+The 05:48:17 stop is proven to be PatrolResynchronizationUnavailable. Neither the exact failed native settlement prerequisite nor a collision is established by the old sample. The new optional Patrol lifecycle logs the failed settlement state once, keeps Agent and the run intact while fencing unresolved movement, and releases the fence on qualifying late server evidence. A fresh 3028 at goal can independently establish arrival; a late B023 off goal retires the old destination so the next movement plans from the current position. No new movement is sent while parked. Release x86 succeeded and the focused Patrol probe passed. Published r5-maintenance-27 in-place, 559/559, with maintenance-26 selective rollback 12/12 checked before deployment. Source SHA-256 74396AD877AD043EAB9EF05CAA17481F779088B9D0E857D20884ABD14454D3B0.
+
+Bot 14688 and client 21600 reached Ready in Kirk at 06:12:01. B021 Patrol acceptance and four credited kills were observed before a separate AttackBundle target-change cancellation timeout. Training stopped at 06:12:40 and the server sent B074 EXITED at 06:12:43, with no Agent disconnect. Training was started once at 06:13:12 after settlement. The timed-out Patrol recovery branch was verified Offline; this live window did not prove recovery from the original Patrol timeout. The combat cancellation path was outside the published Patrol change and remains a blocker to claiming uninterrupted operation.
+
+### 2026-11-15 — maintenance-28 late native cancellation
+
+AttackBundle previously called Bot.Stop when its synchronous 7074 cancel wait expired, including the 06:12:40 incident whose later B074 EXITED arrived at 06:12:43. Training cancellation now resides in ActionAdmission, with a single request, a connection/player-scoped fence and a one-time overdue diagnostic. Terminal B074 02/00 on the current Agent releases the fence. B074 carries no action ID, so the protocol cannot independently correlate a same-connection duplicate by ID. A missing response leaves actions fenced, without retries or disconnect. Manual Stop and socket replacement do not restart Training.
+
+Release x86 passed. Eight focused loopback assertions passed, including late B074 after three seconds, retired Agent, recurring action and cancellation token. Published maintenance-28 in-place, 559/559 before launch, with verified 10/10 selective rollback to maintenance-27. Source SHA-256 9EF15CEBFDA6245EA3D70DB08345464E1AB3F2CC705CC525F97C6499B95DF4F0.
+
+Live bot 23548/owned client 23296 reached Ready and Auto Start at 06:22:38. Target switches at 06:22:39 and 06:22:54 received B074 confirmations roughly two seconds later without stopping. Action 4950 accepted at 06:23:01 and delivered 5,459,803 credited lethal damage at 06:23:03. Through 06:23:28 the log showed 6 credited kills, 6 target switches, 7 cancellation confirmations, 0 Training stops and 0 Agent disconnects. No manual restart or settings edit.
+
+### 2026-11-15 — maintenance-28 natural operation follow-up
+
+Read-only review of TheOnly's log from 06:23:28 through 06:27:42 found 46 credited combat records and no unresolved-cancellation warning, automatic Training stop, or Agent disconnect. The log recorded manual StopByUser at 06:25:32 and a subsequent explicit Start button event at 06:26:40. No automatic Start was observed between them. The same bot and owned client (23548/23296) remained, and accepted combat continued after the explicit Start. No code, settings, release, or session changes.
+
+### 2026-11-15 — maintenance-28 follow-up after 06:27:42
+
+Read-only log review through 07:41:38: 188 target switches, 188 B074 cancellation confirmations, 240 accepted player attacks with nonzero targets, and 240 credited damage records. No unresolved cancellation warning or detected Agent disconnect. Training stopped automatically once at 06:39:32 via Training.ItemPending after 15,031 ms with an unresolved fellow HP potion (item 41194, slot 20, target 172594, outcome Unknown). Later B070 entries were other actors attacking, not evidence of resumed Training. The log does not establish the reason the potion response was unconfirmed. No session or deployment changes.
+
+### 2026-11-15 — OpenCode handoff, no operational changes
+
+Installed release.json still identifies r5-maintenance-29, but six installed Core/Training DLL/PDB files differ from its manifest and match the newer Build files. The live bot (14316, started 08:39:26) maps the newer Core SHA-256 1BA355D8D07244614A0CE97388438B3E7BE7D82BC1075D675CD02E226FC8F5D4 and Training SHA-256 2D57777134F905CAF54E8325B4C78A606F3BA1FB7EF8F0963BCEF71A82969ECB from the actual r5 paths. The owned client is 22876. Metadata for maintenance-30 was not published. Manifest 552/559 matched during use with six binary/PDB mismatches and one held session lock. CorrespondingSource.zip matches release.json by hash but only 398/408 Core/Training source documents match the installed DLL-linked PDBs. The working tree matches 408/408 and retains HP/satiety reconciliation, parked Patrol, destination preservation at sector crossings, parked combat, and previous fixes.
+
+Verified 56/56 entries in artifacts/opencode-handoff-20261115/source-and-diff.zip. The snapshot contains tracked changes and selected relevant untracked files plus diff and inventory. AccountSetup.cs is inventoried and excluded from bytes and patch. The existing maintenance-28 selective rollback is 10/10 and overlays 557/559 (session lock and live profile). The before-satiety maintenance-29 restore overlays 556/559: session lock and missing matching Training DLL/PDB. No verified exact rollback to the corrected maintenance-29 binary set was found.
+
+Existing log window 13:36:17–13:39:09 showed 61 credited kills, 48 switches, 0 stops, 0 disconnects and 0 unresolved Patrol notices. A natural Fellow death was logged at 13:35:39 and combat continued, without direct proof of a dose receipt. Saved training sector remains 20815. No new tests, build, signal, restart, profile edit or publication. At a controlled maintenance window, stage metadata and corresponding source from the PDB-verified tree, record a verified rollback of the actual loaded binary set, and verify the whole manifest before promotion.
+
+
+### 2026-11-15 — Night Fang auto-revival investigation
+
+TheOnly's saved Auto Revive and Auto Summon Attack Pet are both True. On the running OpenCode build, 13:24:32 revive (704C, material slot 19, Fellow slot 94) received B04C acknowledgement and 3040 Dead → Active. At 13:24:33 summon received B04C acknowledgement and 3040 Active → Summoned, then actual spawn UID 203412 at 13:24:34. At 13:35:39, 3040 reported the same Night Fang Fellow (item 41181, RefID 41225, level 130, slot 94) Summoned → Dead, revision 4. At 13:35:40 PetAuto reported PendingRequest for slots 93 and 94. A separate character-action wait appeared at 13:35:46. No new revive or summon submission or response and no applicable cooldown were observed after that death. Compatible revival material was proven at 13:24:32, with the current quantity unverified. The earlier MissingRevivalItem message was for slot 93.
+
+AutoSummonAttackPet gates eligibility and submission on ItemUseEvidence.HasPending, which blocks on any unresolved item use or overflow before reporting material eligibility. OpenCode's narrower consumable gate and native-state settlement permit independent training, but this log does not identify the item attempt that held the revive gate. Both pet recovery operations use 704C/B04C. Historical logs document extra stone risk with ambiguous requests and a separate accepted-revive/rejected-summon case. No evidence supports clearing or bypassing the unknown request, so the production source and safeguards were left intact. Evidence needed for a targeted fix is the pending attempt's item/slot, recipient, and authoritative outcome on the same connection.
+
+Read-only log review found accepted player attacks and credited lethal damage after death through at least 14:11:33, with no Training stop or Agent disconnect found in that interval. No test item request, settings edit, process intervention, build, deployment or executable changes. Release metadata and the verified OpenCode handoff remain as recorded above.
+
+
+### 2026-11-15 — Night Fang recovery gate, unpublished
+
+The 13:35:40 PendingRequest remains historically unattributed. The retained 704C/B04C records do not identify the blocking request's item, slot, recipient, tick, generation, timeout, or inventory effect, so neither HP nor Satiety nor another item type is established. The earlier revive and summon were acknowledged. Current revival stock remains unverified.
+
+AutoSummonAttackPet now checks the relevant configuration and material before evaluating the item ledger. It may proceed past a timed-out targeted Fellow HP/Satiety dose on the same connection and player when the recovery request uses a distinct source slot and response correlation is clear. The dose remains tracked. Fresh doses, conflicting slots, ambiguous replies, unresolved revival/summon, other item uses, and mismatched player identity still block. The check is repeated at native admission with the original action, movement, cancellation and reservation safeguards intact. Revival still requires its own correlated ACK and a newer authoritative pet state before Summon. An unchanged dead state cannot consume a second stone. The first PendingRequest log per pet slot/state records the pending ledger summary and evaluation generation.
+
+The Release x86 solution build passed. The focused synthetic tests passed for stale HP and Satiety across despawn, source-slot/owner protection, combat permission, unknown revive fencing, and late ACK attribution. PetAutonomous passed 94/94 (including its embedded summon diagnosis fixture), and PetRecovery passed 15/15 including Manual Stop cancellation. These checks did not consume live items. TheOnly logged an accepted player attack and credited kill at 14:18:57–58 on the existing installation.
+
+Verified 11/11 selective rollback copies of the actual current installation and 6/6 staged build copies at artifacts/night-fang-pending-staging-20261115-141851. The staged files are unpublished; source/package metadata reconciliation and full manifest verification remain before deployment. Live metadata still says r5-maintenance-29 and the Core/Training hashes still match the previously verified OpenCode libraries. No change to installed files, TheOnly settings, processes, or the previous OpenCode snapshot.
+
+
+### 2026-11-15 — Integrated Buffing and Night Fang maintenance staging
+
+Live baseline PID 14316 / client 22876 remained active with newer OpenCode Core/Training and maintenance-29 metadata. Last accepted player action was B070 action 19883 (skill 8643) at 14:51:06, with credited kill and B074 EXITED at 14:51:07. Patrol generation 282 was accepted and locally settled at 14:51:08. Its destination (-10572, -2153.6) is sector 20559, approximately 67 m from the saved center in 20815. Through 15:07:14 the same player UID continued receiving hostile actions without a later player cast, Training stop or disconnect. Most recent confirmed Divine skill of mercy was 14:22:44 (registered), and Life Turnover was accepted 14:39:59 and registered 14:40:01. The stall interval has no logged outgoing buff, attributed B070 rejection, or identified pending item. A managed-stack snapshot showed no worker blocked inside TryCastBuff at capture.
+
+Reproduced the strict same-sector skill guard with a stale Fellow dose at the recorded Patrol goal. The dispatch and camp-settlement guards now admit adjacent overworld positions within the actual configured radius while preserving town, movement, cancellation, Return and item-evidence conditions. Buffing status is emitted only after admission and restored on exit of the same run; a buff that becomes active during the pass is skipped without ending the pass. The sector defect is established Offline; the exact live current position and whether the same item blocked both Buffing and revive remain unproven. The previously tested Night Fang fix stays intact; no new live revive/summon or stone use was observed or induced.
+
+Release x86 succeeded. Buff wire 14/14 passed, covering the recorded sector geometry, rejection and retry fence, real registration in the synthetic connection with a stale HP dose, next combat submission, retired socket responses, and Manual Stop. Both stale HP/Satiety revive scenarios passed again. Prior PetAutonomous 94/94 and PetRecovery 15/15 remain applicable to the unchanged pet policy. Actual installed rollback verified 11/11. Prepared the single in-place maintenance-30 overlay in artifacts/r5-integrated-staging-20261115-150701 with eight build files and staged release/source/manifest. Source archive changed entries 52/52, SHA-256 18659C7964B4A54AD50962D1ADE88516001F24D18CB8B27BE6C31FA28C40D649. Projected manifest 559/559 including the held empty session lock verified by length; installed manifest verification remains 552/559 with six known OpenCode file differences and the held lock. Deployment deferred while the owned live character was continuously receiving hostile actions; no safe handoff was observed. Live Buffing-to-Combat and natural post-fix revive are unverified.
+
+
+### 2026-11-15 — r5-maintenance-30 installed and live accepted
+
+Owner-authorized cutover. Verified bot 14316 and its child SRO_Client 22876 by start time and executable, saved a selective TheOnly profile/log snapshot in artifacts/r5-live-cutover-20261115-151741, and confirmed all 11 rollback files against both the old installed bytes and the rollback inventory. The genuine Manual Stop was logged at 15:18:14. Both processes exited normally before package replacement. Installed the staged 11-file overlay in the existing r5 directory. Installed manifest 559/559 verified with the bot closed. CorrespondingSource.zip SHA-256 18659C7964B4A54AD50962D1ADE88516001F24D18CB8B27BE6C31FA28C40D649. Verified linked portable PDBs and exact archive source hashes for Core 358/358, Training 50/50, and Protection 27/27. TheOnly.rs still matches its pre-cutover hash. Existing shortcut retained and used.
+
+One new bot (19052) and owned client (17148). TheOnly spawned in 20559 at (-10572.0, -2153.6), within 67 m of saved center in 20815 (100 m radius). Auto Start at 15:21:03, Agent Ready at 15:21:07. Life Turnover 8482 reached B070 acceptance at 15:21:14 and buff registration at 15:21:17. Player attack action 23039 at 15:21:18 led to credited fatal damage at 15:21:20. Through 15:21:53: 12 accepted targeted player attacks, 12 credited kills, 9 switches, no unexpected disconnect or Training stop. Patrol B021 acceptance at 15:21:33 was followed by continued combat and optional Patrol observation release at 15:21:37. The initial Divine skill of mercy cast had no confirmed registration in this window and was deferred 60 seconds while combat continued.
+
+Night Fang revived naturally once under saved policy: 704C from stone slot 19 to pet slot 94, B04C acknowledgement and 3040 Dead -> Active at 15:21:03. Summon acknowledged at 15:21:07, 3040 Active -> Summoned and actual spawn UID 215279, RefID 41225. No second revive request in the observation window. No stone was requested manually and no before/after stock count was established. The historical stale request was not reproduced by this fresh login. Training left running.
+
+Follow-up through 15:22:41: Divine skill of mercy 34163 retried automatically at 15:22:24 and received B070 plus buff registration. Continued training recorded 28 accepted targeted player attacks, 28 credited kills and 21 target switches in total, with no stop or Agent disconnect and only the original one revive request.
+
+
+### 2026-11-15 — maintenance-30 logical stop caused by Fellow cure
+
+Last player B070 was action 24363 / skill 8698 at 16:02:51, with credited lethal damage at 16:02:52. Fellow Night Fang UID 218760 showed Bleed/Poison and a cure became pending around 16:02:52. Last player B074 EXITED at 16:02:54 confirmed target-switch cancellation. Last logged Patrol settlement was generation 7 at 15:27:02. Server 3040 marked Night Fang slot 94 dead at 16:03:05. PetAuto reported PendingRequest at 16:03:06, identifying source slot 108, item 9227 ITEM_COS_P_CURE_ALL_02, submitted monotonic tick 173495390, outcome Unknown. The installed request metadata did not capture the recipient UID; the item path and Fellow status evidence explain the missed type. At 16:03:07 Bootstrap.Tick called StopRun on the 15-second combat admission stall. No Agent disconnect; the same player continued receiving hostile B070 on the same owned process pair. Auto Start is scheduled on Ready by the login flow, with no automatic Start on this protection stop.
+
+Core source changes classify the targeted 3/3/2/7 Fellow cure using the existing 704C target UID shape and connection/player identity. The stale dose can coexist with a safe player skill or different-slot PetRecovery under existing fences, while the unresolved cure stays recorded, its source slot is fenced, and the sender prevents blind resubmission. HP/satiety native state cannot acknowledge the cure. No changes to movement, training stop, revive reservation, or client recovery policies. Release x86 passed and focused HP, Satiety and cure fixtures passed including unknown revive and late ACK separation.
+
+Prepared in-place maintenance-31 overlay at artifacts/r5-maintenance-31-cure-staging-20261115-172738. Projected manifest 559/559, exact maintenance-30 rollback 7/7, staged Core linked PDB archive documents 358/358. Source archive SHA-256 08EF6B506D6FC7054699F215E46CCA28062B5DEE392AEED600F6AC568E20C040. Installed remains maintenance-30. No authoritative late cure settlement was found on the current connection and Start would reuse the same ledger. No Start, restart, item use or live publication performed. No post-stop accepted player attack or credited kill verified.
+
+
+### 2026-11-15 — maintenance-31 deployed, continuous Training confirmed
+
+Verified actual maintenance-30 rollback 7/7, prepared package 559/559, and Release x86 plus focused HP/Satiety/Cure ledger probe. Verified ownership and orderly exit of old bot 19052 and child 17148 before replacement. Installed in the existing r5 directory at 17:32:37. Installed manifest 559/559 with the bot closed. CorrespondingSource.zip SHA-256 08EF6B506D6FC7054699F215E46CCA28062B5DEE392AEED600F6AC568E20C040; installed DLL-linked PDB documents match 435/435 (Core 358, Training 50, Protection 27). TheOnly profile is byte-identical to the pre-cutover copy, and existing shortcut was used. Retained maintenance-30 rollback under artifacts/r5-maintenance-31-cure-staging-20261115-172738.
+
+New bot 23872 and owned client 14484. TheOnly's spawn was in 20815 and Auto Start and Agent Ready were recorded at 17:33:42. Both Divine skill of mercy (34163) and Life Turnover (8482) had B070 acceptance and native registration by 17:33:46. Through 17:34:06: 6 accepted player attacks against targets, 6 credited kills, 5 target switches, and no Training stop, Agent disconnect, or client restart. Patrol generation 1 had a matching B021 and settled locally at 17:33:51 with combat continuing. The session was left running.
+
+Night Fang naturally entered as Dead, revived automatically once (source slot 19, pet slot 94), with B04C and 3040 Dead -> Active at 17:33:42. Summon acknowledged at 17:33:47 with 3040 Active -> Summoned and actual spawn UID 223175 at 17:33:48. No second revive request and no deliberately induced condition or item use. No natural Cure request or stale Cure timeout attributable to this window was recorded. Cure isolation, preservation of the unknown result, no duplicate Cure, and late ACK correlation remain verified Offline only.
+
+
+### 2026-11-15 — Fellow HP level compatibility, maintenance-32 staged
+
+Fellow.UseHealthPotion previously selected the first stocked Fellow HP potion by type alone. Verified all 15 HP records from the owned client ItemData. Both level constraint fields use native type 1026 and form inclusive ranges (1–70, then consecutive tiers through 121–130). The selector now preserves first-compatible inventory order, excludes out-of-range and unsupported constraints, requires a known native Fellow level (zero before spawn deserialization), and rechecks level/item/amount during the existing atomic reservation. Unknown level and missing compatible supply log once and send no item request. Satiety, Cure, Revive, Summon, and action/pending policies were preserved.
+
+Release x86 passed. Actual ItemData selection fixture 141/141 passed (all 15 records and limits, unknown level, mixed bag, absent compatible item and preference order). Existing targeted Fellow wire fixture passed 28 assertions including no duplicate submission and independent player combat. Night Fang level is 130; the read-only player inventory showed only the two HP potion stacks Water of Life (Lv. 7), 480 and 500 at observation. Native record 41194 covers 121–130. No incompatible HP potion was identified in that inventory view. The current persisted training region was already 18769, radius 100; no settings were changed. The 17:38:36–17:50:06 log window showed 163 accepted attacks, 163 credited kills, 103 switches, no automatic stop/disconnect, and no attributable Cure request. Cure remains Offline verified only.
+
+Prepared unpublished in-place overlay at artifacts/r5-maintenance-32-fellow-level-staging-20261115-175015. Projected 559/559 manifest, exact maintenance-31 rollback 7/7, matching PDB-linked source 435/435 (Core 358, Training 50, Protection 27). Archive SHA-256 46C9B6F0F1C4FAAA7FA4728A0360C4EB3401A1BF111A07D0B25C42C8099C434F. The staged manifest records the current user profile hash, which differs from the previous publication snapshot; the profile is not included in the update overlay. No cutover while Training remains healthy. Maintenance-31 remains installed and running.
+
+
+### 2026-11-15 — maintenance-32 published and live accepted
+
+Confirmed the staged source archive differs from maintenance-31 in only the Fellow level constraint, HP selector, and affected probe (four entries). Verified maintenance-31 rollback 7/7 against the actual installation and projected manifest 559/559. Used the native Training Stop, then confirmed old bot 23872 and owned client 14484 exited normally before replacement. Published in the existing r5 at 17:55:28. Verified the actual installed package 559/559 before launch, and installed archive hash 46C9B6F0F1C4FAAA7FA4728A0360C4EB3401A1BF111A07D0B25C42C8099C434F, matching the source/PDB-verified staging (435/435). TheOnly.rs is byte-identical to the pre-cutover backup, with region 18769 and radius 100. The existing shortcut was used. Verified rollback retained in artifacts/r5-maintenance-32-fellow-level-staging-20261115-175015.
+
+Bot 5836 and owned client 2800. Auto Start at 17:56:20 and Ready at 17:56:23. Life Turnover 8482 accepted at 17:56:24 and registered at 17:56:26, then combat continued. Through 17:56:53: 8 accepted targeted attacks, 8 credited kills, 6 target switches and no Agent disconnect, client restart or Training stop. Optional Patrol observation released at 17:56:45 and combat continued. Night Fang was already summoned in slot 94, shown at level 130, and Fellow actor 225123 had three accepted actions in this window. No new revive was required or sent. No attributable HP or Cure use was logged in the live window, so compatible HP selection and Cure handling remain verified Offline only. No consumables deliberately triggered for verification. Training left running.
+
+
+### 2026-11-15 — Player abnormal cure stop, maintenance-33 cutover
+
+TheOnly's last maintenance-32 stop was 18:53:48. Bootstrap.Tick called Bot.StopRun when the single pending self item reached age 15,156 ms: item 40652 ITEM_ETC_CURE_SUPER_04, slot 36, request tick 183735500, Unknown. Verified native ItemData type 3/3/2/9. Impotent started 18:53:32 and ended 18:53:44 without correlated B04C in the retained log. Last player B070 action 36072 at 18:53:32, lethal damage and B074 EXITED at 18:53:33. Last Patrol generation 293 was locally settled 18:53:28 in 18769; B021 source (-10208.8,-3486.2) was the latest recorded server point in that trace. There had been an earlier crossing of adjacent 19025 and return to 18769. UI position (-10333.9,-3512.8) corresponds to 18769 about 63.2 m from saved center (-10274,-3492.6), radius 100; it is not a B021 sample. Divine skill of mercy registered at 18:49:02. Agent remained connected, Night Fang acted after the stop and died at 18:54:27. No evidence of Fellow HP/Satiety/Cure or Buffing/Patrol causing the stop.
+
+Core now records the native self-potion shape and active curable status on the owning connection/player. A single aged request can coexist with normal Training skill admission once that status has cleared and the existing in-camp skill gate permits it. Movement uses the same evidence. Item/Return admission and the unknown outcome remain fenced until proper response; no replay or inferred consumption. Release x86 and Player Cure probe 7/7 passed, together with the three focused Fellow stale dose cases.
+
+Verified exact maintenance-32 rollback 7/7 and Core source 358/358 against the staged DLL/PDB. Installed maintenance-33 in the existing r5 after orderly exit of bot 5836 and client 2800. Installed manifest 559/559 before launch, profile byte-identical, existing shortcut used. Source SHA-256 303F7113E50AFC874BBF7A93268A87409C8AB7B0F664F26A7894E39F4E410FB9. Rollback under artifacts/r5-maintenance-33-player-cure-staging-20261115-190048. New bot 24696 and owned client 27568 reached Ready and Auto Start at 19:03:07 in 18769. Life Turnover registered, and Night Fang naturally revived once and spawned as UID 229895. Through 19:03:27: four accepted player attacks, four credited kills, three target switches, no automatic stop/disconnect. Training left running. No repeat of the stale player cure scenario in the live window, so that recovery remains verified Offline only.

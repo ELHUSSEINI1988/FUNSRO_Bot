@@ -135,7 +135,7 @@ public static class ShoppingManager
         );
 
         foreach (var item in tempItemSellList)
-            SellItem(item);
+            if (!ConfirmCharacterSale(player, item)) return;
 
         if (Game.Player.HasActiveAbilityPet && SellPetItems)
         {
@@ -146,8 +146,8 @@ public static class ShoppingManager
             foreach (var item in tempItemSellList)
             {
                 var playerSlot = Game.Player.AbilityPet.MoveItemToPlayer(item.Slot);
-                if (playerSlot != 0xFF)
-                    SellItem(Game.Player.Inventory.GetItemAt(playerSlot));
+                if (playerSlot == 0xFF || !ConfirmCharacterSale(player, player.Inventory.GetItemAt(playerSlot)))
+                    return;
             }
         }
 
@@ -211,6 +211,34 @@ public static class ShoppingManager
     /// </summary>
     /// <param name="item">The item.</param>
     /// <param name="cos"></param>
+    private static bool ConfirmCharacterSale(Player player, InventoryItem item)
+    {
+        var connection = Kernel.Proxy?.Server;
+        if (item == null || SelectedEntity == null || !ReferenceEquals(player, Game.Player))
+            return false;
+
+        var npc = SelectedEntity;
+        var slot = item.Slot;
+        var amount = item.Amount;
+        if (amount == 0 || !ReferenceEquals(player.Inventory.GetItemAt(slot), item))
+            return false;
+
+        var packet = new Packet(0x7034);
+        packet.WriteByte(InventoryOperation.SP_SELL_ITEM);
+        packet.WriteByte(slot);
+        packet.WriteUShort(amount);
+        packet.WriteUInt(npc.UniqueId);
+        var receipt = new AwaitCallback(response =>
+            response.Remaining >= 9 && response.ReadByte() == 1
+            && response.ReadByte() == (byte)InventoryOperation.SP_SELL_ITEM
+            && response.ReadByte() == slot && response.ReadUShort() == amount
+            && response.ReadUInt() == npc.UniqueId
+            ? AwaitCallbackResult.Success : AwaitCallbackResult.ConditionFailed, 0xB034)
+            { ResponseOwner = connection };
+        return ConfirmTownService(connection, npc, packet, receipt,
+            () => ReferenceEquals(player, Game.Player) && player.Inventory.GetItemAt(slot) == null);
+    }
+
     public static void SellItem(InventoryItem item, SpawnedBionic cos = null)
     {
         if (SelectedEntity == null)
@@ -365,54 +393,79 @@ public static class ShoppingManager
     /// <summary>
     ///     Repairs the items.
     /// </summary>
-    public static void RepairItems(string npcCodeName)
+    public static bool RepairItems(string npcCodeName)
     {
         if (!RepairGear)
-            return;
+            return true;
 
-        if (!TrySelectNPC(npcCodeName)) return;
-
-        if (SelectedEntity == null)
-        {
-            Log.Debug("Cannot repair items because there is no smith selected!");
-            return;
-        }
+        var connection = Kernel.Proxy?.Server;
+        if (!CanRunTownService(connection) || !TrySelectNPC(npcCodeName) || SelectedEntity is not { } npc)
+            return false;
 
         var packet = new Packet(0x703E);
-        packet.WriteUInt(SelectedEntity.UniqueId);
-        packet.WriteByte(2); //repair all items
+        packet.WriteUInt(npc.UniqueId);
+        packet.WriteByte(2);
 
-        var awaitCallback = new AwaitCallback(
-            response =>
-            {
-                var result = response.ReadByte();
-
-                if (result == 2)
-                {
-                    var errorCode = response.ReadUShort();
-
-                    Log.Debug($"Repair of items at NPC {npcCodeName} failed [code={errorCode}]");
-
-                    return AwaitCallbackResult.Fail;
-                }
-
-                return AwaitCallbackResult.Success;
-            },
-            0xB03E
-        );
-
-        PacketManager.SendPacket(packet, PacketDestination.Server, awaitCallback);
-        awaitCallback.AwaitResponse();
+        var receipt = new AwaitCallback(response => response.Remaining > 0 && response.ReadByte() == 1
+            ? AwaitCallbackResult.Success : AwaitCallbackResult.ConditionFailed, 0xB03E)
+        { ResponseOwner = connection };
+        if (!ConfirmTownService(connection, npc, packet, receipt))
+            return false;
 
         CloseShop();
+        return true;
+    }
+
+    private static readonly object TownServiceLock = new();
+    private static Server _unconfirmedTownService;
+
+    private static bool CanRunTownService(Server connection) =>
+        connection?.IsConnected == true && !connection.IsClosing && Game.Ready
+        && ReferenceEquals(connection, Kernel.Proxy?.Server) && !ScriptManager.Cancellation.IsCancellationRequested;
+
+    private static bool ConfirmTownService(Server connection, SpawnedBionic npc, Packet packet,
+        AwaitCallback receipt, Func<bool> confirmState = null)
+    {
+        lock (TownServiceLock)
+        {
+            if (!CanRunTownService(connection) || ReferenceEquals(_unconfirmedTownService, connection)
+                || SelectedEntity?.UniqueId != npc.UniqueId)
+                return false;
+
+            // These receipts have no request ID. Keep the reservation on an unknown outcome
+            // so a late receipt cannot certify an immediate retry on this connection.
+            _unconfirmedTownService = connection;
+            try
+            {
+                if (!PacketManager.TrySendTownService(packet, connection, receipt))
+                    return false;
+                receipt.AwaitResponse(ScriptManager.Cancellation);
+                if (CanRunTownService(connection) && receipt.IsCompleted && (confirmState?.Invoke() ?? true))
+                {
+                    _unconfirmedTownService = null;
+                    return true;
+                }
+
+                Log.Warn("[Shopping] Town service unconfirmed. Script blocked; reconcile before retrying.");
+                return false;
+            }
+            finally { PacketManager.RemoveCallbacks(receipt); }
+        }
     }
 
     /// <summary>
     ///     Stores the items.
     /// </summary>
     /// <param name="npcCodeName">Name of the NPC code.</param>
-    public static void StoreItems(string npcCodeName)
+    public static bool StoreItems(string npcCodeName) => StoreItems(npcCodeName, out _);
+
+    internal static bool StoreItems(string npcCodeName, out bool skipped)
     {
+        skipped = false;
+        var connection = Kernel.Proxy?.Server;
+        var player = Game.Player;
+        if (!CanRunTownService(connection) || player?.Inventory == null) return false;
+
         int firstSlot = 13;
         if (Game.ClientType == GameClientType.Global
             || Game.ClientType == GameClientType.Korean
@@ -423,49 +476,62 @@ public static class ShoppingManager
             || Game.ClientType == GameClientType.Japanese)
             firstSlot = 17; //4 slots for relics
 
-        var tempInventory = Game.Player.Inventory.GetItems(item =>
-            item.Slot >= firstSlot && StoreFilter.Any(p => p == item.Record.CodeName)
-        );
+        var tempInventory = player.Inventory.GetItems(item => item.Slot >= firstSlot && IsSafeStorageItem(item));
+        var pet = StorePetItems && player.HasActiveAbilityPet ? player.AbilityPet : null;
+        var petItems = pet?.Inventory?.GetItems(IsSafeStorageItem);
+        if (tempInventory.Count == 0)
+            Log.Notify("[Shopping] StorageSkipped_NoEligibleItems; inventory=Character.");
+        if (StorePetItems && (petItems == null || petItems.Count == 0))
+            Log.Notify("[Shopping] StorageSkipped_NoEligibleItems; inventory=Pet.");
+        if (tempInventory.Count == 0 && (petItems == null || petItems.Count == 0))
+        {
+            skipped = true;
+            return true;
+        }
 
-        if (!TrySelectNPC(npcCodeName)) return;
+        lock (TownServiceLock)
+            if (ReferenceEquals(_unconfirmedTownService, connection)) return false;
+        if (!CanRunTownService(connection) || !TrySelectNPC(npcCodeName)) return false;
         var npc = SelectedEntity;
         if (npc == null)
         {
             Log.Debug("Cannot store items because there is no storage NPC selected!");
-            return;
+            return false;
         }
 
         if (npc.Record.CodeName.Contains("WAREHOUSE"))
         {
-            OpenStorage(npc.UniqueId);
-            if (Game.Player.Storage == null)
-                return;
+            if (!OpenStorage(npc.UniqueId, connection, npc) || Game.Player.Storage == null)
+                return false;
         }
         else
         {
-            OpenGuildStorage(npc.UniqueId);
-            if (Game.Player.GuildStorage == null)
-                return;
+            if (!OpenGuildStorage(npc.UniqueId, connection, npc) || Game.Player.GuildStorage == null)
+                return false;
         }
 
         Log.Status("Storing items");
         foreach (var item in tempInventory)
-            StoreItem(item, npc);
+            if (!StoreItem(item, npc, connection)) return false;
 
-        if (Game.Player.HasActiveAbilityPet && StorePetItems)
+        if (petItems != null)
         {
-            var petItemStoreList = Game.Player.AbilityPet.Inventory.GetItems(item =>
-                StoreFilter.Any(p => p == item.Record.CodeName)
-            );
-
-            foreach (var item in petItemStoreList)
+            foreach (var item in petItems)
             {
-                var playerSlot = Game.Player.AbilityPet.MoveItemToPlayer(item.Slot);
-                if (playerSlot != 0xFF)
+                if (!CanRunTownService(connection) || !ReferenceEquals(player, Game.Player)
+                    || !ReferenceEquals(pet, player.AbilityPet)
+                    || !ReferenceEquals(pet.Inventory.GetItemAt(item.Slot), item))
+                    return false;
+
+                var playerSlot = pet.MoveItemToPlayer(item.Slot);
+                if (playerSlot == 0xFF)
                 {
-                    var movedItem = Game.Player.Inventory.GetItemAt(playerSlot);
-                    StoreItem(movedItem, npc);
+                    lock (TownServiceLock) _unconfirmedTownService = connection;
+                    return false;
                 }
+
+                var movedItem = player.Inventory.GetItemAt(playerSlot);
+                if (!ReferenceEquals(movedItem, item) || !StoreItem(movedItem, npc, connection)) return false;
             }
         }
         if (!npc.Record.CodeName.Contains("WAREHOUSE"))
@@ -475,6 +541,19 @@ public static class ShoppingManager
             CloseShop();
         else
             CloseGuildShop();
+
+        return CanRunTownService(connection);
+    }
+
+    private static bool IsSafeStorageItem(InventoryItem item)
+    {
+        var record = item?.Record;
+        return record is { Rarity: ObjectRarity.ClassA, CodeName: { Length: > 0 } code }
+            && !code.Contains("_RARE", StringComparison.OrdinalIgnoreCase)
+            && !code.Contains("_SET", StringComparison.OrdinalIgnoreCase)
+            && !code.Contains("_UNIQUE", StringComparison.OrdinalIgnoreCase)
+            && !code.Contains("_LEGEND", StringComparison.OrdinalIgnoreCase)
+            && StoreFilter.Contains(code);
     }
 
     public static void SortItems(string npcCodeName)
@@ -632,40 +711,61 @@ public static class ShoppingManager
     /// <summary>
     ///     Opens the storage.
     /// </summary>
-    private static void OpenStorage(uint uniqueId)
+    private static bool OpenStorage(uint uniqueId, Server connection = null, SpawnedBionic npc = null)
     {
-        if (Game.Player.Storage != null)
-            return;
+        if (Game.Player.Storage == null)
+        {
+            var request = new Packet(0x703C);
+            request.WriteInt(uniqueId);
+            request.WriteByte(0);
+            var data = new AwaitCallback(null, connection == null ? (ushort)0x3049 : (ushort)0x3048)
+                { ResponseOwner = connection };
+            if (connection != null)
+            {
+                if (!ConfirmTownService(connection, npc, request, data, () => Game.Player.Storage != null))
+                    return false;
+            }
+            else
+            {
+                PacketManager.SendPacket(request, PacketDestination.Server, data);
+                data.AwaitResponse();
+            }
+        }
+        else if (connection == null)
+            return true;
 
-        var packet = new Packet(0x703C);
-        packet.WriteInt(uniqueId);
-        packet.WriteByte(0);
-
-        var awaitResult = new AwaitCallback(null, 0x3049);
-        PacketManager.SendPacket(packet, PacketDestination.Server, awaitResult);
-        awaitResult.AwaitResponse();
-
-        packet = new Packet(0x7046);
+        var packet = new Packet(0x7046);
         packet.WriteUInt(uniqueId);
-        packet.WriteUInt(0x04);
+        packet.WriteByte(TalkOption.Storage);
 
-        awaitResult = new AwaitCallback(null, 0xB046);
-
-        PacketManager.SendPacket(packet, PacketDestination.Server, awaitResult);
-        awaitResult.AwaitResponse();
+        return ConfirmStorageDialogue(packet, connection, npc, (byte)TalkOption.Storage);
     }
+
+    private static bool ConfirmStorageDialogue(Packet packet, Server connection, SpawnedBionic npc, byte option)
+    {
+        var receipt = new AwaitCallback(connection == null ? null : response => MatchDialogue(response, option), 0xB046)
+            { ResponseOwner = connection };
+        if (connection != null)
+            return ConfirmTownService(connection, npc, packet, receipt);
+        PacketManager.SendPacket(packet, PacketDestination.Server, receipt);
+        receipt.AwaitResponse();
+        return receipt.IsCompleted;
+    }
+
+    internal static AwaitCallbackResult MatchDialogue(Packet response, byte option) =>
+        response.Remaining >= 2 && response.ReadByte() == 1 && response.ReadByte() == option
+            ? AwaitCallbackResult.Success : AwaitCallbackResult.ConditionFailed;
 
     /// <summary>
     ///     Opens the guild storage.
     /// </summary>
-    private static void OpenGuildStorage(uint uniqueId)
+    private static bool OpenGuildStorage(uint uniqueId, Server connection = null, SpawnedBionic npc = null)
     {
         var packet = new Packet(0x7046);
         packet.WriteUInt(uniqueId);
         packet.WriteByte(0x0D);
-        var awaitResult = new AwaitCallback(null, 0xB046);
-        PacketManager.SendPacket(packet, PacketDestination.Server, awaitResult);
-        awaitResult.AwaitResponse();
+        if (!ConfirmStorageDialogue(packet, connection, npc, 0x0D) && connection != null)
+            return false;
 
         Thread.Sleep(2000);
 
@@ -673,7 +773,7 @@ public static class ShoppingManager
         {
             packet = new Packet(0x7250);
             packet.WriteInt(uniqueId);
-            awaitResult = new AwaitCallback(null, 0xB250);
+            var awaitResult = new AwaitCallback(null, 0xB250);
             PacketManager.SendPacket(packet, PacketDestination.Server, awaitResult);
             awaitResult.AwaitResponse();
 
@@ -681,6 +781,8 @@ public static class ShoppingManager
             packet.WriteInt(uniqueId);
             PacketManager.SendPacket(packet, PacketDestination.Server);
         }
+
+        return true;
     }
 
     /// <summary>
@@ -710,27 +812,40 @@ public static class ShoppingManager
     ///     Stores an item.
     /// </summary>
     /// <param name="item">Item to put in storage.</param>
-    private static void StoreItem(InventoryItem item, SpawnedBionic npc)
+    private static bool StoreItem(InventoryItem item, SpawnedBionic npc, Server connection)
     {
-        //Store item
-        byte destinationSlot;
-        if (npc.Record.CodeName.Contains("WAREHOUSE"))
-        {
-            destinationSlot = Game.Player.Storage.GetFreeSlot();
-        }
-        else
-        {
-            destinationSlot = Game.Player.GuildStorage.GetFreeSlot();
-        }
+        var player = Game.Player;
+        if (!CanRunTownService(connection) || player == null || item == null)
+            return false;
+
+        var warehouse = npc.Record.CodeName.Contains("WAREHOUSE");
+        var storage = warehouse ? player.Storage : player.GuildStorage;
+        var destinationSlot = storage?.GetFreeSlot() ?? byte.MaxValue;
+        var sourceSlot = item.Slot;
+        if (destinationSlot == byte.MaxValue || !ReferenceEquals(player.Inventory.GetItemAt(sourceSlot), item))
+            return false;
+
+        var operation = warehouse ? InventoryOperation.SP_DEPOSIT_ITEM : InventoryOperation.SP_GUILD_CHEST_DEPOSIT_ITEM;
         var packet = new Packet(0x7034);
-        packet.WriteByte(npc.Record.CodeName.Contains("WAREHOUSE") ? 0x02 : 0x1E); //Store Item Flag (02 - warehouse; 1E - guild)
-        packet.WriteByte(item.Slot);
+        packet.WriteByte((byte)operation);
+        packet.WriteByte(sourceSlot);
         packet.WriteByte(destinationSlot);
         packet.WriteUInt(npc.UniqueId);
 
-        var awaitResult = new AwaitCallback(null, 0xB034);
-        PacketManager.SendPacket(packet, PacketDestination.Server, awaitResult);
-        awaitResult.AwaitResponse();
+        var receipt = new AwaitCallback(response => MatchDepositReceipt(response, operation, sourceSlot, destinationSlot),
+            0xB034) { ResponseOwner = connection };
+        return ConfirmTownService(connection, npc, packet, receipt,
+            () => ReferenceEquals(player, Game.Player)
+                && player.Inventory.GetItemAt(sourceSlot) == null
+                && ReferenceEquals(storage.GetItemAt(destinationSlot), item));
+    }
+
+    internal static AwaitCallbackResult MatchDepositReceipt(Packet response, InventoryOperation operation,
+        byte sourceSlot, byte destinationSlot)
+    {
+        return response.Remaining >= 4 && response.ReadByte() == 1 && response.ReadByte() == (byte)operation
+            && response.ReadByte() == sourceSlot && response.ReadByte() == destinationSlot
+            ? AwaitCallbackResult.Success : AwaitCallbackResult.ConditionFailed;
     }
 
     public static void LoadFilters()

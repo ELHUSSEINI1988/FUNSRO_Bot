@@ -701,6 +701,9 @@ public class Player : SpawnedBionic
 
         if (HasActiveVehicle)
         {
+            if (!WaypointPositions.CanDispatchAfterScriptCrossing(
+                    this, Kernel.Proxy, Kernel.Proxy?.Server, Environment.TickCount64))
+                return false;
             return Vehicle.MoveTo(destination, sleep, cancellation);
         }
         if (!float.IsFinite(ActualSpeed) || ActualSpeed <= 0) return false;
@@ -725,14 +728,27 @@ public class Player : SpawnedBionic
 
         var proxy = Kernel.Proxy;
         var connection = proxy?.Server;
+        if (WaypointPositions.HasUnsettledScriptMove(this, proxy, connection)) return false;
+        var useTrainingAdmission = requireMatchedDestination || WaypointPositions.IsScriptCrossing(
+            WaypointPositions.ReadMove(this, proxy, connection), proxy, connection);
         long generation = 0;
         var mismatchLogged = false;
+        var scriptMove = movementKind is "Script" or "TownConnector";
+        var step = scriptMove ? ScriptManager.CurrentLineIndex + 1 : 0;
+        var started = Environment.TickCount64;
         var awaitCallback = new AwaitCallback(
             response =>
             {
                 var uniqueId = response.ReadUInt();
                 if (!ReferenceEquals(this, Game.Player) || uniqueId != UniqueId)
+                {
+                    if (scriptMove && !mismatchLogged)
+                    {
+                        mismatchLogged = true;
+                        Log.Notify($"[ScriptMove] B021 actor mismatch; generation={generation}; step={step}; expected={UniqueId}; received={uniqueId}.");
+                    }
                     return AwaitCallbackResult.ConditionFailed;
+                }
                 if (!requireMatchedDestination) return AwaitCallbackResult.Success;
                 if (cancellation.IsCancellationRequested || !ReferenceEquals(proxy, Kernel.Proxy)
                     || !ReferenceEquals(connection, proxy?.Server))
@@ -759,19 +775,25 @@ public class Player : SpawnedBionic
                 return AwaitCallbackResult.ConditionFailed;
             },
             0xB021
-        ) { TrainingMovementOwner = requireMatchedDestination ? connection : null };
+        ) { TrainingMovementOwner = useTrainingAdmission ? connection : null,
+            ResponseOwner = useTrainingAdmission ? connection : null };
 
         if (cancellation.IsCancellationRequested) return false;
         void Prepare()
         {
             generation = WaypointPositions.BeginMove(this, proxy, connection, destination, movementKind);
-            if (Packet.PatrolTraceEnabled && movementKind == "Patrol")
+            if (scriptMove || (Packet.PatrolTraceEnabled && movementKind == "Patrol"))
                 packet.PatrolTraceGeneration = generation;
+            if (scriptMove)
+                Log.Notify($"[ScriptMove] admitted generation={generation}; step={step}; uid={UniqueId}; connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(connection)}; opcode=7021; owner={movementKind}; goal={destination.Region.Id}/{destination}; elapsedMs={Environment.TickCount64 - started}.");
         }
-        if (requireMatchedDestination)
+        if (useTrainingAdmission)
         {
             if (!PacketManager.TrySendTrainingMovement(packet, proxy, connection, this, cancellation, awaitCallback, Prepare))
+            {
+                if (scriptMove) Log.Warn($"[ScriptMove] admission refused; step={step}; uid={UniqueId}; opcode=7021; no request queued.");
                 return false;
+            }
         }
         else
         {
@@ -785,9 +807,11 @@ public class Player : SpawnedBionic
         }
         finally
         {
-            if (requireMatchedDestination) PacketManager.RemoveTrainingMovementCallback(awaitCallback);
+            WaypointPositions.CompleteMove(this, generation, awaitCallback.IsCompleted);
+            if (useTrainingAdmission) PacketManager.RemoveTrainingMovementCallback(awaitCallback);
         }
-        WaypointPositions.CompleteMove(this, generation, awaitCallback.IsCompleted);
+        if (scriptMove)
+            Log.Notify($"[ScriptMove] acknowledgment generation={generation}; step={step}; matched={awaitCallback.IsCompleted}; timeout={awaitCallback.HasTimedOut}; cancelled={cancellation.IsCancellationRequested}; elapsedMs={Environment.TickCount64 - started}.");
         if (packet.PatrolTraceGeneration != 0)
             Log.Notify($"[PatrolReceipt] callback generation={generation}; accepted={awaitCallback.IsCompleted}; timeout={awaitCallback.HasTimedOut}; effects={BadEffect}; tick={Environment.TickCount64}.");
 
@@ -997,19 +1021,33 @@ public class Player : SpawnedBionic
         if (State.ScrollState != ScrollState.Cancel || Kernel.Bot is { Running: true, TrainingActionsAllowed: false })
             return false;
 
-        var typeIdFilter = new TypeIdFilter(3, 3, 3, 1);
-        var slotItem = Inventory.GetItem(item =>
-            typeIdFilter.EqualsRefItem(item.Record) && item.Record.ReqLevel1 <= Game.Player.Level
-        );
+        if (!ReferenceEquals(this, Game.Player)) return false;
+        var slotItem = Inventory.GetItem(IsOrdinaryReturnScroll);
         if (slotItem == null)
+        {
+            Log.Debug("[Return] No eligible ordinary Return Scroll; other variants were excluded.");
             return false;
+        }
 
+        var slot = slotItem.Slot;
         var bot = Kernel.Bot;
         var run = bot?.TokenSource;
-        return slotItem.Use(bot?.Running == true ? run?.Token ?? default : default,
-            () => ReferenceEquals(bot, Kernel.Bot) && (bot?.Running != true
-                || ReferenceEquals(run, bot.TokenSource) && bot.TrainingActionsAllowed), out _);
+        var used = slotItem.Use(bot?.Running == true ? run?.Token ?? default : default,
+            () => ReferenceEquals(this, Game.Player) && ReferenceEquals(slotItem, Inventory.GetItemAt(slot))
+                && slotItem.Slot == slot && IsOrdinaryReturnScroll(slotItem)
+                && ReferenceEquals(bot, Kernel.Bot) && State.ScrollState == ScrollState.Cancel
+                && (bot?.Running != true || ReferenceEquals(run, bot.TokenSource) && bot.TrainingActionsAllowed),
+            out var attempt, slot);
+        if (attempt != null)
+            Log.Notify($"[Return] Ordinary scroll; slot={slot}; refId={attempt.ItemId}; acknowledged={used}; outcome={attempt.Outcome}.");
+        return used;
     }
+
+    public bool IsOrdinaryReturnScroll(InventoryItem item) =>
+        item != null && item.Amount > 0
+        && item.ItemId == 61
+        && item.Record is { CodeName: "ITEM_ETC_SCROLL_RETURN_01", TypeID1: 3, TypeID2: 3, TypeID3: 3, TypeID4: 1 } record
+        && record.ReqLevel1 <= Level;
 
     /// <summary>
     ///     Equips the ammunition.

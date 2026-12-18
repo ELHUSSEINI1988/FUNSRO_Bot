@@ -12,6 +12,7 @@ using FunSro.Core.Client;
 using FunSro.Core.Components;
 using FunSro.Core.Event;
 using FunSro.Core.Plugins;
+using FunSro.General.Components;
 using FunSro.Update;
 using FunSro.Views.Dialog;
 using SDUI;
@@ -338,6 +339,7 @@ public partial class Main : UIWindow
         EventManager.SubscribeEvent("OnStopBot", OnStopBot);
         EventManager.SubscribeEvent("OnPatrolRecoveryChanged", RefreshBotControls);
         EventManager.SubscribeEvent("OnAgentServerDisconnected", OnAgentServerDisconnected);
+        EventManager.SubscribeEvent("OnStuckActionRecoveryExhausted", OnStuckActionRecoveryExhausted);
         EventManager.SubscribeEvent("OnShowScriptRecorder", new Action<int, bool>(OnShowScriptRecorder));
         EventManager.SubscribeEvent("OnAddSidebarElement", new Action<Control>(OnAddSidebarElement));
         EventManager.SubscribeEvent("OnPluginEnabled", new Action<IPlugin>(OnPluginStateChanged));
@@ -1302,6 +1304,22 @@ public partial class Main : UIWindow
             Text = $@"FunSRO Bot - {_playerName} - {disconnectedText}";
             RefreshTrayIdentity();
         }
+    }
+
+    /// <summary>
+    ///     Called when native action recovery budget is exhausted due to stuck server action.
+    ///     Triggers a full character relog to clear the server-side stuck action state.
+    /// </summary>
+    private void OnStuckActionRecoveryExhausted()
+    {
+        if (InvokeRequired)
+        {
+            BeginInvoke(new Action(OnStuckActionRecoveryExhausted));
+            return;
+        }
+
+        Log.Notify("[Main] Stuck action recovery exhausted; triggering character relog via LoginRecovery.");
+        LoginRecovery.Fail(LoginFailure.ClientCrash);
     }
 
     /// <summary>

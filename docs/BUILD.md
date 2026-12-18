@@ -16,6 +16,36 @@ Hướng dẫn build và kiểm chứng FunSro trên máy phát triển hiện t
 > Project C++ ghi `PlatformToolset=v143`, nhưng VS 2026 chỉ cài **v145**. Các script bên dưới tự
 > phát hiện và truyền `/p:PlatformToolset=v145`; **không sửa `.vcxproj`**.
 
+## 1b. Quy trình release candidate duy nhất (canonical)
+
+Release/preview packages are built **only** with `build.ps1` (MSBuild). Raw `dotnet build`,
+`tools\Build-All.ps1`, and manually copied DLL sets are not release inputs.
+
+```powershell
+cd "<thư mục repo>"
+
+# One canonical Release/x86 build command, aligned with version.json and Directory.Build.props.
+powershell.exe -ExecutionPolicy Bypass -File .\build.ps1 `
+  -Configuration Release -Edition Full -Clean -DoNotStart
+```
+
+`build.ps1` now fails the build if required language, town-script, navigation or branding data is
+missing; preserves those tracked assets across `-Clean`; removes the generated duplicate
+`FunSro.Core.dll/.pdb` from `Data\Plugins`; and verifies the version.json-aligned assembly
+identities of Core, Training and Protection. After staging an immutable candidate, the mandatory
+gate is:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File .\tools\ReleaseValidation.ps1 `
+  -ReleasePath "<artifacts\Stage-...>" -BuildPath "<isolated build output>" -StrictMode `
+  -SourceRoot . -BuildLogPath .\build.log `
+  -RunStartupSmokeTest -RequireStartupAcceptance `
+  -EvidenceDirectory "<artifacts\Stage-...>\evidence"
+```
+
+A `NOT_TESTED` stage is never reported as a pass. Production promotion still requires the exact
+live-tested payload, the verified rollback baseline and the owner-authorized deployment step.
+
 ## 2. Build (hai edition)
 
 FunSro có hai **edition** build từ cùng một mã nguồn:
@@ -43,7 +73,9 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Edition Lite -Clean -DoNotSt
   người dùng và dữ liệu source được track).
 - Kiểm tra nhanh edition trong `Build\`: `FunSro.Core.dll` chứa chuỗi `VipRepairMall` = Full.
 
-## 3. Build C# (23 project)
+## 3. Build C# (23 project) — legacy diagnostic only
+
+`tools\Build-All.ps1` uses raw `dotnet build` and is **not** a release path; see section 1b.
 
 ```powershell
 cd "<thư mục repo>"

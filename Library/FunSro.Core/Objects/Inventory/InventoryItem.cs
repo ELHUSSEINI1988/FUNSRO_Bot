@@ -190,35 +190,44 @@ public class InventoryItem
     }
 
     internal bool Use(CancellationToken cancellation, Func<bool> reserve,
-        out FunSro.Core.Components.ItemUseEvidence.Attempt attempt)
+        out FunSro.Core.Components.ItemUseEvidence.Attempt attempt, byte? confirmedSlot = null)
     {
         attempt = null;
         if (cancellation.IsCancellationRequested) return false;
 
+        var record = Record;
+        if (record == null) return false;
 
         var packet = new Packet(0x704C);
-        packet.WriteByte(Slot);
+        ItemUseEvidence.SelectSource(packet, this);
+        packet.WriteByte(confirmedSlot ?? Slot);
 
         if (Game.ClientType > GameClientType.Vietnam)
-            packet.WriteInt(Record.Tid);
+            packet.WriteInt(record.Tid);
         else
-            packet.WriteUShort(Record.Tid);
+            packet.WriteUShort(record.Tid);
 
+        var owner = Kernel.Proxy;
+        var connection = owner?.Server;
         var asyncCallback = new AwaitCallback(
             response => response.ReadByte() == 0x01 ? AwaitCallbackResult.Success : AwaitCallbackResult.Fail,
             0xB04C
         );
 
-        if (Record.IsPet) FunSro.Core.Components.ItemUseEvidence.TracePetUse(packet, this);
-        var owner = Kernel.Proxy;
-        if (!PacketManager.SendObservedItemUse(packet, owner, owner?.Server, asyncCallback, Game.Player, cancellation,
-            () => (Record.TypeID2 != 3 || Record.TypeID3 != 13 || (!Game.Player.InAction && !PacketManager.HasPendingAction(owner?.Server)))
-                && (reserve == null || reserve()))) return false;
+        if (record.IsPet) FunSro.Core.Components.ItemUseEvidence.TracePetUse(packet, this);
+        if (!PacketManager.SendObservedItemUse(packet, owner, connection, asyncCallback, Game.Player, cancellation,
+            () => ReferenceEquals(record, Record)
+                && (record.TypeID2 != 3 || record.TypeID3 != 13 || (!Game.Player.InAction && !PacketManager.HasPendingAction(connection)))
+                && (reserve == null || reserve())))
+        {
+            attempt = ItemUseEvidence.For(packet);
+            return false;
+        }
         attempt = FunSro.Core.Components.ItemUseEvidence.For(packet);
-        Log.Debug($"Using item tid: 0x{Record.Tid:x2} {Record.CodeName} {Record}");
+        Log.Debug($"Using item tid: 0x{record.Tid:x2} {record.CodeName} {record}");
         asyncCallback.AwaitResponse(500);
 
-        return asyncCallback.IsCompleted;
+        return ReferenceEquals(connection, Kernel.Proxy?.Server) && asyncCallback.IsCompleted;
     }
 
     /// <summary>
@@ -227,7 +236,9 @@ public class InventoryItem
     /// <param name="destinationSlot">The destination item slot</param>
     public bool UseTo(byte destinationSlot, int mapId = -1)
     {
+        if (Record == null) return false;
         var packet = new Packet(0x704C);
+        ItemUseEvidence.SelectSource(packet, this);
         packet.WriteByte(Slot);
 
         if (Game.ClientType > GameClientType.Vietnam)
@@ -262,29 +273,26 @@ public class InventoryItem
         if (Kernel.OfflineMode || owner?.Server?.IsConnected != true || !Game.Ready || cancellation.IsCancellationRequested
             || player == null || !ReferenceEquals(player.Inventory.GetItemAt(Slot), this))
             return FunSro.Core.Components.ItemUseEvidence.Unsent(FunSro.Core.Components.ItemUseOutcome.NotSent);
-        if (FunSro.Core.Components.ItemUseEvidence.HasPending(connection))
+        if (FunSro.Core.Components.ItemUseEvidence.HasBlockingUse(connection))
             return FunSro.Core.Components.ItemUseEvidence.Unsent(FunSro.Core.Components.ItemUseOutcome.PendingOtherUse);
         if (player.InAction || PacketManager.HasPendingAction(connection))
             return FunSro.Core.Components.ItemUseEvidence.Unsent(FunSro.Core.Components.ItemUseOutcome.PendingAction);
         var packet = new Packet(0x704C);
+        ItemUseEvidence.SelectSource(packet, this);
         packet.WriteByte(Slot);
         if (Game.ClientType > GameClientType.Vietnam) packet.WriteInt(Record.Tid); else packet.WriteUShort(Record.Tid);
         packet.WriteByte(destinationSlot);
         if (mapId > -1) packet.WriteInt(mapId);
-        var callback = new AwaitCallback(response =>
-        {
-            var outcome = FunSro.Core.Components.ItemUseEvidence.For(packet)?.Outcome;
-            return outcome is FunSro.Core.Components.ItemUseOutcome.Acknowledged or FunSro.Core.Components.ItemUseOutcome.Rejected
-                ? AwaitCallbackResult.Success : AwaitCallbackResult.ConditionFailed;
-        }, 0xB04C);
+        var callback = new AwaitCallback(response => response.ReadByte() == 1
+            ? AwaitCallbackResult.Success : AwaitCallbackResult.Fail, 0xB04C);
         if (!ReferenceEquals(owner, Kernel.Proxy) || !ReferenceEquals(player, Game.Player) || cancellation.IsCancellationRequested)
             return FunSro.Core.Components.ItemUseEvidence.Unsent(FunSro.Core.Components.ItemUseOutcome.NotSent);
         try
         {
             if (!PacketManager.SendObservedItemUse(packet, owner, connection, callback, player, cancellation,
                 () => !player.InAction && !PacketManager.HasPendingAction(connection)))
-                return FunSro.Core.Components.ItemUseEvidence.Unsent(
-                    FunSro.Core.Components.ItemUseEvidence.HasPending(connection) ? FunSro.Core.Components.ItemUseOutcome.PendingOtherUse :
+                return ItemUseEvidence.For(packet) ?? FunSro.Core.Components.ItemUseEvidence.Unsent(
+                    FunSro.Core.Components.ItemUseEvidence.HasBlockingUse(connection) ? FunSro.Core.Components.ItemUseOutcome.PendingOtherUse :
                     player.InAction || PacketManager.HasPendingAction(connection) ? FunSro.Core.Components.ItemUseOutcome.PendingAction :
                     FunSro.Core.Components.ItemUseOutcome.NotSent);
         }
@@ -309,8 +317,9 @@ public class InventoryItem
     internal bool TryUseFor(uint uniqueId, System.Func<bool> reserve = null)
     {
         var owner = Kernel.Proxy; var player = Game.Player;
-        if (Kernel.OfflineMode || !Game.Ready || player == null || FunSro.Core.Components.ItemUseEvidence.HasPending(owner?.Server)) return false;
+        if (Kernel.OfflineMode || !Game.Ready || player == null || Record == null || FunSro.Core.Components.ItemUseEvidence.HasBlockingUse(owner?.Server)) return false;
         var packet = new Packet(0x704C);
+        ItemUseEvidence.SelectSource(packet, this);
         packet.WriteByte(Slot);
 
         if (Game.ClientType > GameClientType.Vietnam)

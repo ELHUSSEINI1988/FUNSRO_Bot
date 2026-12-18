@@ -11,12 +11,13 @@ namespace FunSro.Training.Bundle.Target;
 
 internal class TargetBundle : IBundle
 {
-    private const int BLACKLIST_TIMEOUT = 5_000;
+    private const int BLACKLIST_TIMEOUT = 240_000;
 
     #region Fields
 
     private sealed record DeferredTarget(int Tick, SpawnedEntity Actor, Position Location);
     private Dictionary<uint, DeferredTarget> _blacklist;
+    private Dictionary<uint, DeferredTarget> _failedApproaches;
     private int _pendingObstacleTarget;
 
     #endregion Fields
@@ -43,13 +44,49 @@ internal class TargetBundle : IBundle
     }
 
     internal static bool KeepDeferred(int age, bool sameActor, bool positionBound, double displacement)
-        => age < (positionBound ? 10000 : BLACKLIST_TIMEOUT) && (!positionBound || sameActor && displacement < 3);
+        => age < (positionBound ? 240000 : BLACKLIST_TIMEOUT) && (!positionBound || sameActor && displacement < 5);
+
+    internal const long FailedApproachRetentionMs = 240000;
+
+    internal static bool KeepFailedApproach(int ageMs, bool sameActor, bool sameRegion,
+        double displacement, bool hasNewEvidence)
+    {
+        if (hasNewEvidence) return false;
+        if (!sameActor) return false;
+        if (!sameRegion) return false;
+        if (ageMs < 0) return false;
+        if (ageMs >= FailedApproachRetentionMs) return false;
+        if (displacement >= 5) return false;
+        return true;
+    }
 
     private bool IsDeferred(SpawnedEntity target)
         => _blacklist?.TryGetValue(target.UniqueId, out var entry) == true
             && KeepDeferred(Kernel.TickCount - entry.Tick, ReferenceEquals(entry.Actor, target),
                 entry.Actor != null, entry.Location.DistanceTo(target.Position));
 
+    internal bool IsCorridorBlocked(SpawnedEntity target)
+    {
+        if (_failedApproaches == null || target == null) return false;
+        if (!_failedApproaches.TryGetValue(target.UniqueId, out var entry)) return false;
+        var kept = KeepFailedApproach(Kernel.TickCount - entry.Tick, ReferenceEquals(entry.Actor, target),
+            entry.Location.Region.Id == target.Position.Region.Id,
+            entry.Location.DistanceTo(target.Position), false);
+        if (!kept) return false;
+        var failed = new CorridorAdmission.FailedApproach
+        {
+            MonsterId = target.UniqueId,
+            RegionId = target.Position.Region.Id,
+            TargetX = target.Position.X,
+            TargetY = target.Position.Y,
+            SessionGeneration = 0,
+            ApproachKey = "target-approach-" + target.UniqueId,
+            FailedAt = entry.Tick,
+            HasNewEvidence = false,
+        };
+        return CorridorAdmission.IsExcluded(failed, target.UniqueId, target.Position.Region.Id,
+            target.Position.X, target.Position.Y, 0, false);
+    }
     internal void SkipStalledTarget(uint target, string reason = null, SpawnedEntity blocked = null)
     {
         if (Kernel.Bot?.Running != true || target == 0 || target == Game.Player?.UniqueId) return;
@@ -58,6 +95,15 @@ internal class TargetBundle : IBundle
             if (_blacklist.Count >= 128 && !_blacklist.ContainsKey(target))
                 _blacklist.Remove(_blacklist.MinBy(pair => pair.Value.Tick).Key);
             _blacklist[target] = new(Kernel.TickCount, blocked, blocked?.Position ?? default);
+        }
+        // Preserve failed-approach evidence independently of target deferral expiry.
+        if (_failedApproaches == null)
+            _failedApproaches = new Dictionary<uint, DeferredTarget>(8);
+        if (_failedApproaches != null)
+        {
+            if (_failedApproaches.Count >= 128 && !_failedApproaches.ContainsKey(target))
+                _failedApproaches.Remove(_failedApproaches.MinBy(pair => pair.Value.Tick).Key);
+            _failedApproaches[target] = new(Kernel.TickCount, blocked, blocked?.Position ?? default);
         }
         if (Game.SelectedEntity?.UniqueId == target) Game.SelectedEntity = null;
         if (reason != null)
@@ -72,6 +118,7 @@ internal class TargetBundle : IBundle
         if (Game.SelectedEntity is SpawnedMonster selected)
         {
             if (IsDeferred(selected)) Game.SelectedEntity = null;
+            else if (IsCorridorBlocked(selected)) Game.SelectedEntity = null;
             else if (selected.State.LifeState != LifeState.Alive ||
                 !ReferenceEquals(SpawnManager.GetEntity<SpawnedMonster>(selected.UniqueId), selected))
                 SkipStalledTarget(selected.UniqueId);
@@ -156,7 +203,10 @@ internal class TargetBundle : IBundle
 
         TrainingTrialGuard.SelectionRequested(monster);
         if (monster.TrySelect())
+        {
             Bundles.Movement.LastEntityWasBehindObstacle = false;
+            Bundles.Movement.ObstacleRecovery.ResetOrbitTracking();
+        }
         else
             SkipStalledTarget(monster.UniqueId);
     }
@@ -238,12 +288,14 @@ internal class TargetBundle : IBundle
     {
         System.Threading.Interlocked.Exchange(ref _pendingObstacleTarget, 0);
         _blacklist = new Dictionary<uint, DeferredTarget>(8);
+        _failedApproaches = new Dictionary<uint, DeferredTarget>(8);
     }
 
     public void Stop()
     {
         System.Threading.Interlocked.Exchange(ref _pendingObstacleTarget, 0);
         _blacklist = null;
+        _failedApproaches = null;
     }
 
     #endregion Methods

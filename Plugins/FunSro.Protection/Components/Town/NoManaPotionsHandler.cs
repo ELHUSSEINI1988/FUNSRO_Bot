@@ -62,8 +62,7 @@ public class NoManaPotionsHandler : AbstractTownHandler
             return;
 #endif
 
-        Game.Player.UseReturnScroll();
-
-        Log.WarnLang("ReturnToTownNoMana");
+        if (Kernel.Bot?.RequestTownReturn("NoManaPotions") == true)
+            Log.WarnLang("ReturnToTownNoMana");
     }
 }

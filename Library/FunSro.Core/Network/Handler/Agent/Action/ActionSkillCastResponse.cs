@@ -35,7 +35,7 @@ internal class ActionSkillCastResponse : IPacketHandler
         {
             var errorCode = packet.ReadByte();
             var rejectedTarget = PacketManager.ObserveSkillRejection(Kernel.Proxy?.Server, ended: Game.Player?.InAction != true);
-            Log.Debug($"[SkillResponse] rejected; result=0x{result:X2}; errorLowByte=0x{errorCode:X2}; playerInAction={Game.Player?.InAction}; selectedTarget={Game.SelectedEntity?.UniqueId}");
+            Log.Notify($"[Combat] B070 REJECTED result=0x{result:X2} error=0x{errorCode:X2} playerInAction={Game.Player?.InAction} selectedTarget={Game.SelectedEntity?.UniqueId} rejectedTarget={rejectedTarget}");
 
             switch (errorCode)
             {
@@ -57,7 +57,10 @@ internal class ActionSkillCastResponse : IPacketHandler
                     break;
 
                 case 0x10: // obstacle
-                    if (rejectedTarget != 0)
+                    // When playerInAction=True and the rejected target matches the selected target,
+                    // error 0x10 means the attack action itself was rejected due to an obstacle.
+                    // Treat this as an obstacle rejection so combat reposition can trigger.
+                    if (rejectedTarget != 0 && rejectedTarget == Game.SelectedEntity?.UniqueId)
                         EventManager.FireEvent("OnTrainingTargetRejected", rejectedTarget);
                     break;
 
@@ -114,7 +117,7 @@ internal class ActionSkillCastResponse : IPacketHandler
             packet.ReadByte();
 
         action.Flag = (ActionStateFlag)packet.ReadByte();*/
-        Log.Debug($"[SkillResponse] accepted; action={action.Id}; skill={action.SkillId}; executor={action.ExecutorId}; target={action.TargetId}; flags=0x{(byte)action.Flag:X2}");
+        Log.Notify($"[Combat] B070 ACCEPTED action={action.Id} skill={action.SkillId} executor={action.ExecutorId} target={action.TargetId} flags=0x{(byte)action.Flag:X2} playerIsExecutor={action.PlayerIsExecutor}");
         CombatEvidence.Accept(action);
         action.ReadPacket(packet);
 

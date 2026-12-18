@@ -38,8 +38,7 @@ public class InventoryFullHandler : AbstractTownHandler
         if (!TownReturnConditions.InventoryFull(Game.Ready, Kernel.Bot.Running, true, Game.Player.Inventory.Full, PlayerInTownScriptRegion()))
             return;
 
-        Log.NotifyLang("ReturnToTownInventoryFull");
-
-        Game.Player.UseReturnScroll();
+        if (Kernel.Bot?.RequestTownReturn("InventoryFull") == true)
+            Log.NotifyLang("ReturnToTownInventoryFull");
     }
 }

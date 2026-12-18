@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using FunSro.Core.Components;
 using FunSro.Core.Event;
 
 namespace FunSro.Core.Network;
@@ -90,6 +91,7 @@ public class Proxy
         Client?.Shutdown();
         Client = null;
 
+        PacketManager.EndConnectionSession(Server);
         Server?.Disconnect();
         Server = null;
 
@@ -134,6 +136,7 @@ public class Proxy
     private void CreateNewServerInstance()
     {
         var previous = Server;
+        PacketManager.EndConnectionSession(previous);
         Server = null; // Old gateway events cannot mutate the replacement agent connection.
         IsConnectedToGatewayserver = false;
         IsConnectedToAgentserver = false;
@@ -183,14 +186,19 @@ public class Proxy
             if (packet != null && (source == null || ReferenceEquals(Server, source)))
                 try
                 {
-                    // Reconcile against the receiving socket, never a replacement connection.
-                    if (source != null) FunSro.Core.Components.ItemUseEvidence.Response(source, packet);
+                    // Bind receipt identity before ledger, inventory handler and callbacks.
+                    packet.ReceivedFrom = source;
+                    if (source != null) PacketManager.ObserveItemResponse(source, packet);
+                    if (destination == PacketDestination.Server && packet.Opcode == 0x704C)
+                        packet.IsClientItemUse = true;
                     PacketManager.SendPacket(packet, destination);
 
                     packet.SeekRead(0, SeekOrigin.Begin);
 
                     PacketManager.CallHandler(packet, destination);
-                    PacketManager.CallCallback(packet);
+                    if (packet.ScriptReceiptGeneration != 0)
+                        Log.Notify($"[ScriptMove] handler stage returned; opcode={packet.HexCode}; generation={packet.ScriptReceiptGeneration}; starting callback lookup.");
+                    PacketManager.CallCallbackFrom(packet, source);
                 }
                 catch (Exception e)
                 {
@@ -245,6 +253,22 @@ public class Proxy
         if (IsConnectedToAgentserver && packet.Opcode == 0x6100)
             return;
 
+        if (MovementComparisonEnabled && IsConnectedToAgentserver && Game.Ready
+            && packet.Opcode == 0x7021 && Server is { } agent)
+        {
+            var bytes = packet.GetBytes();
+            if (bytes.Length == 9 && bytes[0] == 1)
+            {
+                var region = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(1));
+                var x = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(3));
+                var z = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(5));
+                var y = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(7));
+                _nativeTraceConnection = agent;
+                _nativeTraceTick = Environment.TickCount64;
+                packet.PatrolTraceGeneration = -1;
+                Log.Notify($"[MoveCompare] client-to-agent decoded 7021; connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(agent)}; length={bytes.Length}; mode=1; region={region}; offsets={x},{y},{z}; tick={_nativeTraceTick}.");
+            }
+        }
         HandleReceivedPacket(packet, PacketDestination.Server);
         EventManager.FireEvent("OnClientPacketReceive", packet);
     }
@@ -257,24 +281,89 @@ public class Proxy
     ///     Fired when a server packet was received
     /// </summary>
     /// <param name="packet">The packet.</param>
+    private WaypointPositions.MoveAttempt _tracedScriptMove;
+    private int _scriptReceiptCount;
+    internal static readonly bool MovementComparisonEnabled =
+        Environment.GetEnvironmentVariable("FUNSRO_MOVEMENT_COMPARISON") == "1";
+    private Server _nativeTraceConnection;
+    private long _nativeTraceTick;
+    private long _comparisonWindow;
+    private int _decodedCount;
+
     private void Server_OnPacketReceived(Server connection, Packet packet)
     {
         var player = Game.Player;
+        if (MovementComparisonEnabled && Game.Ready && ReferenceEquals(Server, connection))
+        {
+            var activeMove = WaypointPositions.ReadMove(player, this, connection);
+            var tick = activeMove?.Kind is "Script" or "TownConnector" ? activeMove.Tick : 0;
+            if (ReferenceEquals(_nativeTraceConnection, connection))
+                tick = Math.Max(tick, _nativeTraceTick);
+            var elapsed = Environment.TickCount64 - tick;
+            if (tick != 0 && elapsed <= 6000)
+            {
+                if (_comparisonWindow != tick)
+                {
+                    _comparisonWindow = tick;
+                    _decodedCount = 0;
+                }
+                var movement = packet.Opcode is 0xB021 or 0xB023 or 0x3028;
+                if (_decodedCount++ < 24 || (movement && _decodedCount <= 64))
+                {
+                    var handlers = PacketManager.GetHandlers(packet.Opcode)?.FindAll(h => h.Destination == PacketDestination.Client);
+                    Log.Notify($"[MoveCompare] agent-to-client decoded {packet.HexCode}; connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(connection)}; length={packet.Length}; elapsedMs={elapsed}; generation={activeMove?.Generation}; handlers={handlers?.Count ?? 0}; before proxy filters.");
+                }
+            }
+        }
         var patrol = Packet.PatrolTraceEnabled && player != null && ReferenceEquals(Server, connection)
             && packet.Opcode is 0xB021 or 0xB023 or 0x3028 or 0xB04C
             ? FunSro.Core.Components.WaypointPositions.ReadMove(player, this, connection) : null;
         bool trace = patrol?.Kind == "Patrol" && Environment.TickCount64 - patrol.Tick <= 30000
             && (packet.Opcode == 0xB04C || IsForActor(packet, player.UniqueId));
+        var context = trace ? $"session={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this)}; "
+            + $"connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(connection)}; actor={player.UniqueId}; "
+            + $"generation={patrol.Generation}; goalRegion={patrol.Goal.Region.Id}; goal={patrol.Goal}" : null;
         if (trace)
-            Log.Notify($"[PatrolReceipt] received {packet.HexCode}; generation={patrol.Generation}; tick={Environment.TickCount64}.");
+            Log.Notify($"[PatrolReceipt] received {packet.HexCode}; {context}; tick={Environment.TickCount64}.");
+        var script = player != null && packet.Opcode is 0xB021 or 0xB023 or 0x3028
+            ? WaypointPositions.ReadMove(player, this, connection) : null;
+        if (script?.Kind is "Script" or "TownConnector" && Environment.TickCount64 - script.Tick <= 15000)
+        {
+            if (_tracedScriptMove?.Generation != script.Generation || !ReferenceEquals(_tracedScriptMove?.Connection, connection))
+            {
+                _tracedScriptMove = script;
+                _scriptReceiptCount = 0;
+            }
+            if (_scriptReceiptCount < 8 && (packet.Opcode == 0xB021 || IsForActor(packet, player.UniqueId)))
+            {
+                _scriptReceiptCount++;
+                packet.ScriptReceiptGeneration = script.Generation;
+                Log.Notify($"[ScriptMove] decoded dispatch {packet.HexCode}; generation={script.Generation}; connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(connection)}; actorMatched={IsForActor(packet, player.UniqueId)}; elapsedMs={Environment.TickCount64 - script.Tick}.");
+            }
+        }
         HandleReceivedPacket(packet, PacketDestination.Client, connection);
+        if (MovementComparisonEnabled && ReferenceEquals(_nativeTraceConnection, connection)
+            && Environment.TickCount64 - _nativeTraceTick <= 6000
+            && packet.Opcode is 0xB021 or 0xB023 or 0x3028 && player != null && IsForActor(packet, player.UniqueId))
+        {
+            var sample = WaypointPositions.Read(player, this);
+            Log.Notify($"[MoveCompare] native movement handler returned {packet.HexCode}; sample={sample?.Origin}#{sample?.Sequence}; position={sample?.Position}; tick={Environment.TickCount64}.");
+        }
         if (trace)
         {
             var matched = FunSro.Core.Components.WaypointPositions.ConfirmsMove(patrol,
                 FunSro.Core.Components.WaypointPositions.ReadDestination(player, this));
-            Log.Notify($"[PatrolReceipt] dispatched {packet.HexCode}; generation={patrol.Generation}; matchedLedger={matched}; tick={Environment.TickCount64}.");
+            var sample = FunSro.Core.Components.WaypointPositions.Read(player, this);
+            var now = Environment.TickCount64;
+            Log.Notify($"[PatrolReceipt] dispatch returned {packet.HexCode}; {context}; matchedLedger={matched}; "
+                + $"sample={sample?.Origin}#{sample?.Sequence}; sampleAgeMs={now - sample?.Tick}; tick={now}.");
         }
 
+        if (packet.ScriptReceiptGeneration != 0)
+        {
+            var sample = WaypointPositions.Read(player, this);
+            Log.Notify($"[ScriptMove] dispatch ended {packet.HexCode}; generation={packet.ScriptReceiptGeneration}; sample={sample?.Origin}#{sample?.Sequence}; ageMs={Environment.TickCount64 - sample?.Tick}.");
+        }
         EventManager.FireEvent("OnServerPacketReceive", packet);
     }
 
@@ -314,6 +403,7 @@ public class Proxy
 
             Game.Ready = false;
             Game.Started = false;
+            PacketManager.EndConnectionSession(Server);
 
             EventManager.FireEvent("OnAgentServerDisconnected");
         }

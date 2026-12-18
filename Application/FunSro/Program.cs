@@ -14,18 +14,9 @@ namespace FunSro;
 
 internal static class Program
 {
-    public static string AssemblyTitle = Assembly
-        .GetExecutingAssembly()
-        .GetCustomAttribute<AssemblyProductAttribute>()
-        ?.Product;
-
-    public static string AssemblyVersion = "v" + Assembly.GetExecutingAssembly()
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-
-    public static string AssemblyDescription = Assembly
-        .GetExecutingAssembly()
-        .GetCustomAttribute<AssemblyDescriptionAttribute>()
-        ?.Description;
+    public static string AssemblyTitle { get; private set; }
+    public static string AssemblyVersion { get; private set; }
+    public static string AssemblyDescription { get; private set; }
 
     public class CommandLineOptions
     {
@@ -60,6 +51,16 @@ internal static class Program
         public bool LaunchClientless { get; set; }
     }
 
+    private static void InitializeVersionInfo()
+    {
+        ReleaseInfo.Initialize();
+
+        var asm = Assembly.GetExecutingAssembly();
+        AssemblyTitle = asm.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? ReleaseInfo.ProductName;
+        AssemblyVersion = "v" + (ReleaseInfo.Version ?? asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown");
+        AssemblyDescription = asm.GetCustomAttribute<AssemblyDescriptionAttribute>()?.Description ?? string.Empty;
+    }
+
     private static void DisplayHelp(ParserResult<CommandLineOptions> result)
     {
         var helpText = HelpText.AutoBuild(
@@ -82,10 +83,10 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        InitializeVersionInfo();
+
         if (args.Length > 0 && args[0] == "--local-maintenance") { Environment.ExitCode = LocalMaintenance.Run(args); return; }
-        // The user directory must be known before the command line parser touches the profile manager:
-        // loading a profile already reads files from it. On success it also creates the directory and
-        // locks it for this process, so two bots cannot share the same configuration.
+
         try
         {
             InstanceManager.Resolve(args);
@@ -117,10 +118,6 @@ internal static class Program
                 Environment.Exit(1);
             });
 
-        //CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-
-        // We need "." instead of "," while saving float numbers
-        // Also client data is "." based float digit numbers
         CultureInfo.CurrentCulture = new CultureInfo("en-US");
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -128,10 +125,6 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-
-        // Remove staging directories and old update backups left behind by earlier updates.
-        // Offline validation must not delete shared updater staging used by another installation.
-        // Fork updates retain rollback snapshots and never clean another FunSro installation's shared TEMP files.
 
         using Main mainForm = new Main();
         using SplashScreen splashScreen = new(mainForm);
@@ -161,7 +154,6 @@ internal static class Program
             Log.Debug("Launching client as clientless dictated by launch paramaters");
         }
 
-        // --instance names the profile as well, an explicit --profile still wins.
         var profile = string.IsNullOrEmpty(options.Profile) ? options.Instance : options.Profile;
 
         if (!string.IsNullOrEmpty(profile))

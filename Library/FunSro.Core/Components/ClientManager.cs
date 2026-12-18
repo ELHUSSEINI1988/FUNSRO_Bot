@@ -590,10 +590,12 @@ public partial class ClientManager
     /// </summary>
     private static void ClientProcess_Exited(object sender, EventArgs e)
     {
-        if (!ReferenceEquals(sender, _process)) return;
-        Log.Warn("Client process exited!");
-        EventManager.FireEvent("OnExitClient");
+        if (sender is not Process process || !ReferenceEquals(process, _process)) return;
+        Log.Warn($"Client process exited; pid={process.Id}; exitCode=0x{process.ExitCode:X8}.");
+        EventManager.FireEvent("OnExitClient", process);
     }
+
+    public static bool IsCurrentClientProcess(Process process) => process != null && ReferenceEquals(process, _process);
 
     /// <summary>
     /// Prepare the config file for loader

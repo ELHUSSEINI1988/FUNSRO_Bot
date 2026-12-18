@@ -71,6 +71,7 @@ public static class CombatEvidence
             uint skill = Ledger.Resolve(action.Id, target, now);
             if (skill == 0) return;
             var result = Ledger.Hit(action.Id, target, damage, fatal, now);
+            Log.Notify($"[Combat] DAMAGE action={action.Id} skill={skill} target={target} dmg={damage} fatal={fatal} defeated={result.defeated} credited={result.credited}");
             EventManager.FireEvent("OnTrainingCombatEvidence", action.Id, skill, target, damage, fatal, now);
             Publish(target, result);
         }
@@ -78,7 +79,12 @@ public static class CombatEvidence
     public static void Death(uint target)
     {
         if (!IsMonster(target)) return;
-        lock (Sync) Publish(target, Ledger.Death(target, Environment.TickCount64));
+        lock (Sync)
+        {
+            var result = Ledger.Death(target, Environment.TickCount64);
+            Log.Notify($"[Combat] DEATH target={target} defeated={result.defeated} credited={result.credited}");
+            Publish(target, result);
+        }
     }
     private static void Publish(uint target, (bool defeated, bool credited) result)
     {

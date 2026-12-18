@@ -66,6 +66,23 @@ internal static class NavigationLinkProbe
       return ContinuousObstacleProbe.PatrolReconnect();
   if (args.Length > 4 && args[4] == "patrol-transport-lock")
       return ContinuousObstacleProbe.PatrolTransportLock();
+  if (args.Length > 4 && args[4] == "buff-registration")
+      return ContinuousObstacleProbe.BuffRegistration(args[2]);
+  if (args.Length > 4 && args[4] == "buff-wire")
+      return MaintenanceWireProbe.Buff();
+  if (args.Length > 4 && args[4] == "town-receipts")
+      return MaintenanceWireProbe.TownReceipts();
+  if (args.Length > 4 && args[4] == "return-reference")
+      return ShopReferenceProbe.Run(args);
+  if (args.Length > 4 && args[4] == "ordinary-return")
+      return MaintenanceWireProbe.OrdinaryReturn();
+  if (args.Length > 4 && args[4] == "patrol-lifecycle")
+      return MaintenanceWireProbe.PatrolLifecycle(args[2], args[3], args.Length > 5 ? args[5] : "success");
+  if (args.Length > 4 && args[4] == "continuous-targets")
+  {
+      ShopReferenceProbe.Run(args);
+      return MaintenanceWireProbe.PatrolLifecycle(args[2], args[3], "success", selectTargets: true);
+  }
   if(args.Length>4&&args[4]=="minimap-freeze")
   {
    int freezeChecks=0;void FreezeCheck(bool ok,string label){if(!ok)throw new InvalidOperationException(label);freezeChecks++;Console.WriteLine("PASS "+label);}
@@ -87,6 +104,12 @@ internal static class NavigationLinkProbe
    Console.WriteLine("MINIMAP_FREEZE_PASS "+freezeChecks+"/"+freezeChecks+"; no live motion or physical-stuck claim");return 0;
   }
   ShopReferenceProbe.Run(args);Directory.CreateDirectory(args[3]);
+  if (args.Length > 4 && args[4] == "town-entry")
+      return ContinuousObstacleProbe.TownEntry(args[2]);
+  if (args.Length > 4 && args[4] == "town-wire")
+      return MaintenanceWireProbe.Town(args[2]);
+  if (args.Length > 4 && args[4] == "town-return")
+      return MaintenanceWireProbe.TownReturn(args[2]);
   if (args.Length > 4 && args[4] == "local-obstacle")
       return LocalObstacleProbe.Run(args[2], args[3]);
   if (args.Length > 4 && args[4] == "backtrack-alternate")
@@ -103,8 +126,10 @@ internal static class NavigationLinkProbe
       return LocalObstacleProbe.ReturnRadiusIntegration(args[2]);
   if (args.Length > 4 && args[4] == "normal-patrol-guard")
       return LocalObstacleProbe.NormalPatrolGuard(args[2]);
-  if (args.Length > 4 && args[4] == "continuous-obstacle")
-      return ContinuousObstacleProbe.Run(args[2]);
+if (args.Length > 4 && args[4] == "continuous-obstacle")
+       return ContinuousObstacleProbe.Run(args[2]);
+   if (args.Length > 4 && args[4] == "tree-obstacle")
+       return TreeObstacleProbe.Run(args[2], args[3]);
   if(args.Length>4&&args[4]=="portal-envelope"){
    var start=new Position(-8748.359f,-720.23834f){ZOffset=-431.04367f};start.TryGetNavMeshTransform(out var st);
    NavMeshManager.TryGetNavMeshTerrain((RID)start.Region.Id,out var native);
@@ -331,6 +356,55 @@ internal static class NavigationLinkProbe
    float N(string t)=>float.Parse(t,System.Globalization.CultureInfo.InvariantCulture);
    var before=new Position(N(args[6]),N(args[7])){ZOffset=N(args[8])};
    var planner=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll")).GetType("FunSro.Training.Bundle.Loop.AutoRoutePathfinder",true);
+   if (args.Length > 10 && args[10] == "diagnose")
+   {
+    var movesOnly = File.ReadLines(args[5]).Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        .Where(words => words.Length == 6 && words[0] == "move")
+        .Select(words => new Position(byte.Parse(words[4]), byte.Parse(words[5]), N(words[1]), N(words[2]), N(words[3]))).ToArray();
+    var index = int.Parse(args[9]);
+    var segmentSource = movesOnly[index - 2];
+    var target = movesOnly[index - 1];
+    var resolve = planner.GetMethod("TryResolveEndpoint", BindingFlags.NonPublic | BindingFlags.Static);
+    foreach (var point in new[] { segmentSource, target })
+    {
+     object[] parameters = { point, "Town audit", null, null };
+     var valid = (bool)resolve.Invoke(null, parameters);
+     Console.WriteLine($"ENDPOINT region={point.Region.Id}; xy={point.X},{point.Y}; scriptedHeight={point.ZOffset}; " +
+       $"nvm={NavMeshManager.TryGetNavMeshTerrain((RID)point.Region.Id, out _)}; " +
+       $"resolved={valid}; ground={(valid ? ((Position)parameters[2]).ZOffset : null)}; reason={parameters[3]}");
+    }
+    if (segmentSource.TryGetNavMeshTransform(out var from) && target.TryGetNavMeshTransform(out var to))
+    {
+     var clear = NavMeshManager.Raycast(new(from), new(to), NavMeshRaycastType.Move, out var hit);
+     Console.WriteLine($"RAY clear={clear}; region={hit?.Region}; cell={hit?.Cell}; edge={hit?.Edge}; object={hit?.Instance}");
+     var line = new LineF(new System.Numerics.Vector2(segmentSource.X, segmentSource.Y),
+         new System.Numerics.Vector2(target.X, target.Y));
+     for (var x = (int)MathF.Floor(MathF.Min(segmentSource.X, target.X) / 2); x <= MathF.Floor(MathF.Max(segmentSource.X, target.X) / 2); x++)
+     for (var y = (int)MathF.Floor(MathF.Min(segmentSource.Y, target.Y) / 2); y <= MathF.Floor(MathF.Max(segmentSource.Y, target.Y) / 2); y++)
+     {
+      if (!new RectangleF(x * 2, y * 2, 2, 2).Intersects(line)) continue;
+      var centre = new Position(x * 2 + 1, y * 2 + 1);
+      if (NavMeshManager.TryGetNavMeshTerrain((RID)centre.Region.Id, out var terrain)
+          && terrain.GetTile((int)(centre.XOffset / 20), (int)(centre.YOffset / 20)).IsBlocked)
+       Console.WriteLine($"BLOCKED_TILE region={centre.Region.Id}; centre={centre.X},{centre.Y}");
+     }
+    }
+    foreach (var grid in new[] { 4f, 1f, 0.5f })
+    {
+     object[] route = { segmentSource, target, null, null, false, grid };
+     var built = (bool)planner.GetMethod("TryBuildLocal", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, route);
+     Console.WriteLine($"DETOUR grid={grid}; valid={built}; reason={route[3]}");
+     if (!built) continue;
+     var points = (List<Position>)route[2];
+     object[] validation = { segmentSource, target, points, null };
+     if (!(bool)planner.GetMethod("Validate", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, validation))
+      throw new InvalidOperationException("Generated segment failed final native validation");
+     foreach (var point in points)
+      Console.WriteLine(planner.GetMethod("ToMoveCommand").Invoke(null, new object[] { point }));
+     break;
+    }
+    return 0;
+   }
    int moves=0,services=0,detours=0;var prepared=new List<string>();
    foreach(var line in File.ReadAllLines(args[5]))
    {
@@ -389,7 +463,30 @@ internal static class NavigationLinkProbe
    File.WriteAllText(Path.Combine(args[3],"native-files.json"),JsonSerializer.Serialize(evidenceFiles,new JsonSerializerOptions{WriteIndented=true}));
    Console.WriteLine($"NAVMESH archive={Game.DataPk2.BasePath}; activeRegions={NavMeshManager.RegionManager.ActiveRegions}; nativeNvmFiles={Game.DataPk2.GetFiles(@"navmesh").Count(f=>f.Path.EndsWith(".nvm",StringComparison.OrdinalIgnoreCase))}; objectEntries={NavMeshManager.ObjectIndex.Count()}; diskExtractionRequired=False");
    object Describe(Position p)
-   {p.TryGetNavMeshTransform(out var t);NavMeshManager.TryGetNavMeshTerrain((RID)p.Region.Id,out var terrain);var v=new System.Numerics.Vector3(p.XOffset,0,p.YOffset);bool ground=terrain!=null&&terrain.TryFindHeight(ref v);var tile=terrain.GetTile((int)(p.XOffset/20),(int)(p.YOffset/20));return new{x=p.X,y=p.Y,inputHeight=p.ZOffset,cell=t?.Cell?.ToString(),instance=t?.Instance?.ToString(),resolvedHeight=t?.Offset.Y,terrainHeight=ground?(float?)v.Y:null,tileFlag=tile.Flag.ToString(),tileCell=tile.CellIndex,cellBlocked=(terrain.Cells[tile.CellIndex] as FunSro.NavMeshApi.Cells.NavMeshCellQuad)?.IsBlocked};}
+   {
+    // Read-only diagnosis: a missing or disabled terrain is evidence, not a reason to
+    // dereference null. Every field is nullable so the probe can report it.
+    p.TryGetNavMeshTransform(out var t);
+    bool enabled=NavMeshManager.RegionManager.IsEnabled((RID)p.Region.Id);
+    bool present=Game.DataPk2!=null&&Game.DataPk2.FileExists($@"navmesh\nv_{p.Region.Id:X4}.nvm");
+    bool loaded=NavMeshManager.TryGetNavMeshTerrain((RID)p.Region.Id,out var terrain);
+    var v=new System.Numerics.Vector3(p.XOffset,0,p.YOffset);
+    bool ground=terrain!=null&&terrain.TryFindHeight(ref v);
+    int tileX=(int)(p.XOffset/20),tileZ=(int)(p.YOffset/20);
+    bool? cellBlocked=null;string tileFlag=null;int? tileCell=null;bool? tileInRange=null;
+    if(terrain!=null)
+    {
+     tileInRange=tileX>=0&&tileX<FunSro.NavMeshApi.Terrain.NavMeshTerrain.TILES_X&&tileZ>=0&&tileZ<FunSro.NavMeshApi.Terrain.NavMeshTerrain.TILES_Z;
+     if(tileInRange==true)
+     {
+      var tile=terrain.GetTile(tileX,tileZ);
+      tileFlag=tile.Flag.ToString();tileCell=tile.CellIndex;
+      if(tile.CellIndex>=0&&tile.CellIndex<terrain.Cells.Count)
+       cellBlocked=(terrain.Cells[tile.CellIndex] as FunSro.NavMeshApi.Cells.NavMeshCellQuad)?.IsBlocked;
+     }
+    }
+    return new{x=p.X,y=p.Y,inputHeight=p.ZOffset,regionEnabled=enabled,nvmFilePresent=present,nvmLoaded=loaded,cell=t?.Cell?.ToString(),instance=t?.Instance?.ToString(),resolvedHeight=t?.Offset.Y,terrainHeight=ground?(float?)v.Y:null,tileX,tileZ,tileInRange,tileFlag,tileCell,cellBlocked};
+   }
    var samples=new List<object>();var prior=a;bool all=true;
    for(int i=1;i<=10;i++)
    {float f=i/10f;var p=new Position(a.X+(b.X-a.X)*f,a.Y+(b.Y-a.Y)*f){ZOffset=a.ZOffset+(b.ZOffset-a.ZOffset)*f};bool ra=prior.TryGetNavMeshTransform(out var src);bool rb=p.TryGetNavMeshTransform(out var dst);NavMeshRaycastHit hit=null;bool clear=ra&&rb&&NavMeshManager.Raycast(new(src),new(dst),NavMeshRaycastType.Move,out hit);all&=clear;samples.Add(new{i,clear,from=Describe(prior),to=Describe(p),hit=hit?.ToString()});prior=p;}
@@ -413,7 +510,7 @@ internal static class NavigationLinkProbe
    File.WriteAllText(Path.Combine(args[3],"point22.json"),JsonSerializer.Serialize(new{direct,allSubsegmentsClear=all,source=Describe(a),target=Describe(b),directHit=directHit?.ToString(),samples},new JsonSerializerOptions{WriteIndented=true}));
    Console.WriteLine($"POINT22 direct={direct}; allSubsegmentsClear={all}; read-only, no live send");return 0;
   }
-  if(args.Length>4&&args[4]=="world-route")
+  if(args.Length>4&&(args[4]=="world-route"||args[4]=="field-to-city"||args[4]=="field-walking-only"))
   {
    var routeAssembly=Assembly.LoadFrom(Path.Combine(args[2],"Data/Bots/FunSro.Training.dll"));
    var routePlanner=routeAssembly.GetType("FunSro.Training.Bundle.Loop.WorldNavigationPlanner",true);
@@ -447,7 +544,7 @@ internal static class NavigationLinkProbe
      throw new InvalidOperationException("Continuation must reject exhausted native transition bound");
     Console.WriteLine("PASS Continuation transition limit enforced without NPC submission");
    }
-   object[] routeCall={routeSource,routeGoal,true,feeBudget,null,null};var routeWatch=System.Diagnostics.Stopwatch.StartNew();
+   object[] routeCall={routeSource,routeGoal,args[4]!="field-walking-only",feeBudget,null,null};var routeWatch=System.Diagnostics.Stopwatch.StartNew();
    bool routeValid=(bool)routePlanner.GetMethod("TryPlan",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,routeCall);
    if(!routeValid)
    {
@@ -507,7 +604,7 @@ internal static class NavigationLinkProbe
     geometry.Add(new{kind,from=new{region=from.Region.Id,x=from.X,y=from.Y,z=from.ZOffset},to=new{region=to.Region.Id,x=to.X,y=to.Y,z=to.ZOffset},npc=link?.Owner?.Character?.CodeName,sourceGate=link?.OwnerTeleport,destinationGate=link?.TargetTeleport,
       waypoints=points?.Select(p=>new{region=p.Region.Id,x=p.X,y=p.Y,z=p.ZOffset})});
    }
-   if(checkedWalks==0||checkedGates==0)throw new InvalidOperationException("Expected verified walk and NPC stages");
+   if(checkedWalks==0||(checkedGates==0&&args[4]=="world-route"))throw new InvalidOperationException("Expected verified route stages");
    File.WriteAllText(Path.Combine(args[3],"full-route-geometry.json"),JsonSerializer.Serialize(new{elapsedMs=routeWatch.ElapsedMilliseconds,checkedWalks,checkedGates,heightEvidence,reverseUsed=false,geometry},new JsonSerializerOptions{WriteIndented=true}));
    Console.WriteLine($"WORLD_ROUTE_OFFLINE_PASS walks={checkedWalks}; gates={checkedGates}; elapsedMs={routeWatch.ElapsedMilliseconds}; no live sends");return 0;
   }

@@ -22,7 +22,7 @@ internal sealed class FellowRevivalGate
   if(!_revivals.TryGetValue(item.Slot,out var revival))return true;
   if(!ReferenceEquals(item,revival.Item)||item.ItemId!=revival.Id)
   {reason="Pet inventory identity changed after revival";return false;}
-  if(revival.Attempt?.Outcome!=ItemUseOutcome.Acknowledged)
+  if(revival.Attempt?.Outcome is not (ItemUseOutcome.Acknowledged or ItemUseOutcome.CompletedByState))
   {reason="Revival has no correlated acceptance: "+revival.Attempt?.Outcome;return false;}
   if(state.Revision<=revival.Revision||!ReferenceEquals(state.Session,owner))
   {reason="Waiting for confirmed destination pet state update after revival";return false;}

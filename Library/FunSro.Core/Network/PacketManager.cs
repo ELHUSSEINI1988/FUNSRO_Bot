@@ -29,7 +29,85 @@ public class PacketManager
     // Only native action responses release this admission reservation; never a timer.
     public static void ObserveActionResponse(object owner, bool ended = false) => Admission.ObserveActionResponse(owner, ended);
 
+    public static void BeginCharacterSession(Server owner, FunSro.Core.Objects.Player player)
+    {
+        if (owner == null || player == null) return;
+        lock (_lock)
+        {
+            Admission.EndSession(owner);
+            _callbacks.RemoveAll(callback => ReferenceEquals(callback.ResponseOwner, owner));
+            ItemUseEvidence.BeginSession(owner, player);
+        }
+    }
+
+    public static void EndConnectionSession(Server owner)
+    {
+        if (owner == null) return;
+        lock (_lock)
+        {
+            Admission.EndSession(owner);
+            _callbacks.RemoveAll(callback => ReferenceEquals(callback.ResponseOwner, owner));
+            ItemUseEvidence.EndSession(owner);
+        }
+    }
+
+    public static void ReconcilePendingPetActions(Server server, FunSro.Core.Objects.Player player,
+        System.Threading.CancellationToken cancellation)
+    {
+        lock (_lock)
+        {
+            if (player == null || !ReferenceEquals(Game.Player, player)
+                || !ReferenceEquals(Kernel.Proxy?.Server, server)) return;
+            ItemUseEvidence.ReconcilePetRequests(server, player);
+            if (Kernel.OfflineMode || !Game.Ready || cancellation.IsCancellationRequested
+                || Kernel.Bot?.Running != true || server?.IsConnected != true || server.IsClosing
+                || player.Teleportation != null || player.Movement.Moving || ScriptManager.Running
+                || HasOpenTrainingMovement(server) || HasPendingAction(server)
+                || !ItemUseEvidence.NeedsPetReconciliation(server, player)) return;
+            if (!Admission.TryBeginCancellation(server, player, Environment.TickCount64, unresolvedPetAction: true)) return;
+            if (!ItemUseEvidence.MarkPetReconciliationRequested(server, player))
+            {
+                Admission.ObserveCancellationExit(server, player);
+                return;
+            }
+            var packet = new Packet(0x7074);
+            packet.WriteByte(0x02);
+            packet.Lock();
+            server.Send(packet);
+        }
+    }
+
     internal static void ObserveRecurringAction(object owner) => Admission.ObserveRecurringAction(owner);
+
+    public static bool AwaitingTrainingCancellation()
+    {
+        if (!Admission.AwaitingCancellation(Kernel.Proxy?.Server, Game.Player, Environment.TickCount64, out var overdue))
+            return false;
+        if (overdue)
+            Log.Warn("[Attack] Cancellation still unresolved; holding Training actions until the Agent confirms exit.");
+        return true;
+    }
+
+    public static bool RequestTrainingCancellation(Server server, FunSro.Core.Objects.Player player,
+        System.Threading.CancellationToken cancellation)
+    {
+        lock (_lock)
+        {
+            if (Kernel.OfflineMode || !Game.Ready || cancellation.IsCancellationRequested
+                || Kernel.Bot?.Running != true || player == null || !ReferenceEquals(Game.Player, player)
+                || !ReferenceEquals(Kernel.Proxy?.Server, server) || server?.IsConnected != true || server.IsClosing
+                || !Admission.TryBeginCancellation(server, player, Environment.TickCount64))
+                return false;
+            var packet = new Packet(0x7074);
+            packet.WriteByte(0x02);
+            packet.Lock();
+            server.Send(packet);
+            return true;
+        }
+    }
+
+    internal static bool ObserveTrainingCancellationExit(Server owner, FunSro.Core.Objects.Player player)
+        => Admission.ObserveCancellationExit(owner, player);
 
     internal static void ObserveSkillAcceptance(object owner, uint skill, uint target) =>
         Admission.ObserveSkillAcceptance(owner, skill, target);
@@ -51,6 +129,10 @@ public class PacketManager
         => ActionAdmission.HasConfirmedApproach(before, after, target, now);
 
     public static bool TrySendSkillAction(Packet packet, uint skill, uint target, long duration, params AwaitCallback[] callbacks)
+        => TrySendSkillActionForConnection(packet, skill, target, duration, null, callbacks);
+
+    internal static bool TrySendSkillActionForConnection(Packet packet, uint skill, uint target, long duration,
+        Server expectedConnection, params AwaitCallback[] callbacks)
     {
         var approachTarget = SpawnManager.GetEntity<SpawnedMonster>(target)?.Position;
         lock (_lock)
@@ -58,7 +140,8 @@ public class PacketManager
             var owner = Kernel.Proxy; var server = owner?.Server;
             var training = Kernel.Bot;
             if (Kernel.OfflineMode || !Game.Ready || server?.IsConnected != true || Game.Player == null
-                || HasPendingAction(server) || HasOpenTrainingMovement(server)) return false;
+                || expectedConnection != null && !ReferenceEquals(server, expectedConnection)
+                || Game.Player.InAction || HasPendingAction(server) || HasOpenTrainingMovement(server)) return false;
             var player = Game.Player;
             var trainingArea = training?.Botbase?.Area;
             var allowStaleFellowPotion = training?.Running == true
@@ -66,9 +149,8 @@ public class PacketManager
                 && training.Botbase?.Name == "FunSro.Training"
                 && !FunSro.Core.Components.ScriptManager.Running && player.Teleportation == null
                 && !player.Movement.Moving && trainingArea is { } area
-                && area.Position.Region.Id == player.Position.Region.Id
                 && !FunSro.Core.Client.RegionInfoManager.IsTownRegion(player.Position.Region)
-                && area.Position.DistanceTo(player.Position) <= area.Radius;
+                && area.ContainsTrainingPosition(player.Position);
             if (FunSro.Core.Components.ItemUseEvidence.BlocksTrainingSkill(server, allowStaleFellowPotion)) return false;
             if (!packet.Locked) packet.Lock();
             var bytes = packet.GetBytes();
@@ -111,22 +193,72 @@ public class PacketManager
         {
             if (Kernel.OfflineMode || cancellation.IsCancellationRequested || !Game.Ready || player == null
                 || !ReferenceEquals(Game.Player, player) || owner == null || connection == null || !ReferenceEquals(Kernel.Proxy, owner)
-                || !ReferenceEquals(owner.Server, connection) || !connection.IsConnected) return false;
+                || !ReferenceEquals(owner.Server, connection) || !connection.IsConnected || connection.IsClosing) return false;
             // Admission and reservation share the same gate as ordinary bot item uses.
-            if (FunSro.Core.Components.ItemUseEvidence.HasPending(connection) || HasOpenTrainingMovement(connection)) return false;
-            if (reserve != null && !reserve()) return false;
+            if (FunSro.Core.Components.ItemUseEvidence.HasBlockingUse(connection) || HasOpenTrainingMovement(connection)) return false;
             if (!packet.Locked) packet.Lock();
-            _callbacks.Add(callback);
-            FunSro.Core.Components.ItemUseEvidence.Request(connection, packet);
+            var data = packet.GetBytes();
+            if (data.Length == 0 || FunSro.Core.Components.ItemUseEvidence.HasPendingFellowCureInSlot(connection, data[0]))
+                return false;
+            if (ItemUseEvidence.For(packet) != null) return false;
+            if (!ItemUseEvidence.ValidSource(connection, packet, player))
+            {
+                ItemUseEvidence.Request(connection, packet); // diagnostic only; never enqueued
+                return false;
+            }
+            if (packet.ItemSource == null) ItemUseEvidence.SelectSource(packet, player.Inventory.GetItemAt(data[0]));
+            var record = player.Inventory.GetItemAt(data[0]).Record;
+            // Native potions retain their in-action allowance. Scrolls and pet
+            // revive/summon must not overlap an unresolved native action.
+            if ((record.IsPet || record.IsCosRevivalPotion || record.TypeID2 == 3 && record.TypeID3 == 13)
+                && (player.InAction || HasPendingAction(connection))) return false;
+            if (reserve != null && !reserve()) return false;
+            ItemUseEvidence.Request(connection, packet);
+            var attempt = ItemUseEvidence.For(packet);
+            if (attempt == null || attempt.Outcome == ItemUseOutcome.LocalValidationFailed) return false;
+            if (callback != null)
+            {
+                callback.ResponseOwner = connection;
+                callback.ItemAttempt = attempt;
+                _callbacks.Add(callback);
+            }
             connection.Send(packet);
             return true;
         }
     }
 
-    // Call only under the existing callback/admission lock.
-    private static bool HasOpenTrainingMovement(Server connection)
-        => connection != null && _callbacks.Any(callback =>
-            ReferenceEquals(callback.TrainingMovementOwner, connection) && !callback.IsClosed);
+    internal static void ObserveItemResponse(Server owner, Packet packet)
+    {
+        if (packet.Opcode != 0xB04C) return;
+        lock (_lock) ItemUseEvidence.Response(owner, packet);
+    }
+
+    internal static bool ApplyItemResponseInventory(Packet packet, byte slot, ushort amount)
+    {
+        lock (_lock)
+        {
+            var owner = packet.ReceivedFrom ?? Kernel.Proxy?.Server;
+            if (owner == null || !ReferenceEquals(owner, Kernel.Proxy?.Server)) return false;
+            if (packet.ItemReply == null) ItemUseEvidence.Response(owner, packet);
+            var reply = packet.ItemReply;
+            if (reply?.ApplyInventory != true || !ReferenceEquals(reply.Owner, owner)
+                || !ReferenceEquals(reply.Player, Game.Player) || reply.Generation != ItemUseEvidence.Generation(owner)
+                || !ReferenceEquals(reply.Player?.Inventory?.GetItemAt(slot), reply.Source)
+                || reply.Source == null || reply.Source.ItemId != reply.ItemId) return false;
+            reply.Player.Inventory.UpdateItemAmount(slot, amount);
+            return true;
+        }
+    }
+
+    // Safe from callers that already hold the callback/admission lock (re-entrant) and from
+    // movement admission probes that only need to observe the fence.
+    internal static bool HasOpenTrainingMovement(Server connection)
+    {
+        lock (_lock)
+            return connection != null && _callbacks.Any(callback =>
+                ReferenceEquals(callback.TrainingMovementOwner, connection) && !callback.IsClosed)
+                || connection != null && WaypointPositions.HasUnsettledScriptMove(Game.Player, Kernel.Proxy, connection);
+    }
 
     internal static bool TrySendTrainingMovement(Packet packet, Proxy owner, Server connection,
         FunSro.Core.Objects.Player player, System.Threading.CancellationToken cancellation,
@@ -139,13 +271,19 @@ public class PacketManager
                 || connection?.IsConnected != true || connection.IsClosing || !ReferenceEquals(owner?.Server, connection)
                 || !ReferenceEquals(callback.TrainingMovementOwner, connection) || HasOpenTrainingMovement(connection)
                 || player.Movement.Moving || player.InAction || player.Teleportation != null
-                || HasPendingAction(connection) || ItemUseEvidence.HasPending(connection))
+                || HasPendingAction(connection) || ItemUseEvidence.BlocksTrainingMovement(connection)
+                || !WaypointPositions.CanDispatchAfterScriptCrossing(player, owner, connection, Environment.TickCount64))
                 return false;
 
             if (!packet.Locked) packet.Lock();
             prepare();
             _callbacks.Add(callback);
-            try { connection.Send(packet); }
+            try
+            {
+                connection.Send(packet);
+                if (packet.PatrolTraceGeneration != 0)
+                    Log.Notify($"[MovementWrite] callback registered; packet enqueued; connection={System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(connection)}; generation={packet.PatrolTraceGeneration}; payloadBytes={packet.GetBytes().Length}; tick={Environment.TickCount64}.");
+            }
             catch (Exception ex)
             {
                 // The caller must keep the movement outcome fenced if submission threw.
@@ -275,10 +413,14 @@ public class PacketManager
     /// </summary>
     /// <param name="packet">The packet.</param>
     internal static void CallCallback(Packet packet)
+        => CallCallbackFrom(packet, Kernel.Proxy?.Server);
+
+    internal static void CallCallbackFrom(Packet packet, Server source)
     {
         lock (_lock)
         {
-            var tempCallbacks = _callbacks.Where(c => c.ResponseOpcode == packet.Opcode);
+            var tempCallbacks = _callbacks.Where(c => c.ResponseOpcode == packet.Opcode
+                && (c.ResponseOwner == null || ReferenceEquals(c.ResponseOwner, source)));
 
             foreach (var callback in tempCallbacks)
             {
@@ -287,6 +429,29 @@ public class PacketManager
             }
 
             _callbacks.RemoveAll(c => c.IsClosed);
+        }
+    }
+
+    internal static void RemoveCallbacks(params AwaitCallback[] callbacks)
+    {
+        lock (_lock)
+            foreach (var callback in callbacks)
+                _callbacks.Remove(callback);
+    }
+
+    internal static bool TrySendTownService(Packet packet, Server connection, AwaitCallback receipt)
+    {
+        lock (_lock)
+        {
+            if (Kernel.OfflineMode || !Game.Ready || connection?.IsConnected != true || connection.IsClosing
+                || !ReferenceEquals(Kernel.Proxy?.Server, connection) || !ReferenceEquals(receipt.ResponseOwner, connection)
+                || ScriptManager.Cancellation.IsCancellationRequested)
+                return false;
+
+            if (!packet.Locked) packet.Lock();
+            _callbacks.Add(receipt);
+            connection.Send(packet);
+            return true;
         }
     }
 
@@ -322,8 +487,13 @@ public class PacketManager
                         {
                             lock (_lock)
                             {
-                                FunSro.Core.Components.ItemUseEvidence.Request(owner.Server, packet);
-                                owner.Server.Send(packet);
+                                if (packet.IsClientItemUse)
+                                {
+                                    // Observe, but never change native client forwarding/admission.
+                                    ItemUseEvidence.Request(owner.Server, packet);
+                                    owner.Server.Send(packet);
+                                }
+                                else SendObservedItemUse(packet, owner, owner.Server, null, Game.Player);
                             }
                         }
                         else owner.Server.Send(packet);
@@ -352,6 +522,18 @@ public class PacketManager
 
         lock (_lock)
         {
+            if (destination == PacketDestination.Server && packet.Opcode == 0x704C && !packet.IsClientItemUse)
+            {
+                var owner = Kernel.Proxy;
+                if (!SendObservedItemUse(packet, owner, owner?.Server, callbacks.FirstOrDefault(), Game.Player)) return;
+                foreach (var callback in callbacks.Skip(1))
+                {
+                    callback.ResponseOwner = owner.Server;
+                    callback.ItemAttempt = ItemUseEvidence.For(packet);
+                    _callbacks.Add(callback);
+                }
+                return;
+            }
             _callbacks.AddRange(callbacks);
         }
 

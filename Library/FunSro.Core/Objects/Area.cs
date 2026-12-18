@@ -88,6 +88,29 @@ public struct Area
     }
 
     /// <summary>
+    ///     Whether this area represents a resolved, usable training destination.
+    ///     A zero region id means the area was never loaded from a selected profile
+    ///     and must not be used as a navigation destination. Zero X/Y/Z offsets are
+    ///     legitimate and must not invalidate the area.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly bool IsValidDestination()
+        => Position.Region.Id != 0 && Radius > 0;
+
+    public bool ContainsTrainingPosition(Position position)
+    {
+        var center = Position.Region;
+        var current = position.Region;
+        if (center.Id == 0 || current.Id == 0 || !Position.SameWorld(position))
+            return false;
+        // An overworld training circle can cross a sector boundary. Dungeon
+        // coordinates, by contrast, are local to their region.
+        return (center.Id == current.Id || (!center.IsDungeon && !current.IsDungeon
+            && Math.Abs(center.X - current.X) <= 1 && Math.Abs(center.Y - current.Y) <= 1))
+            && Position.DistanceTo(position) <= Radius;
+    }
+
+    /// <summary>
     ///     Get random position on this area
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
